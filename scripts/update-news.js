@@ -140,27 +140,27 @@ function rssImage(block) {
   return /^https?:\/\//i.test(image) && !isGenericImage(image) ? image : "";
 }
 function xmlBlocks(xml, name) {
-  return xml.match(new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>[\\s\\S]*?<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "gi")) || [];
+  return xml.match(new RegExp("<(?:[\w.-]+:)?" + name + "\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?" + name + "\s*>", "gi")) || [];
 }
 function xmlValue(block, names) {
   for (const name of names) {
-    const match = block.match(new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "i"));
+    const match = block.match(new RegExp("<(?:[\w.-]+:)?" + name + "\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?" + name + "\s*>", "i"));
     if (match) return decode(match[1].replace(/<[^>]+>/g, " "));
   }
   return "";
 }
 function atomLink(block) {
-  const links = block.match(/<(?:[\\w.-]+:)?link\\b[^>]*>/gi) || [];
-  const preferred = links.find(value => /rel\\s*=\\s*["']alternate["']/i.test(value)) || links.find(value => /href\\s*=/i.test(value));
+  const links = block.match(/<(?:[\w.-]+:)?link\b[^>]*>/gi) || [];
+  const preferred = links.find(value => /rel\s*=\s*["']alternate["']/i.test(value)) || links.find(value => /href\s*=/i.test(value));
   return preferred ? attr(preferred, "href") : xmlValue(block, ["link"]);
 }
 function feedItemImage(block) {
   const standard = rssImage(block);
   if (standard) return standard;
-  const tags = block.match(/<(?:[\\w.-]+:)?(?:content|thumbnail|image)\\b[^>]*>/gi) || [];
+  const tags = block.match(/<(?:[\w.-]+:)?(?:content|thumbnail|image)\b[^>]*>/gi) || [];
   for (const tagText of tags) {
     const candidate = attr(tagText, "url") || attr(tagText, "href") || attr(tagText, "src");
-    if (/^https?:\\/\\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+    if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
   }
   return "";
 }
