@@ -210,3 +210,16 @@ a.catalog-game-card:hover{transform:translateY(-6px);border-color:var(--accent)}
 .rust-guide-card p{font-size:11px;line-height:1.7;color:#aeb5b0;min-height:58px}
 .rust-guide-card b{font-size:8px;letter-spacing:1px;color:#858d87}
 @media(max-width:800px){.rust-detail-section{padding:62px 6vw}.rust-guide-grid{grid-template-columns:1fr}.rust-guide-card p{min-height:0}}
+
+
+/* Rust overview navigation cards */
+.rust-overview-section .section-intro{max-width:620px;margin:12px 0 0;color:var(--muted,#a5a5ad);line-height:1.7}
+.rust-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
+.rust-overview-card{display:flex;min-height:220px;flex-direction:column;padding:22px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));color:inherit;text-decoration:none;transition:transform .2s,border-color .2s,background .2s}
+.rust-overview-card:hover{transform:translateY(-4px);border-color:rgba(255,110,45,.55);background:rgba(255,110,45,.07)}
+.rust-overview-card>span{font-size:11px;font-weight:800;letter-spacing:.12em;color:#ff8756}
+.rust-overview-card h3{margin:24px 0 10px;font-family:'Barlow Condensed',sans-serif;font-size:25px;line-height:1.05}
+.rust-overview-card p{margin:0 0 20px;color:var(--muted,#a5a5ad);font-size:13px;line-height:1.6}
+.rust-overview-card b{margin-top:auto;font-size:11px;letter-spacing:.08em;color:#ff8756}
+@media(max-width:900px){.rust-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.rust-overview-grid{grid-template-columns:1fr}.rust-overview-card{min-height:180px}}
