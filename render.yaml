@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: rustlogix-metabot-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: METABOT_MCP_URL
+        value: https://metabot.gg/api/mcp
+      - key: ALLOWED_ORIGINS
+        value: https://guille-dotcom.github.io
