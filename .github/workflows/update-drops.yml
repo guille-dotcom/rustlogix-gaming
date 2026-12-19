@@ -1,4 +1,5 @@
 name: Actualizar RustLogix
+# Las noticias se traducen y muestran solo miniaturas verificables del artículo.
 on:
   schedule:
     - cron: "*/20 * * * *"
