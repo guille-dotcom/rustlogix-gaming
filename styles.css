@@ -60,3 +60,41 @@
 .rust-news-subheading .eyebrow{margin:0}
 .rust-news-subheading h4{font-size:25px;margin:0}
 @media(max-width:700px){.rust-drops-panel{padding:18px 14px}.drops-platform-grid{grid-template-columns:1fr}.drops-panel-heading{align-items:flex-start}.drops-panel-heading h4{font-size:30px}.drops-platform{padding:17px}.rust-news-subheading{align-items:flex-start;flex-direction:column;gap:7px}}
+
+/* DROPS DINÁMICOS — TARJETAS DE RECOMPENSAS */
+.rust-drops-panel{border-radius:10px;overflow:hidden;background:radial-gradient(circle at 90% 0%,#28351b55,transparent 35%),linear-gradient(145deg,#12171a,#0d1014);border:1px solid #303a32;border-left:3px solid var(--accent);box-shadow:0 18px 45px #0003}
+.drops-panel-heading{padding:25px 26px 20px}
+.drops-panel-heading h4{font-size:38px}
+.drops-panel-heading .eyebrow{margin-bottom:10px}
+.drops-panel-heading p{font-size:12px;color:#a7adb7}
+.drops-platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;padding:0 18px 18px}
+.drops-platform{background:linear-gradient(160deg,#171c22,#0b0e12);border:1px solid #303640;border-radius:8px;padding:20px;min-width:0;transition:border-color .2s,transform .2s}
+.drops-platform:hover{border-color:#748b24;transform:translateY(-2px)}
+.drops-platform-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid #292e36}
+.drops-platform-name{font-size:10px;font-weight:900;letter-spacing:1.5px}
+.drops-state{display:inline-flex;align-items:center;gap:6px;font-size:8px;font-weight:900;letter-spacing:1px;white-space:nowrap}
+.drops-state i{width:6px;height:6px;border-radius:50%;background:#a8b0ba}
+.drops-state.is-active{color:#caff65}.drops-state.is-active i{background:#b5f34c;box-shadow:0 0 9px #b5f34c}
+.drops-state.is-upcoming{color:#f2c66d}.drops-state.is-upcoming i{background:#f2c66d}
+.drops-platform h5{font-size:29px;margin:17px 0 6px}
+.drops-dates{font-size:9px;line-height:1.6;color:var(--accent);font-weight:800;margin:0 0 16px}
+.drops-rewards{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.reward-tile{display:flex;align-items:center;gap:9px;min-width:0;min-height:58px;padding:8px;background:#20262d;border:1px solid #303741;border-radius:6px}
+.reward-tile img,.reward-placeholder{width:40px;height:40px;flex:0 0 40px;object-fit:cover;border-radius:4px;background:#303842}
+.reward-placeholder{display:grid;place-items:center;color:var(--accent);font-size:20px}
+.reward-info{display:flex;flex-direction:column;gap:4px;min-width:0}
+.reward-info strong{font-size:9px;line-height:1.35;overflow-wrap:anywhere}
+.reward-info small{font-size:8px;color:#aeb5c0;font-weight:700}
+.drops-link{display:inline-flex;margin-top:17px;padding:11px 13px;border:1px solid #46551c;border-radius:4px;font-size:8px;letter-spacing:1.1px}
+.drops-link:hover{background:#d9ff3812;border-color:var(--accent)}
+.drops-footnote{padding:0 26px 20px;margin:0;font-size:9px}
+.rust-news-subheading{margin-top:32px}
+.live-news-card{border-radius:8px;overflow:hidden}
+.live-news-card .card-image{height:185px}
+.live-news-card .card-body{padding:20px}
+.live-news-card .card-body h3{font-size:17px}
+.live-news-card .card-body p{font-size:11px}
+.other-game-block{padding:19px;background:#101318;border:1px solid #242a32;border-radius:8px}
+.other-game-heading{margin-bottom:17px}
+@media(max-width:800px){.drops-panel-heading{padding:20px 16px}.drops-platform-grid{grid-template-columns:1fr;padding:0 12px 12px}.drops-platform{padding:16px}.drops-rewards{grid-template-columns:repeat(2,minmax(0,1fr))}.drops-footnote{padding:0 16px 17px}.rust-news-subheading{margin-top:25px}}
+@media(max-width:420px){.drops-rewards{grid-template-columns:1fr}.reward-tile{min-height:54px}}
