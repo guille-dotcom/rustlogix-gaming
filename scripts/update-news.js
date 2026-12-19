@@ -181,6 +181,8 @@ async function getFeed(feed) {
   const hasOfficialRustmas = all.some(item => item.game === "RUST" && /rust\.facepunch\.com\/news\/merry-rustmas-26/i.test(item.link));
   const sortedItems=all.filter(item=>{
     if (hasOfficialRustmas && item.game === "RUST" && /rustmas/i.test(item.title) && !/rust\\.facepunch\\.com/i.test(item.link)) return false;
+    // Evita que resultados de VALORANT o esports genéricos terminen en League of Legends.
+    if (item.game === "LEAGUE OF LEGENDS" && /valorant|\\bvct\\b|game changers/i.test(item.title+" "+item.description)) return false;
     const date=Date.parse(item.pubDate), key=item.title.toLowerCase().replace(/[^a-z0-9]/g,"");
     if(date<cutoff||date>Date.now()+86400000||seen.has(key)) return false;
     seen.add(key); return true;
