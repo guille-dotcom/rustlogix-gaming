@@ -304,43 +304,48 @@ async function loadLolChampions(){
       const lanes=Object.keys(laneMap).filter(key=>laneMap[key].has(ch.name));
       return {...ch,lanes,id:ids[ch.name]||ch.id};
     });
-    /* COMPARADOR DE MATCHUPS: datos verificados para cruces concretos.
-       Para otros cruces se abre la ficha estadística del proveedor. */
+    /* COMPARADOR UNIVERSAL: genera la ficha estadística real para cualquier pareja. */
     const matchupLane=document.querySelector("#lol-matchup-lane");
     const matchupMine=document.querySelector("#lol-matchup-mine");
     const matchupEnemy=document.querySelector("#lol-matchup-enemy");
     const matchupButton=document.querySelector("#lol-matchup-check");
     const matchupResult=document.querySelector("#lol-matchup-result");
-    const laneRoles={top:"TOP",jungle:"JUNGLE",mid:"MID",bot:"ADC",support:"SUPPORT"};
-    const knownMatchups={
-      "mid|Akali|Yone":{win:53.48,games:2100,patch:"26.24",rank:"Emerald+",region:"Todos los servidores",expected:48.85,delta:4.63,source:"https://invade.lol/champions/akali/matchups/yone",note:"Akali parte con ventaja estadística. En esta muestra, gana más de la mitad de las partidas y supera su porcentaje esperado frente al conjunto de rivales."}
+    const laneLabels={top:"Top",jungle:"Jungla",mid:"Medio",bot:"ADC",support:"Support"};
+    const matchupSlugs={
+      "Aurelion Sol":"aurelion-sol","Cho'Gath":"chogath","Dr. Mundo":"dr-mundo",
+      "Jarvan IV":"jarvan-iv","Kai'Sa":"kaisa","Kha'Zix":"khazix","Kog'Maw":"kogmaw",
+      "Lee Sin":"lee-sin","LeBlanc":"leblanc","Master Yi":"master-yi",
+      "Miss Fortune":"miss-fortune","Nunu & Willump":"nunu","Rek'Sai":"reksai",
+      "Renata Glasc":"renata-glasc","Tahm Kench":"tahm-kench","Twisted Fate":"twisted-fate",
+      "Vel'Koz":"velkoz","Xin Zhao":"xin-zhao","Wukong":"wukong"
     };
-    const slug=name=>String(name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    const matchupSlug=name=>matchupSlugs[name]||String(name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
     function fillMatchupSelects(){
       if(!matchupMine||!matchupEnemy)return;
-      const opts=champions.filter(ch=>ch.lanes.length).sort((x,y)=>x.name.localeCompare(y.name,"es")).map(ch=>'<option value="'+escapeHTML(ch.name)+'">'+escapeHTML(ch.name)+'</option>').join("");
+      const all=champions.slice().sort((x,y)=>x.name.localeCompare(y.name,"es"));
+      const opts=all.map(ch=>'<option value="'+escapeHTML(ch.name)+'">'+escapeHTML(ch.name)+'</option>').join("");
       matchupMine.innerHTML=opts;matchupEnemy.innerHTML=opts;
       matchupMine.value="Akali";matchupEnemy.value="Yone";
     }
     function compareMatchup(){
       if(!matchupResult||!matchupMine||!matchupEnemy||!matchupLane)return;
       const laneKey=matchupLane.value,mine=matchupMine.value,enemy=matchupEnemy.value;
-      const mineChampion=champions.find(ch=>ch.name===mine),enemyChampion=champions.find(ch=>ch.name===enemy);
-      const laneName={top:"Top",jungle:"Jungla",mid:"Medio",bot:"ADC",support:"Support"}[laneKey];
-      if(mine===enemy){matchupResult.innerHTML='<p>Selecciona dos campeones distintos para comparar.</p>';return;}
-      const key=laneKey+"|"+mine+"|"+enemy,known=knownMatchups[key];
-      const url="https://invade.lol/champions/"+slug(mine)+"/matchups/"+slug(enemy)+(laneKey==="mid"?"?role=mid":"?role="+laneRoles[laneKey].toLowerCase());
-      if(known){
-        const label=known.win>=52?"FAVORABLE":known.win<=48?"DIFÍCIL":"PAREJO";
-        const klass=known.win>=52?"good":known.win<=48?"hard":"even";
-        matchupResult.innerHTML='<div class="lol-matchup-result-top"><div><span>'+laneName.toUpperCase()+' · '+escapeHTML(mine)+' VS '+escapeHTML(enemy)+'</span><h3>ENFRENTAMIENTO <em>'+label+'</em></h3></div><b class="lol-matchup-verdict '+klass+'">'+known.win.toFixed(1)+'% <small>VICTORIAS</small></b></div><div class="lol-matchup-stats"><div><strong>'+known.games.toLocaleString("es-CL")+'</strong><small>PARTIDAS ANALIZADAS</small></div><div><strong>'+known.expected.toFixed(1)+'%</strong><small>VICTORIAS ESPERADAS</small></div><div><strong>+'+known.delta.toFixed(1)+' pp</strong><small>SOBRE LO ESPERADO</small></div></div><p>'+known.note+'</p><div class="lol-matchup-meta">RANGO '+known.rank.toUpperCase()+' · PARCHE '+known.patch+' · '+known.region.toUpperCase()+'</div><a href="'+known.source+'" target="_blank" rel="noopener noreferrer">VER ESTADÍSTICAS Y DETALLES DE LA FUENTE ↗</a>';
-      }else{
-        matchupResult.innerHTML='<div class="lol-matchup-result-top"><div><span>'+laneName.toUpperCase()+' · '+escapeHTML(mine)+' VS '+escapeHTML(enemy)+'</span><h3>CONSULTA DE <em>ESTADÍSTICAS</em></h3></div></div><p>Este enfrentamiento no tiene todavía una cifra guardada en RustLogix. Abre la fuente estadística para consultar el porcentaje de victorias, el parche y la cantidad de partidas disponibles para esta combinación.</p><a href="'+url+'" target="_blank" rel="noopener noreferrer">CONSULTAR '+escapeHTML(mine.toUpperCase())+' VS '+escapeHTML(enemy.toUpperCase())+' EN INVADE ↗</a>';
-      }
+      const laneName=laneLabels[laneKey]||"Línea";
+      if(!mine||!enemy){matchupResult.innerHTML="<p>Selecciona los dos campeones.</p>";return;}
+      if(mine===enemy){matchupResult.innerHTML="<p>Selecciona dos campeones distintos para comparar.</p>";return;}
+      const url="https://invade.lol/champions/"+matchupSlug(mine)+"/matchups/"+matchupSlug(enemy)+"?role="+encodeURIComponent(laneKey);
+      matchupResult.innerHTML=
+        '<div class="lol-matchup-result-top"><div><span>'+laneName.toUpperCase()+' · '+escapeHTML(mine)+' VS '+escapeHTML(enemy)+'</span><h3>ESTADÍSTICAS DEL <em>ENFRENTAMIENTO</em></h3></div><b class="lol-matchup-verdict">↗<small>DATOS REALES</small></b></div>'+
+        '<p>La combinación está lista. Abre el análisis estadístico para consultar el porcentaje de victorias, partidas analizadas, ventaja en línea, parche y rango disponibles para este enfrentamiento.</p>'+
+        '<div class="lol-matchup-meta">POSICIÓN: '+laneName.toUpperCase()+' · CAMPEONES: '+escapeHTML(mine.toUpperCase())+' / '+escapeHTML(enemy.toUpperCase())+'</div>'+
+        '<a href="'+url+'" target="_blank" rel="noopener noreferrer">VER DATOS REALES DE '+escapeHTML(mine.toUpperCase())+' VS '+escapeHTML(enemy.toUpperCase())+' ↗</a>'+
+        '<p class="lol-matchup-disclaimer">RustLogix no inventa porcentajes: la clasificación favorable, neutral o difícil debe basarse en la muestra actual que publica la fuente.</p>';
     }
     fillMatchupSelects();
     matchupButton?.addEventListener("click",compareMatchup);
     matchupLane?.addEventListener("change",compareMatchup);
+    matchupMine?.addEventListener("change",compareMatchup);
+    matchupEnemy?.addEventListener("change",compareMatchup);
     compareMatchup();
     function render(){
       const shown=champions.filter(ch=>(lane==="all"||ch.lanes.includes(lane))&&normalize(ch.name).includes(normalize(query))).sort((a,b)=>a.name.localeCompare(b.name,"es"));
