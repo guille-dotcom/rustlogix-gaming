@@ -177,7 +177,7 @@ async function getFeed(feed) {
   const ALL_FEEDS=RSS_FEEDS;
   const results=await Promise.allSettled(ALL_FEEDS.map(getFeed));
   const all=results.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
-  const cutoff=Date.now()-90*24*60*60*1000, rustCutoff=Date.now()-60*24*60*60*1000, seen=new Set();
+  const cutoff=Date.now()-90*24*60*60*1000, rustCutoff=Date.now()-30*24*60*60*1000, seen=new Set();
   const hasOfficialRustmas = all.some(item => item.game === "RUST" && /rust\.facepunch\.com\/news\/merry-rustmas-26/i.test(item.link));
   const sortedItems=all.filter(item=>{
     if (hasOfficialRustmas && item.game === "RUST" && /rustmas/i.test(item.title) && !/rust\\.facepunch\\.com/i.test(item.link)) return false;
