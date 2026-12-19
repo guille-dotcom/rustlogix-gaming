@@ -8,6 +8,7 @@ on:
     paths:
       - "scripts/update-drops.js"
       - "scripts/update-news.js"
+      - "news.json"
       - ".github/workflows/update-drops.yml"
 permissions:
   contents: write
@@ -33,7 +34,6 @@ jobs:
         continue-on-error: true
       - name: Recopilar noticias de videojuegos
         run: node scripts/update-news.js
-        continue-on-error: true
       - name: Publicar datos actualizados
         run: |
           if git diff --quiet -- drops.json news.json; then
