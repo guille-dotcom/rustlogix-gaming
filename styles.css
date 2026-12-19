@@ -345,3 +345,30 @@ body.lol-modal-open{overflow:hidden}
 .lol-guide-block small,.lol-guide-source{display:block;color:#929aaa;font-size:9px;line-height:1.6}
 .lol-guide-source{margin-top:12px}
 @media(max-width:560px){.lol-champion-modal-card:has(.lol-akali-guide){grid-template-columns:65px minmax(0,1fr);max-height:94vh;padding:14px;gap:12px}.lol-guide-block p,.lol-guide-block li{font-size:10px}}
+
+/* COMPARADOR DE MATCHUPS */
+.lol-matchup-picker{display:grid;grid-template-columns:1fr 1.25fr auto 1.25fr auto;align-items:end;gap:12px;margin:28px 0 18px;padding:20px;border:1px solid #373b48;border-radius:6px;background:linear-gradient(135deg,#191e2a,#10131b)}
+.lol-matchup-picker label{display:grid;gap:8px;min-width:0}
+.lol-matchup-picker label span{color:#c8ad72;font-size:8px;font-weight:900;letter-spacing:1.2px}
+.lol-matchup-picker select{width:100%;min-width:0;padding:12px 10px;border:1px solid #424754;border-radius:4px;background:#0c1018;color:#f2f0e9;font:600 12px Inter,sans-serif}
+.lol-matchup-vs{padding:12px 0;color:#c8ad72;font-family:"Barlow Condensed",sans-serif;font-size:20px;font-weight:900}
+#lol-matchup-check{min-height:42px;padding:0 14px;border:1px solid #c8ad72;border-radius:4px;background:#c8ad72;color:#10131b;font-size:8px;font-weight:900;letter-spacing:.6px;cursor:pointer}
+#lol-matchup-check:hover{background:#e2c98e}
+.lol-matchup-result{padding:22px;border:1px solid #383d4a;border-radius:6px;background:#11151e;color:#c4c8d1}
+.lol-matchup-result-top{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.lol-matchup-result-top>div>span,.lol-matchup-meta{color:#9ca4b4;font-size:8px;font-weight:900;letter-spacing:1.1px}
+.lol-matchup-result h3{margin:8px 0;font-family:"Barlow Condensed",sans-serif;font-size:27px;color:#f2f0e9}
+.lol-matchup-result h3 em{color:#d8c18b;font-style:normal}
+.lol-matchup-verdict{display:grid;justify-items:center;color:#9ed8ae;font-family:"Barlow Condensed",sans-serif;font-size:36px}
+.lol-matchup-verdict small{font:900 8px Inter,sans-serif;letter-spacing:1px}
+.lol-matchup-verdict.hard{color:#ef9696}.lol-matchup-verdict.even{color:#e3c77f}
+.lol-matchup-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0;padding:16px 0;border-top:1px solid #ffffff18;border-bottom:1px solid #ffffff18}
+.lol-matchup-stats div{display:grid;gap:5px}
+.lol-matchup-stats strong{color:#f2f0e9;font-size:20px}
+.lol-matchup-stats small{color:#929aaa;font-size:8px;letter-spacing:.7px}
+.lol-matchup-result p{font-size:11px;line-height:1.7}
+.lol-matchup-meta{margin:14px 0}
+.lol-matchup-result>a{display:inline-block;margin-top:8px;color:#d8c18b;font-size:9px;font-weight:900;letter-spacing:.7px}
+.lol-matchup-disclaimer{color:#929aaa;font-size:9px;line-height:1.6}
+@media(max-width:760px){.lol-matchup-picker{grid-template-columns:1fr 1fr}.lol-matchup-vs{display:none}#lol-matchup-check{grid-column:1/-1;min-height:44px}}
+@media(max-width:480px){.lol-matchup-picker{padding:13px;gap:9px}.lol-matchup-stats{gap:5px}.lol-matchup-stats strong{font-size:16px}.lol-matchup-result{padding:15px}}
