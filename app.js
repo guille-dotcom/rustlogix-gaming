@@ -285,7 +285,7 @@ async function loadLolChampions(){
   const filters=[...document.querySelectorAll(".lol-lane-filter")];
   const modal=document.querySelector("#lol-champion-modal");
   let lane="all",query="",champions=[];
-  const laneNames={top:"TOP",jungle:"JUNGLA",mid:"MEDIO",bot:"ADC",support:"SUPPORT"};
+  const laneNames={top:"TOP",jungle:"JUNGLA",mid:"MEDIO",bot:"ADC",support:"SOPORTE"};
   const roleMap={
     top:"Aatrox,Akali,Ambessa,Aurora,Camille,Cho'Gath,Darius,Dr. Mundo,Fiora,Gangplank,Garen,Gnar,Gragas,Gwen,Heimerdinger,Illaoi,Irelia,Jax,Jayce,K'Sante,Kayle,Kennen,Kled,Malphite,Mordekaiser,Nasus,Olaf,Ornn,Pantheon,Quinn,Renekton,Rengar,Riven,Rumble,Sett,Shen,Singed,Sion,Skarner,Smolder,Sylas,Tahm Kench,Teemo,Trundle,Tryndamere,Udyr,Urgot,Vayne,Volibear,Warwick,Wukong,Yasuo,Yone,Yorick,Zaahen,Zac",
     jungle:"Amumu,Ambessa,Bel'Veth,Brand,Briar,Diana,Ekko,Elise,Evelynn,Fiddlesticks,Gragas,Graves,Gwen,Hecarim,Ivern,Jarvan IV,Jax,Karthus,Kayn,Kha'Zix,Kindred,Lee Sin,Lillia,Maokai,Master Yi,Nidalee,Nocturne,Nunu & Willump,Pantheon,Poppy,Rammus,Rek'Sai,Rengar,Shaco,Shyvana,Trundle,Udyr,Vi,Viego,Volibear,Warwick,Wukong,Xin Zhao,Zac,Zed",
@@ -296,13 +296,18 @@ async function loadLolChampions(){
   const normalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const ids={ "Aurelion Sol":"AurelionSol","Cho'Gath":"Chogath","Dr. Mundo":"DrMundo","Fiddlesticks":"Fiddlesticks","Jarvan IV":"JarvanIV","Kai'Sa":"Kaisa","Kha'Zix":"Khazix","Kog'Maw":"KogMaw","LeBlanc":"Leblanc","Lee Sin":"LeeSin","Master Yi":"MasterYi","Miss Fortune":"MissFortune","Nunu & Willump":"Nunu","Rek'Sai":"RekSai","Renata Glasc":"Renata","Tahm Kench":"TahmKench","Twisted Fate":"TwistedFate","Vel'Koz":"Velkoz","Xin Zhao":"XinZhao","Wukong":"MonkeyKing"};
   try{
-    const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/champion.json",{cache:"force-cache"});
+    const [response,localizedResponse]=await Promise.all([
+      fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/champion.json",{cache:"force-cache"}),
+      fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/es_MX/champion.json",{cache:"force-cache"})
+    ]);
     if(!response.ok)throw Error("Data Dragon no disponible");
     const data=await response.json();
+    const localizedData=localizedResponse.ok?await localizedResponse.json():null;
     const laneMap=Object.fromEntries(Object.entries(roleMap).map(([k,v])=>[k,new Set(v.split(","))]));
     champions=Object.values(data.data).map(ch=>{
       const lanes=Object.keys(laneMap).filter(key=>laneMap[key].has(ch.name));
-      return {...ch,lanes,id:ids[ch.name]||ch.id};
+      const translated=localizedData?.data?.[ch.id];
+      return {...ch,nameEs:translated?.name||ch.name,titleEs:translated?.title||ch.title,blurbEs:translated?.blurb||ch.blurb,lanes,id:ids[ch.name]||ch.id};
     });
     /* COMPARADOR UNIVERSAL: genera la ficha estadística real para cualquier pareja. */
     const matchupLane=document.querySelector("#lol-matchup-lane");
@@ -323,7 +328,7 @@ async function loadLolChampions(){
     function fillMatchupSelects(){
       if(!matchupMine||!matchupEnemy)return;
       const all=champions.slice().sort((x,y)=>x.name.localeCompare(y.name,"es"));
-      const opts=all.map(ch=>'<option value="'+escapeHTML(ch.name)+'">'+escapeHTML(ch.name)+'</option>').join("");
+      const opts=all.map(ch=>'<option value="'+escapeHTML(ch.name)+'">'+escapeHTML(ch.nameEs)+'</option>').join("");
       matchupMine.innerHTML=opts;matchupEnemy.innerHTML=opts;
       matchupMine.value="Akali";matchupEnemy.value="Yone";
     }
@@ -348,9 +353,9 @@ async function loadLolChampions(){
     matchupEnemy?.addEventListener("change",compareMatchup);
     compareMatchup();
     function render(){
-      const shown=champions.filter(ch=>(lane==="all"||ch.lanes.includes(lane))&&normalize(ch.name).includes(normalize(query))).sort((a,b)=>a.name.localeCompare(b.name,"es"));
+      const shown=champions.filter(ch=>(lane==="all"||ch.lanes.includes(lane))&&(normalize(ch.name).includes(normalize(query))||normalize(ch.nameEs).includes(normalize(query)))).sort((a,b)=>a.name.localeCompare(b.name,"es"));
       status.textContent=shown.length+" CAMPEONES · "+(lane==="all"?"TODAS LAS POSICIONES":laneNames[lane]);
-      grid.innerHTML=shown.length?shown.map(ch=>'<button class="lol-champion-card" type="button" data-champion="'+escapeHTML(ch.id)+'"><img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+encodeURIComponent(ch.id)+'.png" alt="" loading="lazy"><span class="lol-champion-card-name">'+escapeHTML(ch.name)+'</span><small>'+ch.lanes.map(x=>laneNames[x]).join(" · ")+'</small></button>').join(""):'<p class="news-empty">No encontramos campeones con esa búsqueda.</p>';
+      grid.innerHTML=shown.length?shown.map(ch=>'<button class="lol-champion-card" type="button" data-champion="'+escapeHTML(ch.id)+'"><img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+encodeURIComponent(ch.id)+'.png" alt="" loading="lazy"><span class="lol-champion-card-name">'+escapeHTML(ch.nameEs)+'</span><small>'+ch.lanes.map(x=>laneNames[x]).join(" · ")+'</small></button>').join(""):'<p class="news-empty">No encontramos campeones con esa búsqueda.</p>';
     }
     filters.forEach(btn=>btn.addEventListener("click",()=>{lane=btn.dataset.lane;filters.forEach(x=>x.classList.toggle("active",x===btn));render();}));
     search?.addEventListener("input",()=>{query=search.value;render();});
@@ -359,10 +364,10 @@ async function loadLolChampions(){
       const ch=champions.find(x=>x.id===card.dataset.champion);if(!ch)return;
       document.querySelector("#lol-modal-image").src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/"+encodeURIComponent(ch.id)+".png";
       document.querySelector("#lol-modal-image").alt=ch.name;
-      document.querySelector("#lol-modal-name").textContent=ch.name;
-      document.querySelector("#lol-modal-title").textContent=ch.title;
+      document.querySelector("#lol-modal-name").textContent=ch.nameEs;
+      document.querySelector("#lol-modal-title").textContent=ch.titleEs;
       document.querySelector("#lol-modal-roles").textContent=ch.lanes.map(x=>laneNames[x]).join(" / ")||"CAMPEÓN";
-      document.querySelector("#lol-modal-description").textContent=ch.blurb||ch.tags.join(" · ");
+      document.querySelector("#lol-modal-description").textContent=ch.blurbEs||ch.tags.join(" · ");
       const guide=modal.querySelector(".lol-modal-note");
       if(ch.name==="Akali" && ch.lanes.includes("mid")){
         guide.classList.add("lol-akali-guide");
