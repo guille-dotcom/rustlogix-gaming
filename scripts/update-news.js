@@ -98,7 +98,7 @@ async function searchRelatedImage(item) {
         if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
       }
     }
-    // Algunos resultados de Bing exponen la URL original como "murl" en su HTML.
+    // Bing HTML puede exponer la imagen original (murl) o su miniatura (turl).
     const htmlUrl = "https://www.bing.com/images/search?q=" + encodeURIComponent(query);
     const htmlResponse = await fetch(htmlUrl, {
       headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" },
@@ -106,12 +106,26 @@ async function searchRelatedImage(item) {
     });
     if (htmlResponse.ok) {
       const html = await htmlResponse.text();
-      const matches = [...html.matchAll(/"murl"\s*:\s*"(https?:[^"]+)"/gi)];
-      for (const match of matches) {
-        const candidate = match[1].replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
-        if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
-
+      for (const field of ["murl", "turl"]) {
+        const matches = [...html.matchAll(new RegExp('"' + field + '"\\s*:\\s*"(https?:[^"]+)"', "gi"))];
+        for (const match of matches) {
+          const candidate = match[1].replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
+          if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+        }
       }
+    }
+    // Último recurso de búsqueda: miniaturas públicas de Google Imágenes.
+    const googleUrl = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(query);
+    const googleResponse = await fetch(googleUrl, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" },
+      signal: AbortSignal.timeout(12000)
+    });
+    if (googleResponse.ok) {
+      const html = await googleResponse.text();
+      const candidates = [...html.matchAll(/https?:\/\/encrypted-tbn0\.gstatic\.com\/images[^"'\s<>]+/gi)]
+        .map(match => match[0].replace(/\\u003d/g, "=").replace(/\\u0026/g, "&"));
+      const candidate = candidates.find(url => !isGenericImage(url));
+      if (candidate) return candidate;
     }
   } catch (error) {
     console.warn("Búsqueda de portada relacionada fallida para " + item.title + ": " + error.message);
