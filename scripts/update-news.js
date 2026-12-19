@@ -78,10 +78,17 @@ function rssImage(block) {
     const image = attr(tagText, "url");
     if (/^https?:\/\//i.test(image) && !isGenericImage(image)) return image;
   }
-  const encoded = block.match(/<(?:content:encoded|description)\b[^>]*>([\s\S]*?)<\/(?:content:encoded|description)>/i)?.[1] || "";
-  const imageTag = encoded.match(/<img\b[^>]*>/i)?.[0] || "";
-  const image = attr(imageTag, "src") || attr(imageTag, "data-src");
-  return /^https?:\/\//i.test(image) && !isGenericImage(image) ? image : "";
+  // Algunos feeds publican miniaturas con etiquetas no estándar.
+  const extraTags = block.match(/<(?:news:image|image|thumbnail)\\b[^>]*>/gi) || [];
+  for (const tagText of extraTags) {
+    const image = attr(tagText, "url") || attr(tagText, "href") || attr(tagText, "src");
+    if (/^https?:\\/\\//i.test(image) && !isGenericImage(image)) return image;
+  }
+  const encoded = block.match(/<(?:content:encoded|description)\\b[^>]*>([\\s\\S]*?)<\\/(?:content:encoded|description)>/i)?.[1] || "";
+  const decodedHtml = decode(encoded);
+  const imageTag = decodedHtml.match(/<img\\b[^>]*>/i)?.[0] || "";
+  const image = attr(imageTag, "src") || attr(imageTag, "data-src") || attr(imageTag, "data-original");
+  return /^https?:\\/\\//i.test(image) && !isGenericImage(image) ? image : "";
 }
 async function getFeed(feed) {
   const url="https://www.bing.com/news/search?q="+encodeURIComponent(feed.query)+"&format=rss&setlang=es-cl";
@@ -153,7 +160,23 @@ async function getFeed(feed) {
         if(/^https?:\/\//i.test(absolute) && !isGenericImage(absolute)) item.image=absolute;
       }
     } catch(error) {
-      console.warn("Sin imagen verificable para "+item.title+": "+error.message);
+      console.warn("Sin imagen en la página original para "+item.title+": "+error.message);
+    }
+    // Segundo intento con un lector de artículos cuando el medio bloquea el acceso directo.
+    if(!item.image) {
+      try {
+        const readerUrl="https://r.jina.ai/"+item.link;
+        const response=await fetch(readerUrl,{headers:{"User-Agent":"Mozilla/5.0 RustLogixNews/1.0"},signal:AbortSignal.timeout(12000)});
+        if(response.ok) {
+          const article=await response.text();
+          const markdownImages=[...article.matchAll(/!\\[[^\\]]*\\]\\((https?:\\/\\/[^)\\s]+)(?:\\s+"[^"]*")?\\)/gi)]
+            .map(match=>match[1].replace(/&amp;/g,"&"));
+          const candidate=markdownImages.find(url=>!isGenericImage(url));
+          if(candidate) item.image=candidate;
+        }
+      } catch(error) {
+        console.warn("Lector alternativo sin imagen para "+item.title+": "+error.message);
+      }
     }
     return item;
   }
