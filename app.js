@@ -359,7 +359,7 @@ async function loadLolChampions(){
     }
     filters.forEach(btn=>btn.addEventListener("click",()=>{lane=btn.dataset.lane;filters.forEach(x=>x.classList.toggle("active",x===btn));render();}));
     search?.addEventListener("input",()=>{query=search.value;render();});
-    grid.addEventListener("click",event=>{
+    grid.addEventListener("click",async event=>{
       const card=event.target.closest("[data-champion]");if(!card)return;
       const ch=champions.find(x=>x.id===card.dataset.champion);if(!ch)return;
       document.querySelector("#lol-modal-image").src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/"+encodeURIComponent(ch.id)+".png";
