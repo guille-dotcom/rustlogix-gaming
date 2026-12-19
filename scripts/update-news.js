@@ -28,7 +28,7 @@ async function getFeed(feed) {
   const response=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 RustLogixNews/1.0"},signal:AbortSignal.timeout(20000)});
   if(!response.ok) throw new Error(feed.game+" HTTP "+response.status);
   const xml=await response.text();
-  const blocks=xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<[/]item>/gi)||[];
+  const blocks=xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<[/]item>/gi)||[];
   return blocks.map(block=>{
     const title=tag(block,"title");
     const link=tag(block,"link");
