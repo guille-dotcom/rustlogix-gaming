@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "scripts/update-drops.js"
+      - "scripts/update-drops.js"\n      - "scripts/update-news.js"
       - ".github/workflows/update-drops.yml"
 permissions:
   contents: write
@@ -31,12 +31,12 @@ jobs:
         run: node scripts/update-drops.js
       - name: Publicar datos actualizados
         run: |
-          if git diff --quiet -- drops.json; then
+          if git diff --quiet -- drops.json news.json; then
             echo "Los datos no cambiaron."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add drops.json
+          git add drops.json news.json
           git commit -m "chore: update official Rust Drops data"
           git push
