@@ -41,7 +41,8 @@ function protectGamingTerms(value) {
 const googleNews = query => "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=es-419&gl=CL&ceid=CL:es-419";
 const RSS_FEEDS = [
   { url:googleNews('Rust game Facepunch Studios update Rustmas wipe'), group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
-  { url:googleNews('League of Legends Riot Games patch notes esports'), group:"lol", game:"LEAGUE OF LEGENDS", label:"MOBA / COMPETITIVO" },
+  { url:googleNews('"League of Legends" noticias parche actualización campeones esports'), group:"lol", game:"LEAGUE OF LEGENDS", label:"MOBA / COMPETITIVO" },
+  { url:googleNews('LoL novedades Riot Games cambios de campeones competitivo'), group:"lol", game:"LEAGUE OF LEGENDS", label:"MOBA / COMPETITIVO" },
   { url:googleNews('site:leagueoflegends.com/news League of Legends'), group:"lol", game:"LEAGUE OF LEGENDS", label:"MOBA / COMPETITIVO" },
   { url:"https://data.rito.news/val/es-mx/news.rss", group:"other", game:"VALORANT", label:"FPS" },
   { url:googleNews('VALORANT Riot Games esports actualización'), group:"other", game:"VALORANT", label:"FPS" },
