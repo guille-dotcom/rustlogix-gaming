@@ -332,19 +332,85 @@ async function loadLolChampions(){
       matchupMine.innerHTML=opts;matchupEnemy.innerHTML=opts;
       matchupMine.value="Akali";matchupEnemy.value="Yone";
     }
-    function compareMatchup(){
+    const METABOT_API="https://rustlogix-metabot-api.onrender.com";
+    let metabotTools=null;
+    async function getMetaTools(){
+      if(metabotTools)return metabotTools;
+      const response=await fetch(METABOT_API+"/api/metabot/tools",{cache:"no-store"});
+      if(!response.ok)throw new Error("No se pudo consultar el catálogo de herramientas de MetaBot (HTTP "+response.status+").");
+      const data=await response.json();
+      metabotTools=Array.isArray(data.tools)?data.tools:[];
+      return metabotTools;
+    }
+    function buildMetaArguments(tool,values){
+      const schema=tool.inputSchema||{},props=schema.properties||{},required=schema.required||[];
+      const args={},unmapped=[];
+      const entries=Object.entries(props);
+      const entityKeys=entries.filter(([key,prop])=>/champion|entity|character|player|target|opponent|rival|first|second|left|right|pick|name/i.test(key+" "+(prop.description||"")));
+      let entityIndex=0;
+      for(const [key,prop] of entries){
+        const hint=(key+" "+(prop.description||"")).toLowerCase();
+        let value;
+        if(/^(game|game_id)$/.test(key.toLowerCase())||/which game/.test(hint))value="league";
+        else if(/lang|language|locale/.test(hint))value="es_ES";
+        else if(/role|position|lane/.test(hint))value=values.role;
+        else if(/first|mine|your|own|champion.?a|entity.?a|left|attacker|source/.test(hint))value=values.first;
+        else if(/second|enemy|opponent|rival|champion.?b|entity.?b|right|defender|target/.test(hint))value=values.second;
+        else if(/champion|entity|character|player|pick|name/.test(hint)){
+          value=entityIndex++===0?values.first:values.second;
+        }
+        if(value!==undefined && (prop.type!=="array" || Array.isArray(value)))args[key]=value;
+        else if(required.includes(key))unmapped.push(key);
+      }
+      if(unmapped.length)throw new Error("MetaBot requiere parámetros que aún no podemos identificar: "+unmapped.join(", ")+".");
+      return args;
+    }
+    function flattenMeta(value){
+      if(value==null)return "";
+      if(typeof value==="string"||typeof value==="number"||typeof value==="boolean")return String(value);
+      if(Array.isArray(value))return value.map(flattenMeta).filter(Boolean).join(" · ");
+      if(typeof value==="object")return Object.entries(value).map(([k,v])=>k+": "+flattenMeta(v)).filter(Boolean).join("\\n");
+      return "";
+    }
+    function renderMetaResult(payload,mine,enemy,laneName){
+      const raw=payload?.result??payload;
+      const structured=raw?.structuredContent??raw?.data??raw;
+      const textParts=Array.isArray(raw?.content)?raw.content.map(x=>x.text||flattenMeta(x)).filter(Boolean):[];
+      const body=flattenMeta(structured)||textParts.join("\\n")||flattenMeta(raw);
+      const safe=escapeHTML(body||"MetaBot no devolvió estadísticas legibles.");
+      const patch=structured?.patch||raw?.patch||"";
+      const heading=laneName.toUpperCase()+" · "+mine+" VS "+enemy;
+      matchupResult.innerHTML=
+        '<div class="lol-matchup-result-top"><div><span>'+escapeHTML(heading)+'</span><h3>ANÁLISIS DEL <em>ENFRENTAMIENTO</em></h3></div><b class="lol-matchup-verdict">LIVE<small>METABOT</small></b></div>'+
+        (patch?'<div class="lol-matchup-meta">PARCHE '+escapeHTML(patch)+'</div>':'')+
+        '<pre class="lol-metabot-output">'+safe+'</pre>'+
+        '<p class="lol-matchup-disclaimer">Datos entregados por MetaBot.GG. La ventaja depende del parche, rango, región y tamaño de muestra; no garantiza el resultado de una partida.</p>'+
+        '<p><a href="https://metabot.gg/" target="_blank" rel="noopener noreferrer">Fuente estadística: MetaBot.GG ↗</a></p>';
+    }
+    async function compareMatchup(){
       if(!matchupResult||!matchupMine||!matchupEnemy||!matchupLane)return;
       const laneKey=matchupLane.value,mine=matchupMine.value,enemy=matchupEnemy.value;
       const laneName=laneLabels[laneKey]||"Línea";
       if(!mine||!enemy){matchupResult.innerHTML="<p>Selecciona los dos campeones.</p>";return;}
       if(mine===enemy){matchupResult.innerHTML="<p>Selecciona dos campeones distintos para comparar.</p>";return;}
-      const url="https://invade.lol/champions/"+matchupSlug(mine)+"/matchups/"+matchupSlug(enemy)+"?role="+encodeURIComponent(laneKey);
-      matchupResult.innerHTML=
-        '<div class="lol-matchup-result-top"><div><span>'+laneName.toUpperCase()+' · '+escapeHTML(mine)+' VS '+escapeHTML(enemy)+'</span><h3>ESTADÍSTICAS DEL <em>ENFRENTAMIENTO</em></h3></div><b class="lol-matchup-verdict">↗<small>DATOS REALES</small></b></div>'+
-        '<p>La combinación está lista. Abre el análisis estadístico para consultar el porcentaje de victorias, partidas analizadas, ventaja en línea, parche y rango disponibles para este enfrentamiento.</p>'+
-        '<div class="lol-matchup-meta">POSICIÓN: '+laneName.toUpperCase()+' · CAMPEONES: '+escapeHTML(mine.toUpperCase())+' / '+escapeHTML(enemy.toUpperCase())+'</div>'+
-        '<a href="'+url+'" target="_blank" rel="noopener noreferrer">VER DATOS REALES DE '+escapeHTML(mine.toUpperCase())+' VS '+escapeHTML(enemy.toUpperCase())+' ↗</a>'+
-        '<p class="lol-matchup-disclaimer">RustLogix no inventa porcentajes: la clasificación favorable, neutral o difícil debe basarse en la muestra actual que publica la fuente.</p>';
+      matchupResult.innerHTML='<p class="news-empty">Consultando estadísticas actuales en MetaBot.GG…</p>';
+      if(matchupButton)matchupButton.disabled=true;
+      try{
+        const tools=await getMetaTools();
+        const tool=tools.find(item=>item.name==="compare_game_entities");
+        if(!tool)throw new Error("MetaBot no ofrece la herramienta de comparación en este momento.");
+        const args=buildMetaArguments(tool,{role:laneKey,first:mine,second:enemy});
+        const response=await fetch(METABOT_API+"/api/metabot/call",{
+          method:"POST",headers:{"content-type":"application/json"},
+          body:JSON.stringify({name:tool.name,arguments:args})
+        });
+        const payload=await response.json();
+        if(!response.ok)throw new Error(payload.error||"MetaBot no pudo completar la comparación.");
+        renderMetaResult(payload,mine,enemy,laneName);
+      }catch(error){
+        console.error("RustLogix / MetaBot matchup:",error);
+        matchupResult.innerHTML='<p class="news-empty">'+escapeHTML(error.message||"No se pudo consultar MetaBot.")+'</p><p>La API de RustLogix está activa, pero necesitamos ajustar los parámetros de esta consulta según el esquema real de MetaBot.</p>';
+      }finally{if(matchupButton)matchupButton.disabled=false;}
     }
     fillMatchupSelects();
     matchupButton?.addEventListener("click",compareMatchup);
