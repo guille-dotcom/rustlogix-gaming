@@ -1,0 +1,174 @@
+import http from "node:http";
+
+const PORT = Number(process.env.PORT || 10000);
+const MCP_URL = process.env.METABOT_MCP_URL || "https://metabot.gg/api/mcp";
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS || "https://guille-dotcom.github.io,http://localhost:5500,http://127.0.0.1:5500")
+    .split(",").map(value => value.trim()).filter(Boolean)
+);
+const WINDOW_MS = 60_000;
+const MAX_REQUESTS_PER_WINDOW = 20;
+const buckets = new Map();
+
+function send(res, status, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
+  });
+  res.end(body);
+}
+
+function cors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("access-control-allow-origin", origin);
+    res.setHeader("vary", "Origin");
+    res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+    res.setHeader("access-control-allow-headers", "content-type");
+  }
+  return !origin || ALLOWED_ORIGINS.has(origin);
+}
+
+function rateLimit(req) {
+  const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  const bucket = buckets.get(ip) || { start: now, count: 0 };
+  if (now - bucket.start >= WINDOW_MS) {
+    bucket.start = now;
+    bucket.count = 0;
+  }
+  bucket.count += 1;
+  buckets.set(ip, bucket);
+  if (buckets.size > 2000) {
+    for (const [key, value] of buckets) if (now - value.start >= WINDOW_MS) buckets.delete(key);
+  }
+  return bucket.count <= MAX_REQUESTS_PER_WINDOW;
+}
+
+async function readBody(req) {
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 64_000) throw new Error("El cuerpo de la solicitud supera el límite permitido.");
+  }
+  return raw ? JSON.parse(raw) : {};
+}
+
+async function parseMcpResponse(response) {
+  const raw = await response.text();
+  if (!response.ok) throw new Error("MetaBot respondió HTTP " + response.status + (raw ? ": " + raw.slice(0, 400) : ""));
+  if (!raw) return {};
+  const contentType = response.headers.get("content-type") || "";
+  if (contentType.includes("text/event-stream")) {
+    const dataLines = raw.split(/\r?\n/).filter(line => line.startsWith("data:")).map(line => line.slice(5).trim());
+    for (let i = dataLines.length - 1; i >= 0; i--) {
+      if (!dataLines[i] || dataLines[i] === "[DONE]") continue;
+      try { return JSON.parse(dataLines[i]); } catch {}
+    }
+    throw new Error("MetaBot devolvió un flujo MCP sin una respuesta JSON reconocible.");
+  }
+  try { return JSON.parse(raw); }
+  catch { throw new Error("MetaBot devolvió una respuesta que no es JSON."); }
+}
+
+async function mcpRequest(method, params, sessionId, id = 1) {
+  const headers = {
+    "content-type": "application/json",
+    "accept": "application/json, text/event-stream",
+    "MCP-Protocol-Version": "2025-03-26"
+  };
+  if (sessionId) headers["Mcp-Session-Id"] = sessionId;
+  const response = await fetch(MCP_URL, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ jsonrpc: "2.0", id, method, ...(params === undefined ? {} : { params }) }),
+    signal: AbortSignal.timeout(25_000)
+  });
+  const nextSession = response.headers.get("mcp-session-id") || sessionId;
+  return { message: await parseMcpResponse(response), sessionId: nextSession };
+}
+
+async function withMcpSession(work) {
+  const init = await mcpRequest("initialize", {
+    protocolVersion: "2025-03-26",
+    capabilities: {},
+    clientInfo: { name: "RustLogix", version: "1.0.0" }
+  }, null, 1);
+  if (init.message?.error) throw new Error(init.message.error.message || "No se pudo iniciar la sesión MCP.");
+  const sessionId = init.sessionId;
+  const headers = {
+    "content-type": "application/json",
+    "accept": "application/json, text/event-stream",
+    "MCP-Protocol-Version": "2025-03-26"
+  };
+  if (sessionId) headers["Mcp-Session-Id"] = sessionId;
+  const notification = await fetch(MCP_URL, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+    signal: AbortSignal.timeout(15_000)
+  });
+  if (!notification.ok) throw new Error("MetaBot no aceptó la inicialización MCP (HTTP " + notification.status + ").");
+  return work(sessionId);
+}
+
+async function getTools() {
+  return withMcpSession(async sessionId => {
+    const result = await mcpRequest("tools/list", {}, sessionId, 2);
+    if (result.message?.error) throw new Error(result.message.error.message || "No se pudieron listar las herramientas.");
+    return result.message?.result?.tools || [];
+  });
+}
+
+async function callTool(name, args) {
+  return withMcpSession(async sessionId => {
+    const list = await mcpRequest("tools/list", {}, sessionId, 2);
+    const tools = list.message?.result?.tools || [];
+    const tool = tools.find(item => item.name === name);
+    if (!tool) throw new Error("La herramienta solicitada no está disponible en MetaBot.");
+    const called = await mcpRequest("tools/call", { name, arguments: args || {} }, sessionId, 3);
+    if (called.message?.error) throw new Error(called.message.error.message || "La consulta a MetaBot falló.");
+    return { tool: name, result: called.message?.result ?? null };
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  if (!cors(req, res)) return send(res, 403, { error: "Origen no autorizado." });
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    return res.end();
+  }
+  const url = new URL(req.url || "/", "http://localhost");
+  if (req.method === "GET" && url.pathname === "/api/health") {
+    return send(res, 200, { status: "ok", service: "rustlogix-metabot-api", timestamp: new Date().toISOString() });
+  }
+  if (!url.pathname.startsWith("/api/metabot/")) return send(res, 404, { error: "Ruta no encontrada." });
+  if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas consultas. Espera un minuto e inténtalo de nuevo." });
+
+  try {
+    if (req.method === "GET" && url.pathname === "/api/metabot/tools") {
+      const tools = await getTools();
+      return send(res, 200, { tools });
+    }
+    if (req.method === "POST" && url.pathname === "/api/metabot/call") {
+      const body = await readBody(req);
+      if (typeof body.name !== "string" || !body.name.trim()) return send(res, 400, { error: "Falta el nombre de la herramienta." });
+      if (body.arguments !== undefined && (typeof body.arguments !== "object" || body.arguments === null || Array.isArray(body.arguments))) {
+        return send(res, 400, { error: "Los argumentos deben ser un objeto JSON." });
+      }
+      const result = await callTool(body.name, body.arguments || {});
+      return send(res, 200, result);
+    }
+    return send(res, 404, { error: "Ruta no encontrada." });
+  } catch (error) {
+    console.error("MetaBot API:", error);
+    const message = error?.name === "TimeoutError" ? "MetaBot tardó demasiado en responder." : (error?.message || "Error interno.");
+    return send(res, 502, { error: message });
+  }
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log("RustLogix MetaBot API escuchando en el puerto " + PORT);
+});
