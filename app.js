@@ -115,14 +115,21 @@ function bindNewsImages(root=document) {
     if(img.dataset.fallbackBound==="1") return;
     img.dataset.fallbackBound="1";
     img.addEventListener("error",()=>{
-      if(img.dataset.proxyTried!=="1") {
-        img.dataset.proxyTried="1";
-        const original=img.dataset.originalSrc || img.src;
-        const clean=original.replace(/^https?:\/\//i,"");
-        img.src="https://images.weserv.nl/?url="+encodeURIComponent(clean)+"&output=webp";
+      const original=img.dataset.originalSrc || img.src;
+      const attempt=Number(img.dataset.fallbackAttempt || "0");
+      const encoded=encodeURIComponent(original);
+      const alternatives=[
+        "https://images.weserv.nl/?url="+encoded+"&output=webp",
+        "https://wsrv.nl/?url="+encoded+"&output=webp"
+      ];
+      if(attempt<alternatives.length) {
+        img.dataset.fallbackAttempt=String(attempt+1);
+        img.src=alternatives[attempt];
       } else {
+        const frame=img.closest(".card-image");
         img.remove();
-        img.closest(".card-image")?.classList.remove("has-news-image");
+        frame?.classList.remove("has-news-image");
+        frame?.classList.add("image-unavailable");
       }
     });
   });
