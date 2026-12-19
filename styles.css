@@ -165,3 +165,48 @@
 .rust-hub-strip p{font-size:12px;line-height:1.7}
 .rust-hub-strip .btn-primary{background:#10120a;color:var(--accent);white-space:nowrap}
 @media(max-width:800px){.rust-hub-hero{height:650px;min-height:0;padding:55px 7vw;background-position:58% center}.rust-hub-content h1{font-size:clamp(85px,22vw,130px)}.rust-hub-section{padding:70px 6vw}.rust-hub-grid{grid-template-columns:1fr}.rust-hub-card{min-height:225px}.rust-hub-strip{padding:55px 8vw;align-items:flex-start;flex-direction:column}.rust-hub-meta{left:7vw;right:7vw}.rust-hub-actions{flex-wrap:wrap}}
+
+
+/* PORTADA PRINCIPAL: CATÁLOGO DE JUEGOS */
+.game-catalog-page{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1a2117 0%,#0b0d0e 48%,#08090b 100%)}
+.catalog-header{position:relative}
+.catalog-header-note{font-size:9px;font-weight:800;letter-spacing:2px;color:#777c87}
+.game-catalog{max-width:1440px;min-height:calc(100vh - 81px);margin:0 auto;padding:clamp(65px,10vh,110px) 7vw 28px;display:flex;flex-direction:column}
+.catalog-heading{text-align:center;margin:0 auto 48px;max-width:720px}
+.catalog-heading .eyebrow{margin-bottom:14px}
+.catalog-heading h1{font-size:clamp(52px,8vw,92px);line-height:.9;margin:0}
+.catalog-heading h1 em{font-style:normal;color:var(--accent)}
+.catalog-heading p{max-width:550px;margin:18px auto 0;color:#aeb3bc;font-size:13px;line-height:1.8}
+.catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.catalog-game-card{min-height:390px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid #343a35;border-radius:8px;background-color:#151a17;background-position:center;background-size:cover;transition:transform .25s,border-color .25s}
+.catalog-game-card:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,6,.48),rgba(5,7,6,.2) 38%,rgba(5,7,6,.96));pointer-events:none}
+.catalog-game-card>*{position:relative}
+a.catalog-game-card:hover{transform:translateY(-6px);border-color:var(--accent)}
+.catalog-rust{background-image:url("https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1100&q=85")}
+.catalog-lol{background-image:url("https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=1100&q=85")}
+.catalog-more{background-image:url("https://images.unsplash.com/photo-1493711662062-fa541f8f2f34?auto=format&fit=crop&w=1100&q=85")}
+.catalog-game-top,.catalog-game-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.catalog-game-top{font-size:9px;font-weight:900;letter-spacing:1.4px;color:#e0e4df}
+.catalog-available,.catalog-soon{font-size:8px;letter-spacing:1px}
+.catalog-available{color:var(--accent)}
+.catalog-available i{display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 9px var(--accent)}
+.catalog-soon{color:#c2c5c9}
+.catalog-game-title{font-family:"Barlow Condensed",Impact,sans-serif;font-size:clamp(46px,5.5vw,76px);font-weight:900;line-height:.83;letter-spacing:-1px}
+.catalog-game-bottom{align-items:flex-end}
+.catalog-game-bottom>span{max-width:52%;font-size:9px;line-height:1.6;color:#c2c8c3}
+.catalog-game-bottom b{font-size:8px;letter-spacing:1px;color:var(--accent);text-align:right}
+.catalog-coming{opacity:.78}
+.catalog-footer{display:flex;justify-content:space-between;gap:15px;margin-top:auto;padding-top:50px;color:#686e76;font-size:8px;font-weight:800;letter-spacing:1.5px}
+@media(max-width:900px){.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-game-card{min-height:330px}}
+@media(max-width:600px){.catalog-header{padding:0 6vw}.catalog-header-note{display:none}.game-catalog{padding:65px 6vw 24px}.catalog-heading{margin-bottom:32px}.catalog-grid{grid-template-columns:1fr}.catalog-game-card{min-height:300px}.catalog-game-title{font-size:62px}.catalog-footer{padding-top:35px;flex-direction:column}}
+
+/* CONTENIDO INTERNO DE LA FICHA RUST */
+.rust-detail-section{padding-top:78px;padding-bottom:82px}
+.rust-detail-alt{background:#0e1211;border-top:1px solid #222a25;border-bottom:1px solid #222a25}
+.rust-guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.rust-guide-card{padding:22px;background:#141a17;border:1px solid #2b342e;border-radius:7px}
+.rust-guide-card>span{font-size:8px;font-weight:900;letter-spacing:1.4px;color:var(--accent)}
+.rust-guide-card h3{font-family:"Barlow Condensed",Impact,sans-serif;font-size:27px;line-height:1;margin:18px 0 10px}
+.rust-guide-card p{font-size:11px;line-height:1.7;color:#aeb5b0;min-height:58px}
+.rust-guide-card b{font-size:8px;letter-spacing:1px;color:#858d87}
+@media(max-width:800px){.rust-detail-section{padding:62px 6vw}.rust-guide-grid{grid-template-columns:1fr}.rust-guide-card p{min-height:0}}
