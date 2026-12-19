@@ -117,7 +117,8 @@ async function getFeed(feed) {
     }));
   }
   await mapLimit(items,3,async item=>{ await Promise.all([translate(item),articleImage(item)]); });
-  const output={updatedAt:new Date().toISOString(),items,failed:results.map((r,i)=>r.status==="rejected"?FEEDS[i].game:null).filter(Boolean)};
+  const spanishItems=items.filter(item=>!item.translationPending);
+  const output={updatedAt:new Date().toISOString(),items:spanishItems,failed:results.map((r,i)=>r.status==="rejected"?FEEDS[i].game:null).filter(Boolean)};
   if(!items.length) throw new Error("Bing Noticias no devolvió titulares válidos; resultados por fuente: "+results.map((r,i)=>FEEDS[i].game+": "+(r.status==="rejected"?String(r.reason):r.value.length+" válidos")).join(" | "));
   fs.writeFileSync("news.json",JSON.stringify(output,null,2)+"\n");
   console.log("Noticias publicadas: "+items.length+"; fuentes fallidas: "+output.failed.join(", "));
