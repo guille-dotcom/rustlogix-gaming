@@ -214,14 +214,14 @@ async function loadRustStore() {
     const data=await response.json();
     const items=Array.isArray(data.items)?data.items:[];
     if(!items.length) {
-      root.innerHTML='<p class="news-empty">No hay artículos Limited disponibles en este momento. Volveremos a comprobarlo.</p>';
+      root.innerHTML='<p class="news-empty">No hay artículos limitada disponibles en este momento. Volveremos a comprobarlo.</p>';
     } else {
       root.innerHTML=items.map(item=>{
         const image=item.image&&/^https?:\/\//i.test(item.image)
           ? '<img src="'+escapeHTML(item.image)+'" alt="'+escapeHTML(item.name)+'" loading="lazy">'
           : '<div class="rust-store-no-image">RUST</div>';
         const price=item.price!=null&&Number.isFinite(Number(item.price))?'$'+Number(item.price).toFixed(2)+' USD':'Precio en Steam';
-        return '<article class="rust-store-item">'+image+'<div class="rust-store-item-info"><span class="rust-store-limited">LIMITED</span><h5>'+escapeHTML(item.name)+'</h5><strong>'+price+'</strong><a href="'+escapeHTML(item.url||"https://store.steampowered.com/itemstore/252490/browse/?filter=Limited")+'" target="_blank" rel="noopener noreferrer">VER EN STEAM ↗</a></div></article>';
+        return '<article class="rust-store-item">'+image+'<div class="rust-store-item-info"><span class="rust-store-limited">LIMITADA</span><h5>'+escapeHTML(item.name)+'</h5><strong>'+price+'</strong><a href="'+escapeHTML(item.url||"https://store.steampowered.com/itemstore/252490/browse/?filter=limitada")+'" target="_blank" rel="noopener noreferrer">VER EN STEAM ↗</a></div></article>';
       }).join("");
     }
     if(expiry) {
