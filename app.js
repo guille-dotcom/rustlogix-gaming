@@ -370,16 +370,25 @@ async function loadLolChampions(){
       document.querySelector("#lol-modal-description").textContent=ch.blurbEs||ch.tags.join(" · ");
       const guide=modal.querySelector(".lol-modal-note");
       guide.classList.remove("lol-akali-guide");
+      const guideRoleCodes={top:"TOP",jungle:"JUNGLE",mid:"MID",bot:"ADC",support:"SUPPORT"};
+      const guideRoleNames={top:"TOP",jungle:"JUNGLA",mid:"MEDIO",bot:"ADC",support:"SOPORTE"};
+      const guideSlug=ch.name.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      const guideUrl=role=>"https://metabot.gg/en/league/champion/"+encodeURIComponent(guideSlug)+"/build?role="+guideRoleCodes[role];
+      const availableGuideRoles=ch.lanes.filter(role=>guideRoleCodes[role]);
+      const selectedGuideRole=availableGuideRoles[0]||null;
+      const roleLinks=availableGuideRoles.map(role=>'<a class="lol-guide-data-link" href="'+guideUrl(role)+'" target="_blank" rel="noopener noreferrer">VER BUILD '+guideRoleNames[role]+' ↗</a>').join(" ");
+      const roleSource=selectedGuideRole?guideUrl(selectedGuideRole):"https://metabot.gg/en/league/champions";
+      const roleSourceName=selectedGuideRole?guideRoleNames[selectedGuideRole]:"POSICIÓN POR CONFIRMAR";
       guide.innerHTML=`
-        <div class="lol-guide-heading"><span>GUÍA DE CAMPEÓN</span><b>PARCHE 26.24 · ${escapeHTML(ch.lanes.map(x=>laneNames[x]).join(" / ")||"POSICIÓN POR CONFIRMAR")}</b></div>
-        <section class="lol-guide-block"><h4>RUNAS RECOMENDADAS</h4><p>Consulta la página de builds para ver la página de runas más utilizada para ${escapeHTML(ch.nameEs)} en cada posición disponible.</p><small>Datos de partidas clasificatorias Emerald+; la configuración puede variar según el rol y el parche.</small></section>
-        <section class="lol-guide-block"><h4>HECHIZOS DE INVOCADOR</h4><p>Los hechizos más utilizados se consultan en la build estadística de cada posición. No se asigna una combinación fija si el campeón tiene más de un rol.</p></section>
-        <section class="lol-guide-block"><h4>ORDEN DE HABILIDADES</h4><div class="lol-champion-abilities"><p>Cargando habilidades oficiales en español…</p></div><small>El orden de subida más utilizado se consulta en la build de la posición correspondiente.</small></section>
-        <section class="lol-guide-block"><h4>OBJETOS RECOMENDADOS</h4><p>Los objetos iniciales, botas, núcleo y alternativas dependen de la posición. Consulta la build actualizada con nombres e iconos de los objetos.</p></section>
-        <section class="lol-guide-block"><h4>3 MATCHUPS DIFÍCILES</h4><p>Los counters cambian según la posición, el rango y el parche. Consulta los enfrentamientos medidos para ${escapeHTML(ch.nameEs)}; no se mostrarán rivales sin una muestra suficiente.</p></section>
-        <section class="lol-guide-block"><h4>3 MATCHUPS FAVORABLES</h4><p>Los enfrentamientos favorables se consultan por posición y con datos de partidas. Una ventaja estadística no garantiza ganar la partida.</p></section>
-        <p class="lol-guide-source">Fuente de builds: MetaBot.GG, partidas clasificatorias Emerald+ · parche 26.24. Catálogo y habilidades: Riot Games Data Dragon. Las estadísticas de build no son datos oficiales de Riot.</p>
-        <p><a class="lol-guide-data-link" href="https://pickmychamp.com/en/builds" target="_blank" rel="noopener noreferrer">CONSULTAR BUILDS, RUNAS, OBJETOS Y MATCHUPS ↗</a></p>
+        <div class="lol-guide-heading"><span>GUÍA DE CAMPEÓN</span><b>ESTADÍSTICAS POR POSICIÓN · PARCHE ACTUAL</b></div>
+        <section class="lol-guide-block"><h4>BUILDS Y RUNAS RECOMENDADAS</h4><p>Las runas principales y secundarias, fragmentos, hechizos de invocador y sus porcentajes de uso se consultan en la ficha estadística de cada posición.</p><small>Selecciona la posición para consultar la muestra, el parche y el rango disponibles.</small><div class="lol-guide-role-links">${roleLinks}</div></section>
+        <section class="lol-guide-block"><h4>HECHIZOS DE INVOCADOR</h4><p>Combinaciones ordenadas por frecuencia de uso en partidas clasificatorias. La elección puede cambiar según el enfrentamiento.</p><div class="lol-guide-role-links">${roleLinks}</div></section>
+        <section class="lol-guide-block"><h4>ORDEN DE HABILIDADES</h4><div class="lol-champion-abilities"><p>Cargando habilidades oficiales en español…</p></div><small>El orden estadístico de subida y la secuencia por nivel están disponibles en la build de cada posición.</small><div class="lol-guide-role-links">${roleLinks}</div></section>
+        <section class="lol-guide-block"><h4>OBJETOS RECOMENDADOS</h4><p>Objetos iniciales, primer objeto, botas, núcleo de la build y alternativas situacionales, ordenados según las partidas analizadas.</p><div class="lol-guide-role-links">${roleLinks}</div></section>
+        <section class="lol-guide-block"><h4>3 MATCHUPS DIFÍCILES</h4><p>Enfrentamientos contra campeones de la misma posición. Los counters se muestran con su porcentaje de victorias y cantidad de partidas cuando la muestra alcanza el mínimo publicado.</p><div class="lol-guide-role-links">${roleLinks}</div></section>
+        <section class="lol-guide-block"><h4>3 MATCHUPS FAVORABLES</h4><p>Rivales contra los que este campeón obtiene mejores resultados estadísticos en la posición seleccionada. Una ventaja estadística no garantiza ganar la partida.</p><div class="lol-guide-role-links">${roleLinks}</div></section>
+        <p class="lol-guide-source">Fuente estadística: MetaBot.GG · partidas clasificatorias Emerald+ · regiones NA, EUW y Corea. No incluye LAS. Los datos cambian con el parche y se actualizan varias veces al día. Catálogo y habilidades: Riot Games Data Dragon.</p>
+        <p><a class="lol-guide-data-link" href="${roleSource}" target="_blank" rel="noopener noreferrer">ABRIR FICHA ESTADÍSTICA · ${roleSourceName} ↗</a></p>
       `;
       const abilityBox=guide.querySelector(".lol-champion-abilities");
       try{
