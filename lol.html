@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
 </head>
 <body class="lol-hub-page">
   <div class="topline"></div>
@@ -54,10 +54,26 @@
     <section class="section lol-section" id="lol-campeones">
       <div class="section-heading"><div><div class="eyebrow">ENCUENTRA TU CAMINO</div><h2>CAMPEONES Y <em>GUÍAS</em></h2></div><span class="section-note">MID / JUNGLE / TOP / ADC / SUPPORT</span></div>
       <p class="lol-section-lead">Prepara tu selección con información práctica para cada partida: habilidades, builds, counters y matchups favorables.</p>
-      <div class="lol-feature-grid">
-        <article class="lol-feature-card"><span>01 / CONOCE AL CAMPEÓN</span><h3>CAMPEONES</h3><p>Habilidades, estilo de juego, fortalezas y debilidades.</p><b>PRÓXIMAMENTE</b></article>
-        <article class="lol-feature-card"><span>02 / PREPARA TU BUILD</span><h3>RUNAS Y OBJETOS</h3><p>Configuraciones y objetos recomendados según el rol y la partida.</p><b>PRÓXIMAMENTE</b></article>
-        <article class="lol-feature-card"><span>03 / GANA EL EMPAREJAMIENTO</span><h3>COUNTERS Y MATCHUPS</h3><p>Qué campeones te complican la línea y contra quién tienes ventaja.</p><b>PRÓXIMAMENTE</b></article>
+      <div class="lol-champion-tools">
+        <div class="lol-lane-filters" role="group" aria-label="Filtrar por posición">
+          <button class="lol-lane-filter active" type="button" data-lane="all">TODOS</button>
+          <button class="lol-lane-filter" type="button" data-lane="top">TOP</button>
+          <button class="lol-lane-filter" type="button" data-lane="jungle">JUNGLA</button>
+          <button class="lol-lane-filter" type="button" data-lane="mid">MEDIO</button>
+          <button class="lol-lane-filter" type="button" data-lane="bot">ADC</button>
+          <button class="lol-lane-filter" type="button" data-lane="support">SUPPORT</button>
+        </div>
+        <label class="lol-champion-search"><span>BUSCAR CAMPEÓN</span><input id="lol-champion-search" type="search" placeholder="Ej.: Akali, Ahri, Yasuo..." autocomplete="off"></label>
+      </div>
+      <div class="lol-champion-status" id="lol-champion-status" role="status">CARGANDO CAMPEONES…</div>
+      <div class="lol-champion-grid" id="lol-champion-grid"><p class="news-empty">Preparando el catálogo…</p></div>
+      <div class="lol-champion-modal" id="lol-champion-modal" hidden>
+        <div class="lol-champion-modal-backdrop" data-close-champion></div>
+        <article class="lol-champion-modal-card" role="dialog" aria-modal="true" aria-labelledby="lol-modal-name">
+          <button class="lol-champion-modal-close" type="button" aria-label="Cerrar" data-close-champion>×</button>
+          <img id="lol-modal-image" alt="">
+          <div class="lol-champion-modal-content"><span class="eyebrow" id="lol-modal-roles">CAMPEÓN</span><h3 id="lol-modal-name"></h3><p id="lol-modal-title"></p><p id="lol-modal-description"></p><div class="lol-modal-note">Estamos preparando las guías de este campeón: runas, objetos en español, orden de habilidades, hechizos, 3 counters y 3 matchups favorables. Las recomendaciones se añadirán verificadas para el parche correspondiente.</div><a id="lol-modal-official" href="https://www.leagueoflegends.com/es-es/champions/" target="_blank" rel="noopener noreferrer">VER EN RIOT GAMES ↗</a></div>
+        </article>
       </div>
     </section>
 
@@ -72,6 +88,6 @@
     </section>
   </main>
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>LEAGUE OF LEGENDS / NEWS / GUIDES / ESPORTS.</span><span>© 2026 RUSTLOGIX</span></footer>
-  <script src="app.js?v=19"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>
