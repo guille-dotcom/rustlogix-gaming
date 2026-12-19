@@ -28,7 +28,9 @@ async function getFeed(feed) {
   const response=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 RustLogixNews/1.0"},signal:AbortSignal.timeout(20000)});
   if(!response.ok) throw new Error(feed.game+" HTTP "+response.status);
   const xml=await response.text();
+  console.log(feed.game+" RSS HTTP "+response.status+"; bytes "+xml.length+"; inicio: "+xml.slice(0,220).replace(/\s+/g," "));
   const blocks=xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<[/]item>/gi)||[];
+  console.log(feed.game+" bloques RSS detectados: "+blocks.length);
   return blocks.map(block=>{
     const title=tag(block,"title");
     const link=tag(block,"link");
@@ -36,7 +38,7 @@ async function getFeed(feed) {
     const description=tag(block,"description");
     const source=tag(block,"source")||feed.game;
     return {title,link,pubDate,description,source,game:feed.game,group:feed.group,label:feed.label,image:feed.image};
-  }) .filter(item=>item.title&&/^https?:/i.test(item.link)&&!Number.isNaN(Date.parse(item.pubDate)));
+  }).filter(item=>item.title&&/^https?:/i.test(item.link)&&!Number.isNaN(Date.parse(item.pubDate)));
 }
 (async()=>{
   const results=await Promise.allSettled(FEEDS.map(getFeed));
@@ -48,7 +50,7 @@ async function getFeed(feed) {
     seen.add(key); return true;
   }).sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate));
   const output={updatedAt:new Date().toISOString(),items,failed:results.map((r,i)=>r.status==="rejected"?FEEDS[i].game:null).filter(Boolean)};
-  if(!items.length) throw new Error("Google Noticias no devolvió titulares válidos; se conserva news.json anterior.");
+  if(!items.length) throw new Error("Google Noticias no devolvió titulares válidos; resultados por fuente: "+results.map((r,i)=>FEEDS[i].game+": "+(r.status==="rejected"?String(r.reason):r.value.length+" válidos")).join(" | "));
   fs.writeFileSync("news.json",JSON.stringify(output,null,2)+"\n");
   console.log("Noticias publicadas: "+items.length+"; fuentes fallidas: "+output.failed.join(", "));
 })().catch(error=>{console.error(error);process.exitCode=1;});
