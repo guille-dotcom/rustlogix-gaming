@@ -2,23 +2,23 @@ const fs = require("node:fs");
 const MAX_ITEMS = 36;
 
 const GAMING_GLOSSARY = [
-  [/\\bTwitch\\s+Drops?\\b/gi, "Twitch Drops"],
-  [/\\bKick\\s+Drops?\\b/gi, "Kick Drops"],
-  [/\\bDrops?\\b/gi, "Drops"],
-  [/\\bForce\\s+Wipe\\b/gi, "Force Wipe"],
-  [/\\bWipes?\\b/gi, "Wipe"],
-  [/\\bBlueprints?\\b/gi, "Blueprint"],
-  [/\\bSkins?\\b/gi, "Skin"],
-  [/\\bStreamers?\\b/gi, "Streamer"],
-  [/\\bBattle\\s+Pass(es)?\\b/gi, "Battle Pass"],
-  [/\\bPatch\\s+Notes\\b/gi, "Patch Notes"],
-  [/\\bDevBlogs?\\b/gi, "DevBlog"],
-  [/\\bHotfix(es)?\\b/gi, "Hotfix"],
-  [/\\bMatchmaking\\b/gi, "Matchmaking"],
-  [/\\bPvP\\b/gi, "PvP"], [/\\bPvE\\b/gi, "PvE"],
-  [/\\bFPS\\b/gi, "FPS"], [/\\bDLCs?\\b/gi, "DLC"],
-  [/\\bGOTY\\b/gi, "GOTY"], [/\\bRustmas\\b/gi, "Rustmas"],
-  [/\\bNerfs?\\b/gi, "Nerf"], [/\\bBuffs?\\b/gi, "Buff"]
+  [/\bTwitch\s+Drops?\b/gi, "Twitch Drops"],
+  [/\bKick\s+Drops?\b/gi, "Kick Drops"],
+  [/\bDrops?\b/gi, "Drops"],
+  [/\bForce\s+Wipe\b/gi, "Force Wipe"],
+  [/\bWipes?\b/gi, "Wipe"],
+  [/\bBlueprints?\b/gi, "Blueprint"],
+  [/\bSkins?\b/gi, "Skin"],
+  [/\bStreamers?\b/gi, "Streamer"],
+  [/\bBattle\s+Pass(es)?\b/gi, "Battle Pass"],
+  [/\bPatch\s+Notes\b/gi, "Patch Notes"],
+  [/\bDevBlogs?\b/gi, "DevBlog"],
+  [/\bHotfix(es)?\b/gi, "Hotfix"],
+  [/\bMatchmaking\b/gi, "Matchmaking"],
+  [/\bPvP\b/gi, "PvP"], [/\bPvE\b/gi, "PvE"],
+  [/\bFPS\b/gi, "FPS"], [/\bDLCs?\b/gi, "DLC"],
+  [/\bGOTY\b/gi, "GOTY"], [/\bRustmas\b/gi, "Rustmas"],
+  [/\bNerfs?\b/gi, "Nerf"], [/\bBuffs?\b/gi, "Buff"]
 ];
 function protectGamingTerms(value) {
   const saved = [];
@@ -105,7 +105,7 @@ async function getFeed(feed) {
     seen.add(key); return true;
   }).sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate)).slice(0,MAX_ITEMS);
   async function translate(item) {
-    const original=(item.title+"\\n\\n"+(item.description||"")).trim();
+    const original=(item.title+"\n\n"+(item.description||"")).trim();
     if(!original) return item;
     const glossary = protectGamingTerms(original);
     try {
