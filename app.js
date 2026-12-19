@@ -203,6 +203,72 @@ async function loadDrops() {
   }
 }
 
+async function loadRustStore() {
+  const root=document.querySelector("#rust-store-items");
+  const expiry=document.querySelector("#rust-store-expiry");
+  const updated=document.querySelector("#rust-store-updated");
+  if(!root) return;
+  try {
+    const response=await fetch("rust-store.json?ts="+Date.now(),{cache:"no-store"});
+    if(!response.ok) throw new Error("Datos de la tienda aún no publicados");
+    const data=await response.json();
+    const items=Array.isArray(data.items)?data.items:[];
+    if(!items.length) {
+      root.innerHTML='<p class="news-empty">No hay artículos Limited disponibles en este momento. Volveremos a comprobarlo.</p>';
+    } else {
+      root.innerHTML=items.map(item=>{
+        const image=item.image&&/^https?:\/\//i.test(item.image)
+          ? '<img src="'+escapeHTML(item.image)+'" alt="'+escapeHTML(item.name)+'" loading="lazy">'
+          : '<div class="rust-store-no-image">RUST</div>';
+        const price=Number.isFinite(Number(item.price))?'
+  if(!statusEl || !refreshButton) return;
+  statusEl.textContent="ACTUALIZANDO NOTICIAS…";
+  refreshButton.disabled=true;
+  try {
+    const response=await fetch("news.json?ts="+Date.now(),{cache:"no-store"});
+    if(!response.ok) throw new Error("El archivo de noticias todavía no está publicado");
+    const data=await response.json();
+    const items=recentUnique(Array.isArray(data.items)?data.items:[]);
+    renderGrid("#news-rust",items.filter(item=>item.group==="rust"),"No encontramos noticias recientes de Rust.");
+    renderGrid("#news-lol",items.filter(item=>item.group==="lol"),"No encontramos noticias recientes de League of Legends.");
+    renderOtherGames(items.filter(item=>item.group==="other"));
+    renderGrid("#news-gaming",items.filter(item=>item.group==="gaming"),"No encontramos noticias generales recientes.");
+    const failed=Array.isArray(data.failed)?data.failed.length:0;
+    const updated=new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit"}).format(new Date(data.updatedAt||Date.now()));
+    statusEl.textContent=items.length
+      ? "ÚLTIMAS NOTICIAS · ACTUALIZADO "+updated+(failed?" · "+failed+" FUENTES SIN RESPUESTA":"")
+      : "NO HAY NOTICIAS RECIENTES · SE ACTUALIZARÁN AUTOMÁTICAMENTE";
+  } catch(error) {
+    console.error("Error cargando noticias RustLogix:",error);
+    statusEl.textContent="NOTICIAS EN ACTUALIZACIÓN · INTENTA EN UNOS MINUTOS";
+  } finally {
+    refreshButton.disabled=false;
+  }
+}
+refreshButton?.addEventListener("click",()=>{loadNews();loadDrops();loadRustStore();});
+loadNews();
+loadDrops();
+loadRustStore();
+window.setInterval(loadNews,30*60*1000);
+window.setInterval(loadDrops,10*60*1000);
+window.setInterval(loadRustStore,20*60*1000);
++Number(item.price).toFixed(2)+' USD':'Precio en Steam';
+        return '<article class="rust-store-item">'+image+'<div class="rust-store-item-info"><span class="rust-store-limited">LIMITED</span><h5>'+escapeHTML(item.name)+'</h5><strong>'+price+'</strong><a href="'+escapeHTML(item.url||"https://store.steampowered.com/itemstore/252490/browse/?filter=Limited")+'" target="_blank" rel="noopener noreferrer">VER EN STEAM ↗</a></div></article>';
+      }).join("");
+    }
+    if(expiry) {
+      const end=new Date(data.endsAt||"");
+      expiry.textContent=Number.isNaN(end.getTime())?"ROTACIÓN SEMANAL": "DISPONIBLE HASTA "+new Intl.DateTimeFormat("es-CL",{weekday:"short",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"America/Santiago"}).format(end).toUpperCase();
+    }
+    if(updated) updated.textContent="DATOS "+(data.updatedAt?new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit"}).format(new Date(data.updatedAt)):"ACTUALIZADOS")+" · "+items.length+" ARTÍCULOS";
+  } catch(error) {
+    console.warn("RustLogix: no se pudo cargar la tienda semanal",error);
+    root.innerHTML='<p class="news-empty">No se pudo consultar la tienda ahora. Se volverá a intentar automáticamente.</p>';
+    if(expiry) expiry.textContent="TIENDA NO DISPONIBLE";
+    if(updated) updated.textContent="ESPERANDO ACTUALIZACIÓN";
+  }
+}
+
 async function loadNews() {
   if(!statusEl || !refreshButton) return;
   statusEl.textContent="ACTUALIZANDO NOTICIAS…";
