@@ -140,11 +140,11 @@ function rssImage(block) {
   return /^https?:\/\//i.test(image) && !isGenericImage(image) ? image : "";
 }
 function xmlBlocks(xml, name) {
-  return xml.match(new RegExp("<(?:[\w.-]+:)?" + name + "\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?" + name + "\s*>", "gi")) || [];
+  return xml.match(new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>[\\s\\S]*?<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "gi")) || [];
 }
 function xmlValue(block, names) {
   for (const name of names) {
-    const match = block.match(new RegExp("<(?:[\w.-]+:)?" + name + "\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?" + name + "\s*>", "i"));
+    const match = block.match(new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "i"));
     if (match) return decode(match[1].replace(/<[^>]+>/g, " "));
   }
   return "";
@@ -180,7 +180,7 @@ async function getFeed(feed) {
     const description=xmlValue(block,["description","summary","content","encoded"]);
     const source=xmlValue(block,["source","author","name"])||feed.game;
     return {title,link,pubDate,description,source,game:feed.game,group:feed.group,label:feed.label,image:feedItemImage(block)};
-  }).filter(item=>item.title&&/^https?:/i.test(item.link)&&!Number.isNaN(Date.parse(item.pubDate)));
+  }).filter(item=>item.title&&/^https?:\/\//i.test(item.link)&&!Number.isNaN(Date.parse(item.pubDate)));
 }
 (async()=>{
   const ALL_FEEDS=[...FEEDS,...RSS_FEEDS];
