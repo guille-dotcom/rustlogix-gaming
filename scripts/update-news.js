@@ -57,7 +57,7 @@ function decode(value) {
     .trim();
 }
 function attr(tagText, name) {
-  const match=tagText.match(new RegExp(name+"\s*=\s*[\"']([^\"']+)[\"']","i"));
+  const match = tagText.match(new RegExp(name + "\\s*=\\s*[\"']([^\"']+)[\"']", "i"));
   return match ? decode(match[1]) : "";
 }
 function tag(block, name) {
@@ -73,10 +73,15 @@ function directArticleUrl(value) {
 }
 function isGenericImage(value) { return /(?:gravatar|avatar|logo|author|placeholder|default-image)/i.test(value || ""); }
 function rssImage(block) {
-  const enclosure=block.match(/<enclosure\b[^>]*>/i)?.[0] || "";
-  const media=block.match(/<(?:media:)?(?:thumbnail|content)\b[^>]*>/i)?.[0] || "";
-  const image=attr(enclosure,"url") || attr(media,"url");
-  return /^https?:/i.test(image) && !isGenericImage(image) ? image : "";
+  const tags = block.match(/<(?:enclosure|media:thumbnail|media:content)\\b[^>]*>/gi) || [];
+  for (const tagText of tags) {
+    const image = attr(tagText, "url");
+    if (/^https?:\\/\\//i.test(image) && !isGenericImage(image)) return image;
+  }
+  const encoded = block.match(/<(?:content:encoded|description)\\b[^>]*>([\\s\\S]*?)<\\/(?:content:encoded|description)>/i)?.[1] || "";
+  const imageTag = encoded.match(/<img\\b[^>]*>/i)?.[0] || "";
+  const image = attr(imageTag, "src") || attr(imageTag, "data-src");
+  return /^https?:\\/\\//i.test(image) && !isGenericImage(image) ? image : "";
 }
 async function getFeed(feed) {
   const url="https://www.bing.com/news/search?q="+encodeURIComponent(feed.query)+"&format=rss&setlang=es-cl";
@@ -129,22 +134,30 @@ async function getFeed(feed) {
       const response=await fetch(item.link,{headers:{"User-Agent":"Mozilla/5.0 (compatible; RustLogixNews/1.0)"},redirect:"follow",signal:AbortSignal.timeout(10000)});
       if(!response.ok) return item;
       const html=await response.text();
-      const meta=html.match(/<meta\b(?=[^>]*(?:property|name)=[\"'](?:og:image|twitter:image|twitter:image:src)[\"'])[^>]*>/i)?.[0] || "";
-      let image=attr(meta,"content");
+      const metaTags=html.match(/<meta\\b[^>]*>/gi) || [];
+      let image="";
+      for(const meta of metaTags) {
+        const key=(attr(meta,"property") || attr(meta,"name") || "").toLowerCase();
+        if(["og:image","og:image:url","twitter:image","twitter:image:src"].includes(key)) {
+          image=attr(meta,"content");
+          if(image) break;
+        }
+      }
+      if(!image) image=html.match(/"(?:image|thumbnailUrl)"\\s*:\\s*"(https?:[^"]+)"/i)?.[1] || "";
       if(!image) {
-        const jsonImage=html.match(/"(?:image|thumbnailUrl)"\s*:\s*"(https?:[^"]+)"/i)?.[1] || "";
-        image=jsonImage;
+        const imageTag=html.match(/<img\\b[^>]*>/i)?.[0] || "";
+        image=attr(imageTag,"src") || attr(imageTag,"data-src");
       }
       if(image) {
-        const absolute=new URL(image,response.url||item.link).href;
-        if(/^https?:/i.test(absolute) && !isGenericImage(absolute)) item.image=absolute;
+        const absolute=new URL(image,response.url || item.link).href;
+        if(/^https?:\\/\\//i.test(absolute) && !isGenericImage(absolute)) item.image=absolute;
       }
     } catch(error) {
       console.warn("Sin imagen verificable para "+item.title+": "+error.message);
     }
     return item;
   }
-  async function mapLimit(list,limit,worker) {
+async function mapLimit(list,limit,worker) {
     let next=0;
     await Promise.all(Array.from({length:Math.min(limit,list.length)},async()=>{
       while(next<list.length) {
