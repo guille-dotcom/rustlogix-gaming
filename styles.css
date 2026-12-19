@@ -258,3 +258,47 @@ a.catalog-game-card:hover{transform:translateY(-6px);border-color:var(--accent)}
 .rust-guides-admin-link{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:25px;padding:19px 22px;border:1px solid #303640;background:#101419;font-size:9px;letter-spacing:1.2px;color:#aeb3bd}
 .rust-guides-admin-link a{color:var(--accent);font-weight:900}
 @media(max-width:800px){.rust-guide-category{padding:19px 14px}.rust-guide-category-heading{align-items:flex-start;flex-direction:column}.rust-community-guides{grid-template-columns:1fr}.rust-guides-admin-link{align-items:flex-start;flex-direction:column}}
+
+
+/* LEAGUE OF LEGENDS — HUB */
+.lol-hub-page{background:#090b10}
+.lol-hero{min-height:510px;height:65vh;max-height:690px;position:relative;display:flex;align-items:center;padding:60px 11vw;overflow:hidden;background:#111 url("https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=2000&q=85") center 43%/cover no-repeat}
+.lol-hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,8,15,.97),rgba(5,8,15,.78) 43%,rgba(5,8,15,.18)),linear-gradient(0deg,rgba(5,8,15,.85),transparent 55%)}
+.lol-hero-content{position:relative;z-index:1;max-width:680px}
+.lol-breadcrumb{display:inline-block;margin-bottom:27px;color:#c2c6d0;font-size:9px;font-weight:900;letter-spacing:1.5px}
+.lol-hero-content .eyebrow{color:#c8ad72}
+.lol-hero-content h1{font-family:"Barlow Condensed",Impact,sans-serif;font-size:clamp(65px,10vw,125px);font-weight:900;line-height:.78;letter-spacing:-1px;margin:17px 0 22px;color:#f2eee5}
+.lol-hero-content h1 em{font-style:normal;color:#c8ad72}
+.lol-hero-content>p{font-size:clamp(14px,2vw,18px);color:#d1d3da;letter-spacing:.04em}
+.lol-hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:27px}
+.lol-hero-tags span{padding:8px 11px;border:1px solid #b69b633d;background:#10172299;color:#d8c99f;font-size:8px;font-weight:900;letter-spacing:1.2px}
+.lol-hero-meta{position:absolute;left:7vw;right:7vw;bottom:25px;display:flex;justify-content:space-between;gap:15px;color:#a2a8b5;font-size:8px;letter-spacing:1.7px}
+.lol-section{padding-top:76px;padding-bottom:84px}
+.lol-section .section-intro,.lol-section-lead{max-width:680px;color:#aeb3bf;font-size:12px;line-height:1.8}
+.lol-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-top:26px}
+.lol-overview-card{min-height:210px;padding:21px;display:flex;flex-direction:column;border:1px solid #34313a;border-radius:7px;background:linear-gradient(145deg,#171923,#0d1017);color:inherit;text-decoration:none;transition:transform .2s,border-color .2s}
+.lol-overview-card:hover{transform:translateY(-4px);border-color:#c8ad72}
+.lol-overview-card>span,.lol-feature-card>span{font-size:8px;font-weight:900;letter-spacing:1.2px;color:#c8ad72}
+.lol-overview-card h3{font-family:"Barlow Condensed",Impact,sans-serif;font-size:25px;line-height:1.05;margin:24px 0 9px}
+.lol-overview-card p{font-size:10px;line-height:1.7;color:#aeb3bf;margin:0 0 18px}
+.lol-overview-card b,.lol-feature-card b{margin-top:auto;color:#d7c18d;font-size:8px;letter-spacing:1px}
+.lol-alt{background:#0e1119;border-top:1px solid #252936;border-bottom:1px solid #252936}
+.lol-alt .news-toolbar{border-color:#2c303b}
+.lol-alt .news-toolbar>span{color:#c8ad72}
+.lol-alt .refresh-news{border-color:#6c5a38;color:#d8c99f}
+.lol-alt .refresh-news:hover{background:#c8ad721a}
+.lol-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:25px}
+.lol-feature-card{min-height:210px;padding:23px;border:1px solid #34313a;border-radius:7px;background:linear-gradient(145deg,#171923,#0d1017);display:flex;flex-direction:column;align-items:flex-start}
+.lol-feature-card h3{font-family:"Barlow Condensed",Impact,sans-serif;font-size:31px;margin:22px 0 8px}
+.lol-feature-card p{font-size:11px;line-height:1.7;color:#aeb3bf;margin:0 0 18px}
+.lol-competitive-panel{display:flex;justify-content:space-between;align-items:center;gap:35px;padding:35px;border:1px solid #554a35;border-left:3px solid #c8ad72;border-radius:7px;background:radial-gradient(circle at 10% 0%,#66512a30,transparent 45%),linear-gradient(130deg,#171923,#0c1018)}
+.lol-competitive-panel h3{font-family:"Barlow Condensed",Impact,sans-serif;font-size:clamp(42px,6vw,65px);line-height:.85;margin:12px 0 0}
+.lol-competitive-panel h3 em{font-style:normal;color:#c8ad72}
+.lol-competitive-panel>p{max-width:470px;color:#b8bdc8;font-size:12px;line-height:1.9}
+.lol-esports-panel{display:grid;grid-template-columns:180px 1fr;gap:28px;align-items:center;padding:28px;border:1px solid #34313a;border-radius:8px;background:linear-gradient(120deg,#171923,#0c1017)}
+.lol-esports-mark{display:grid;place-items:center;aspect-ratio:1;border:1px solid #9c8150;color:#d8c18b;font-family:"Barlow Condensed",Impact,sans-serif;font-size:70px;font-weight:900;background:radial-gradient(circle,#c8ad7220,transparent 70%)}
+.lol-esports-panel h3{font-family:"Barlow Condensed",Impact,sans-serif;font-size:32px;line-height:1.05;margin:0 0 10px}
+.lol-esports-panel p{color:#aeb3bf;font-size:11px;line-height:1.8}
+.lol-esports-panel a{display:inline-block;margin-top:10px;color:#d8c18b;font-size:9px;font-weight:900;letter-spacing:1px}
+@media(max-width:900px){.lol-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lol-feature-grid{grid-template-columns:1fr}.lol-competitive-panel{align-items:flex-start;flex-direction:column}}
+@media(max-width:700px){.lol-hero{height:540px;min-height:0;padding:50px 7vw;background-position:58% center}.lol-hero-content h1{font-size:clamp(65px,17vw,105px)}.lol-section{padding:60px 6vw}.lol-overview-grid{grid-template-columns:1fr}.lol-overview-card{min-height:175px}.lol-esports-panel{grid-template-columns:1fr}.lol-esports-mark{max-width:125px}.lol-hero-meta{left:6vw;right:6vw;font-size:7px;letter-spacing:1px;flex-direction:column;gap:6px}}
