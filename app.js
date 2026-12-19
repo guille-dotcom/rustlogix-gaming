@@ -372,7 +372,7 @@ async function loadLolChampions(){
       guide.classList.remove("lol-akali-guide");
       const guideRoleCodes={top:"TOP",jungle:"JUNGLE",mid:"MID",bot:"ADC",support:"SUPPORT"};
       const guideRoleNames={top:"TOP",jungle:"JUNGLA",mid:"MEDIO",bot:"ADC",support:"SOPORTE"};
-      const guideSlug=ch.name.toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      const guideSlug=ch.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
       const guideUrl=role=>"https://metabot.gg/en/league/champion/"+encodeURIComponent(guideSlug)+"/build?role="+guideRoleCodes[role];
       const availableGuideRoles=ch.lanes.filter(role=>guideRoleCodes[role]);
       const selectedGuideRole=availableGuideRoles[0]||null;
