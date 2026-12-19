@@ -1,0 +1,83 @@
+{
+  "updatedAt": "2026-12-19T01:12:41.878Z",
+  "items": [
+    {
+      "title": "Roam Alone: Rustmas ya está aquí y comienza el evento navideño de Rust",
+      "description": "Facepunch activó el evento navideño, los regalos alrededor de los jugadores, el calendario de adviento y el Rustmas Winter Drop Fest con recompensas en Twitch y Kick.",
+      "link": "https://rust.facepunch.com/news/merry-rustmas-26/",
+      "pubDate": "2026-12-17T19:00:00Z",
+      "source": "Facepunch",
+      "game": "RUST",
+      "group": "rust",
+      "label": "SUPERVIVENCIA",
+      "image": "image-rust"
+    },
+    {
+      "title": "Rust prepara el primer force wipe de 2027 para el 7 de enero",
+      "description": "Facepunch adelantó que el wipe de enero incluirá correcciones y mejoras de calidad de vida, además de un devblog con el resumen de 2026 y la hoja de ruta futura.",
+      "link": "https://rust.facepunch.com/news/merry-rustmas-26/",
+      "pubDate": "2026-12-17T19:00:00Z",
+      "source": "Facepunch",
+      "game": "RUST",
+      "group": "rust",
+      "label": "SUPERVIVENCIA",
+      "image": "image-rust"
+    },
+    {
+      "title": "Desarrollo: Fiebre clasificatoria: Riot explica los cambios para enero",
+      "description": "La actualización de desarrollo explica Ranked Rush y los ajustes de selección de posición previstos para el inicio de la temporada competitiva de enero.",
+      "link": "https://www.leagueoflegends.com/es-es/news/",
+      "pubDate": "2026-12-18T12:00:00Z",
+      "source": "Riot Games",
+      "game": "LEAGUE OF LEGENDS",
+      "group": "lol",
+      "label": "MOBA / COMPETITIVO",
+      "image": "image-lol"
+    },
+    {
+      "title": "League of Legends presenta el resumen anual 2026 para jugadores",
+      "description": "Riot habilitó YearIn.lol para que la comunidad repase estadísticas, momentos destacados y su actividad durante el año.",
+      "link": "https://www.leagueoflegends.com/es-es/news/",
+      "pubDate": "2026-12-17T12:00:00Z",
+      "source": "Riot Games",
+      "game": "LEAGUE OF LEGENDS",
+      "group": "lol",
+      "label": "MOBA / COMPETITIVO",
+      "image": "image-lol"
+    },
+    {
+      "title": "Fortnite v44.10 activa Winterfest 2026 y añade cambios a Reload",
+      "description": "La actualización incorpora el evento Winterfest, recompensas festivas y contenido nuevo para el modo Reload.",
+      "link": "https://www.vdoesports.gg/news/",
+      "pubDate": "2026-12-17T12:00:00Z",
+      "source": "Voodoo Esports",
+      "game": "FORTNITE",
+      "group": "other",
+      "label": "BATTLE ROYALE",
+      "image": "image-setup"
+    },
+    {
+      "title": "El gasto en videojuegos de noviembre marca un récord en Estados Unidos",
+      "description": "Los datos de Circana muestran un fuerte crecimiento del gasto en videojuegos, impulsado por grandes lanzamientos y el rendimiento de las nuevas consolas.",
+      "link": "https://www.tomshardware.com/video-games/grand-theft-auto-and-ocarina-of-time-broke-video-game-records-november-spending-hits-usd7-13-billion-gta-vi-dethrones-avengers-endgame-as-highest-grossing-entertainment-launch-of-all-time",
+      "pubDate": "2026-12-17T12:00:00Z",
+      "source": "Tom's Hardware",
+      "game": "GRAND THEFT AUTO",
+      "group": "other",
+      "label": "MUNDO ABIERTO",
+      "image": "image-setup"
+    },
+    {
+      "title": "La industria del entretenimiento cierra 2026 con grandes lanzamientos y cambios",
+      "description": "El balance del año destaca el crecimiento del cine y los videojuegos, la consolidación empresarial y el impacto de los grandes estrenos.",
+      "link": "https://www.reuters.com/business/media-telecom/2026-box-office-roared-back-media-underwent-transformation-2026-12-17/",
+      "pubDate": "2026-12-17T12:00:00Z",
+      "source": "Reuters",
+      "game": "GAMING",
+      "group": "gaming",
+      "label": "INDUSTRIA",
+      "image": "image-setup"
+    }
+  ],
+  "failed": []
+}
