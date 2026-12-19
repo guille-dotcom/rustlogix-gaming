@@ -1,4 +1,15 @@
 {
-  "updatedAt": null,
-  "items": []
+  "updatedAt": "2026-12-19T17:30:03.673Z",
+  "items": [
+    {
+      "id": "guide-1797701402376",
+      "category": "construccion",
+      "creator": "LUDOVICI",
+      "title": "Arepa Base 2.0",
+      "youtube": "https://www.youtube.com/watch?v=1g_TKKzc1Gk",
+      "channel": "https://www.youtube.com/@LUDOVICII",
+      "cover": "https://yt3.googleusercontent.com/9OISQpLqF069iCw_WwR6M9ySr0tXMXHjmo6-Rzgy9Q1bmQ0BVbQE4Td7E3o224Nhxc_vEGXqgnw=s160-c-k-c0x00ffffff-no-rj",
+      "description": "Base 2X2"
+    }
+  ]
 }
