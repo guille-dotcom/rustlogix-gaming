@@ -383,7 +383,17 @@ async function loadLolChampions(){
         `;
       } else {
         guide.classList.remove("lol-akali-guide");
-        guide.textContent="Estamos preparando la guía de este campeón: runas, objetos en español, orden de habilidades, hechizos, 3 counters y 3 matchups favorables. Las recomendaciones se añadirán verificadas para el parche correspondiente.";
+        const positions=ch.lanes.map(x=>laneNames[x]).join(" / ")||"POSICIÓN POR CONFIRMAR";
+        guide.innerHTML=`
+          <div class="lol-guide-heading"><span>GUÍA DE CAMPEÓN</span><b>${escapeHTML(positions)}</b></div>
+          <section class="lol-guide-block"><h4>RUNAS RECOMENDADAS</h4><p>La configuración de runas para este campeón se añadirá según su posición y los datos verificados del parche.</p></section>
+          <section class="lol-guide-block"><h4>HECHIZOS DE INVOCADOR</h4><p>Se indicarán los hechizos más utilizados para cada posición.</p></section>
+          <section class="lol-guide-block"><h4>ORDEN DE HABILIDADES</h4><p>Se añadirá el orden de subida y la prioridad de habilidades correspondiente.</p></section>
+          <section class="lol-guide-block"><h4>OBJETOS RECOMENDADOS</h4><p>Se incorporarán objetos iniciales, botas, objetos principales y alternativas, con sus nombres en español.</p></section>
+          <section class="lol-guide-block"><h4>3 MATCHUPS DIFÍCILES</h4><p>Los tres enfrentamientos más complicados se mostrarán cuando exista una muestra suficiente de partidas para esta posición.</p></section>
+          <section class="lol-guide-block"><h4>3 MATCHUPS FAVORABLES</h4><p>Los tres enfrentamientos favorables se mostrarán con estadísticas verificables para esta posición.</p></section>
+          <p class="lol-guide-source">Guía en preparación. Las recomendaciones y estadísticas se publicarán por posición y parche cuando la fuente de datos esté verificada.</p>
+        `;
       }
       modal.hidden=false;document.body.classList.add("lol-modal-open");
     });
