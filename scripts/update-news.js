@@ -83,11 +83,11 @@ function isGenericImage(value) {
   return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif|gamer-controller-christmas-lights|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i.test(value || "");
 }
 async function searchRelatedImage(item) {
-  const query = [item.title, item.game].filter(Boolean).join(" ");
+  const query = [item.originalTitle || item.title, item.game].filter(Boolean).join(" ");
   const headers = { "User-Agent": "Mozilla/5.0 RustLogixNews/1.0" };
   const stop = new Set(["para","desde","despues","después","sobre","juego","juegos","noticia","nuevo","nueva","the","and","for","with","after","from","game","games","update","news"]);
   const tokens = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/).filter(word=>word.length>3&&!stop.has(word));
-  const wanted = new Set([...tokens(item.title), ...tokens(item.game)]);
+  const wanted = new Set(tokens(item.originalTitle || item.title));
   try {
     const url = "https://www.bing.com/images/search?q=" + encodeURIComponent(query) + "&format=rss";
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
@@ -98,7 +98,7 @@ async function searchRelatedImage(item) {
         const resultTitle = tag(block,"title");
         const resultTokens = tokens(resultTitle);
         const overlap = resultTokens.filter(word=>wanted.has(word)).length;
-        const minMatch = wanted.size < 4 ? 1 : 2;
+        const minMatch = wanted.size < 8 ? 1 : 2;
         if (overlap < minMatch) continue;
         const tags = block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/gi) || [];
         for (const tagText of tags) {
@@ -284,7 +284,13 @@ async function mapLimit(list,limit,worker) {
       }
     }));
   }
-  await mapLimit(items,3,async item=>{ await Promise.all([translate(item),articleImage(item)]); });
+  await mapLimit(items,3,async item=>{
+    // Conserva el titular original para localizar una portada aunque el texto se traduzca.
+    item.originalTitle = item.title;
+    await translate(item);
+    await articleImage(item);
+    delete item.originalTitle;
+  });
   // Si el traductor limita las solicitudes (HTTP 429), conservamos el titular original.
   // Nunca eliminamos noticias válidas solo porque no se pudieron traducir.
   const output={updatedAt:new Date().toISOString(),items,failed:results.map((r,i)=>r.status==="rejected"?ALL_FEEDS[i].game:null).filter(Boolean)};
