@@ -223,3 +223,15 @@ a.catalog-game-card:hover{transform:translateY(-6px);border-color:var(--accent)}
 .rust-overview-card b{margin-top:auto;font-size:11px;letter-spacing:.08em;color:#ff8756}
 @media(max-width:900px){.rust-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.rust-overview-grid{grid-template-columns:1fr}.rust-overview-card{min-height:180px}}
+
+
+/* Jerarquía compacta de la portada de Rust */
+.rust-hub-hero{min-height:440px;height:56vh;max-height:590px}
+.rust-hero-compact .rust-breadcrumb{margin-bottom:25px}
+.rust-hero-compact h1{font-size:clamp(82px,12vw,145px);margin-bottom:14px}
+.rust-hero-compact>p{margin:0;color:#e1e5e1;font-family:'Barlow Condensed',sans-serif;font-size:clamp(22px,3vw,30px);font-weight:700;letter-spacing:.04em}
+.rust-overview-section{padding-top:68px;padding-bottom:76px}
+.rust-overview-section .section-heading{align-items:flex-end}
+.rust-overview-grid{margin-top:24px}
+.rust-overview-card{min-height:205px}
+@media(max-width:800px){.rust-hub-hero{height:480px;min-height:0}.rust-overview-section{padding-top:52px;padding-bottom:58px}}
