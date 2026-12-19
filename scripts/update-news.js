@@ -1,6 +1,42 @@
 const fs = require("node:fs");
 const MAX_ITEMS = 36;
 
+const GAMING_GLOSSARY = [
+  [/\\bTwitch\\s+Drops?\\b/gi, "Twitch Drops"],
+  [/\\bKick\\s+Drops?\\b/gi, "Kick Drops"],
+  [/\\bDrops?\\b/gi, "Drops"],
+  [/\\bForce\\s+Wipe\\b/gi, "Force Wipe"],
+  [/\\bWipes?\\b/gi, "Wipe"],
+  [/\\bBlueprints?\\b/gi, "Blueprint"],
+  [/\\bSkins?\\b/gi, "Skin"],
+  [/\\bStreamers?\\b/gi, "Streamer"],
+  [/\\bBattle\\s+Pass(es)?\\b/gi, "Battle Pass"],
+  [/\\bPatch\\s+Notes\\b/gi, "Patch Notes"],
+  [/\\bDevBlogs?\\b/gi, "DevBlog"],
+  [/\\bHotfix(es)?\\b/gi, "Hotfix"],
+  [/\\bMatchmaking\\b/gi, "Matchmaking"],
+  [/\\bPvP\\b/gi, "PvP"], [/\\bPvE\\b/gi, "PvE"],
+  [/\\bFPS\\b/gi, "FPS"], [/\\bDLCs?\\b/gi, "DLC"],
+  [/\\bGOTY\\b/gi, "GOTY"], [/\\bRustmas\\b/gi, "Rustmas"],
+  [/\\bNerfs?\\b/gi, "Nerf"], [/\\bBuffs?\\b/gi, "Buff"]
+];
+function protectGamingTerms(value) {
+  const saved = [];
+  let text = String(value || "");
+  for (const [pattern, canonical] of GAMING_GLOSSARY) {
+    text = text.replace(pattern, () => {
+      const token = `ZXQGLOSSARY${saved.length}QXZ`;
+      saved.push([token, canonical]);
+      return token;
+    });
+  }
+  return { text, restore(result) {
+    let restored = result;
+    for (const [token, canonical] of saved) restored = restored.replace(new RegExp(token, "g"), canonical);
+    return restored;
+  }};
+}
+
 const FEEDS = [
   { group:"rust", game:"RUST", query:"Rust Facepunch game update wipe survival", label:"SUPERVIVENCIA", image:"image-rust" },
   { group:"lol", game:"LEAGUE OF LEGENDS", query:"League of Legends Riot Games patch champions esports", label:"MOBA / COMPETITIVO", image:"image-lol" },
@@ -69,14 +105,15 @@ async function getFeed(feed) {
     seen.add(key); return true;
   }).sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate)).slice(0,MAX_ITEMS);
   async function translate(item) {
-    const original=(item.title+"\n\n"+(item.description||"")).trim();
+    const original=(item.title+"\\n\\n"+(item.description||"")).trim();
     if(!original) return item;
+    const glossary = protectGamingTerms(original);
     try {
-      const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=es&dt=t&q="+encodeURIComponent(original);
+      const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=es&dt=t&q="+encodeURIComponent(glossary.text);
       const response=await fetch(endpoint,{headers:{"User-Agent":"Mozilla/5.0 RustLogix/1.0"},signal:AbortSignal.timeout(12000)});
       if(!response.ok) throw new Error("Traducción HTTP "+response.status);
       const data=await response.json();
-      const translated=(data[0]||[]).map(part=>part[0]||"").join("").trim();
+      const translated=glossary.restore((data[0]||[]).map(part=>part[0]||"").join("").trim());
       const pieces=translated.split(/\n\s*\n/);
       if(pieces[0]) item.title=pieces[0].trim();
       if(pieces.length>1) item.description=pieces.slice(1).join(" ").trim();
