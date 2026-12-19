@@ -462,24 +462,80 @@ async function loadLolChampions(){
       guide.classList.remove("lol-akali-guide");
       const guideRoleCodes={top:"TOP",jungle:"JUNGLE",mid:"MID",bot:"ADC",support:"SUPPORT"};
       const guideRoleNames={top:"TOP",jungle:"JUNGLA",mid:"MEDIO",bot:"ADC",support:"SOPORTE"};
-      const guideSlug=ch.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-      const guideUrl=role=>"https://metabot.gg/en/league/champion/"+encodeURIComponent(guideSlug)+"/build?role="+guideRoleCodes[role];
+      const guideSlug=matchupSlug(ch.name);
       const availableGuideRoles=ch.lanes.filter(role=>guideRoleCodes[role]);
-      const selectedGuideRole=availableGuideRoles[0]||null;
-      const roleLinks=availableGuideRoles.map(role=>'<a class="lol-guide-data-link" href="'+guideUrl(role)+'" target="_blank" rel="noopener noreferrer">VER BUILD '+guideRoleNames[role]+' ↗</a>').join(" ");
-      const roleSource=selectedGuideRole?guideUrl(selectedGuideRole):"https://metabot.gg/en/league/champions";
-      const roleSourceName=selectedGuideRole?guideRoleNames[selectedGuideRole]:"POSICIÓN POR CONFIRMAR";
+      let selectedGuideRole=availableGuideRoles[0]||"mid";
+      const guideUrl=role=>"https://metabot.gg/es_ES/league/champion/"+encodeURIComponent(guideSlug)+"/build?role="+guideRoleCodes[role];
       guide.innerHTML=`
-        <div class="lol-guide-heading"><span>GUÍA DE CAMPEÓN</span><b>ESTADÍSTICAS POR POSICIÓN · PARCHE ACTUAL</b></div>
-        <section class="lol-guide-block"><h4>BUILDS Y RUNAS RECOMENDADAS</h4><p>Las runas principales y secundarias, fragmentos, hechizos de invocador y sus porcentajes de uso se consultan en la ficha estadística de cada posición.</p><small>Selecciona la posición para consultar la muestra, el parche y el rango disponibles.</small><div class="lol-guide-role-links">${roleLinks}</div></section>
-        <section class="lol-guide-block"><h4>HECHIZOS DE INVOCADOR</h4><p>Combinaciones ordenadas por frecuencia de uso en partidas clasificatorias. La elección puede cambiar según el enfrentamiento.</p><div class="lol-guide-role-links">${roleLinks}</div></section>
-        <section class="lol-guide-block"><h4>ORDEN DE HABILIDADES</h4><div class="lol-champion-abilities"><p>Cargando habilidades oficiales en español…</p></div><small>El orden estadístico de subida y la secuencia por nivel están disponibles en la build de cada posición.</small><div class="lol-guide-role-links">${roleLinks}</div></section>
-        <section class="lol-guide-block"><h4>OBJETOS RECOMENDADOS</h4><p>Objetos iniciales, primer objeto, botas, núcleo de la build y alternativas situacionales, ordenados según las partidas analizadas.</p><div class="lol-guide-role-links">${roleLinks}</div></section>
-        <section class="lol-guide-block"><h4>3 MATCHUPS DIFÍCILES</h4><p>Enfrentamientos contra campeones de la misma posición. Los counters se muestran con su porcentaje de victorias y cantidad de partidas cuando la muestra alcanza el mínimo publicado.</p><div class="lol-guide-role-links">${roleLinks}</div></section>
-        <section class="lol-guide-block"><h4>3 MATCHUPS FAVORABLES</h4><p>Rivales contra los que este campeón obtiene mejores resultados estadísticos en la posición seleccionada. Una ventaja estadística no garantiza ganar la partida.</p><div class="lol-guide-role-links">${roleLinks}</div></section>
-        <p class="lol-guide-source">Fuente estadística: MetaBot.GG · partidas clasificatorias Emerald+ · regiones NA, EUW y Corea. No incluye LAS. Los datos cambian con el parche y se actualizan varias veces al día. Catálogo y habilidades: Riot Games Data Dragon.</p>
-        <p><a class="lol-guide-data-link" href="${roleSource}" target="_blank" rel="noopener noreferrer">ABRIR FICHA ESTADÍSTICA · ${roleSourceName} ↗</a></p>
+        <div class="lol-guide-heading"><span>GUÍA DE CAMPEÓN</span><b>ESTADÍSTICAS ACTUALES · METABOT.GG</b></div>
+        <div class="lol-guide-position"><label for="lol-guide-role">POSICIÓN</label><select id="lol-guide-role">${availableGuideRoles.map(role=>'<option value="'+role+'">'+guideRoleNames[role]+'</option>').join("")}</select></div>
+        <section class="lol-guide-block"><h4>RUNAS, HECHIZOS Y BUILD</h4><div class="lol-guide-live" id="lol-guide-build"><p>Consultando build estadística…</p></div></section>
+        <section class="lol-guide-block"><h4>ORDEN DE HABILIDADES</h4><div class="lol-champion-abilities"><p>Cargando habilidades oficiales en español…</p></div><div class="lol-guide-live" id="lol-guide-skills"><p>El orden estadístico se mostrará si MetaBot lo incluye en la build.</p></div></section>
+        <section class="lol-guide-block"><h4>ENFRENTAMIENTOS DIFÍCILES</h4><div class="lol-guide-live" id="lol-guide-counters"><p>Consultando counters…</p></div></section>
+        <p class="lol-guide-source">Fuente estadística: MetaBot.GG. Los datos dependen del parche, rango, región y tamaño de muestra. Las habilidades y descripciones proceden de Riot Games Data Dragon.</p>
+        <p><a class="lol-guide-data-link" id="lol-guide-source" href="${guideUrl(selectedGuideRole)}" target="_blank" rel="noopener noreferrer">VER ESTADÍSTICAS COMPLETAS EN METABOT ↗</a></p>
       `;
+      const roleSelect=guide.querySelector("#lol-guide-role");
+      const buildBox=guide.querySelector("#lol-guide-build");
+      const counterBox=guide.querySelector("#lol-guide-counters");
+      const skillsBox=guide.querySelector("#lol-guide-skills");
+      const sourceLink=guide.querySelector("#lol-guide-source");
+      const prettyKey=key=>({
+        winRate:"Porcentaje de victorias",matches:"Partidas",games:"Partidas",patch:"Parche",rank:"Rango",
+        runes:"Runas",primaryRune:"Runa principal",secondaryRune:"Runa secundaria",summonerSpells:"Hechizos de invocador",
+        items:"Objetos",startingItems:"Objetos iniciales",boots:"Botas",coreItems:"Objetos principales",
+        skillOrder:"Orden de habilidades",pickRate:"Frecuencia de selección",role:"Posición",name:"Campeón",
+        counters:"Counters",matchups:"Enfrentamientos",sampleSize:"Tamaño de muestra",description:"Descripción"
+      }[key]||String(key).replace(/([A-Z])/g," $1").replace(/^./,s=>s.toUpperCase()));
+      function guideDataHtml(value,depth=0){
+        if(value===null||value===undefined||depth>5)return "";
+        if(typeof value==="string"||typeof value==="number"||typeof value==="boolean")return '<span class="lol-guide-value">'+escapeHTML(String(value))+'</span>';
+        if(Array.isArray(value))return value.length?'<ul>'+value.map(item=>'<li>'+guideDataHtml(item,depth+1)+'</li>').join("")+'</ul>':'<span class="lol-guide-muted">Sin datos publicados.</span>';
+        if(typeof value==="object"){
+          const hidden=new Set(["kind","game","gameTitle","themeColor","imageUrl","entries","cta","url","subtitle","title","content"]);
+          const entries=Object.entries(value).filter(([key,val])=>!hidden.has(key)&&val!==null&&val!==undefined&&typeof val!=="function");
+          return entries.length?'<div class="lol-guide-data-grid">'+entries.map(([key,val])=>'<div class="lol-guide-data-row"><b>'+escapeHTML(prettyKey(key))+'</b>'+guideDataHtml(val,depth+1)+'</div>').join("")+'</div>':'<span class="lol-guide-muted">MetaBot no publicó datos para este apartado.</span>';
+        }
+        return "";
+      }
+      function getGuidePayload(payload){
+        const raw=payload?.result??payload;
+        return raw?.structuredContent??raw?.data??raw;
+      }
+      async function requestGuideTool(toolName,role){
+        const tools=await getMetaTools();
+        const tool=tools.find(item=>item.name===toolName);
+        if(!tool)throw new Error("La herramienta "+toolName+" no está disponible.");
+        const args=buildMetaArguments(tool,{role,first:ch.name,second:""});
+        const response=await fetch(METABOT_API+"/api/metabot/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:tool.name,arguments:args})});
+        const payload=await response.json();
+        if(!response.ok)throw new Error(payload.error||"No se pudo consultar "+toolName+".");
+        return getGuidePayload(payload);
+      }
+      async function loadChampionGuide(role){
+        selectedGuideRole=role;
+        sourceLink.href=guideUrl(role);
+        buildBox.innerHTML="<p>Consultando runas, hechizos y objetos en MetaBot.GG…</p>";
+        counterBox.innerHTML="<p>Consultando enfrentamientos difíciles…</p>";
+        skillsBox.innerHTML="<p>El orden estadístico de habilidades se mostrará si MetaBot lo incluye en la build.</p>";
+        try{
+          const build=await requestGuideTool("get_entity_build",role);
+          buildBox.innerHTML=guideDataHtml(build)||'<p class="lol-guide-muted">MetaBot no devolvió datos de build para esta posición.</p>';
+          const skillOrder=build?.skillOrder||build?.skill_order||build?.skillsOrder||build?.abilityOrder;
+          if(skillOrder)skillsBox.innerHTML=guideDataHtml(skillOrder);
+        }catch(error){
+          console.warn("MetaBot build:",error);
+          buildBox.innerHTML='<p class="lol-guide-muted">'+escapeHTML(error.message||"No se pudo cargar la build.")+'</p>';
+        }
+        try{
+          const counters=await requestGuideTool("get_counters",role);
+          counterBox.innerHTML=guideDataHtml(counters)||'<p class="lol-guide-muted">MetaBot no publicó counters para esta posición.</p>';
+        }catch(error){
+          console.warn("MetaBot counters:",error);
+          counterBox.innerHTML='<p class="lol-guide-muted">'+escapeHTML(error.message||"No se pudieron cargar los counters.")+'</p>';
+        }
+      }
+      roleSelect?.addEventListener("change",()=>loadChampionGuide(roleSelect.value));
       const abilityBox=guide.querySelector(".lol-champion-abilities");
       try{
         const detailResponse=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/es_MX/champion/"+encodeURIComponent(ch.id)+".json",{cache:"force-cache"});
@@ -495,6 +551,7 @@ async function loadLolChampions(){
       }catch(error){
         abilityBox.innerHTML="<p>No se pudieron cargar las habilidades oficiales ahora. Inténtalo de nuevo más tarde.</p>";
       }
+      loadChampionGuide(selectedGuideRole);
       modal.hidden=false;document.body.classList.add("lol-modal-open");
     });
     modal.querySelectorAll("[data-close-champion]").forEach(el=>el.addEventListener("click",()=>{modal.hidden=true;document.body.classList.remove("lol-modal-open");}));
