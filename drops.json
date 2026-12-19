@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T21:00:00-03:00",
+  "updatedAt": "2026-12-19T00:55:58.535Z",
   "timeZone": "America/Santiago",
   "platforms": [
     {
@@ -7,86 +7,100 @@
       "label": "Twitch Drops",
       "url": "https://twitch.facepunch.com/",
       "campaign": "Twitch Rustmas 2026",
-      "start": "2026-12-17T19:00:00.000Z",
-      "end": "2027-01-07T19:00:00.000Z",
-      "startChile": "17 dic 2026, 16:00",
-      "endChile": "07 ene 2027, 16:00",
+      "start": null,
+      "end": null,
+      "startChile": null,
+      "endChile": null,
       "status": "active",
       "drops": [
         {
-          "name": "Polar Bear Hammer",
+          "name": "Polar Bear Hammer Loading...",
           "watch": "1 h",
-          "minutes": 60
+          "minutes": 60,
+          "image": "https://files.facepunch.com/errn/2026/December/Polar-Bear-Hammer.jpg"
         },
         {
-          "name": "Snowfall Box",
+          "name": "Snowfall Box Loading...",
           "watch": "2 h",
-          "minutes": 120
+          "minutes": 120,
+          "image": "https://files.facepunch.com/errn/2026/December/Snowfall-Box.jpg"
         },
         {
-          "name": "Snowstorm Door",
+          "name": "Snowstorm Door Loading...",
           "watch": "3 h",
-          "minutes": 180
+          "minutes": 180,
+          "image": "https://files.facepunch.com/errn/2026/December/Snowstorm-Door.jpg"
         },
         {
-          "name": "Snowy MP5",
+          "name": "Snowy MP5 Loading...",
           "watch": "4 h",
-          "minutes": 240
+          "minutes": 240,
+          "image": "https://files.facepunch.com/errn/2026/December/Snowy-MP5.jpg"
         },
         {
-          "name": "Christmas Frozen Garage Door",
+          "name": "Christmas Frozen Garage Door Loading...",
           "watch": "5 h",
-          "minutes": 300
+          "minutes": 300,
+          "image": "https://files.facepunch.com/errn/2026/December/Frozen-Garage-Door.jpg"
         },
         {
-          "name": "Snowman AR",
+          "name": "Snowman AR Loading...",
           "watch": "6 h",
-          "minutes": 360
+          "minutes": 360,
+          "image": "https://files.facepunch.com/errn/2026/December/Snowman-AR.jpg"
         }
-      ]
+      ],
+      "updatedAt": "2026-12-19T00:55:58.510Z"
     },
     {
       "id": "kick",
       "label": "Kick Drops",
       "url": "https://kick.facepunch.com/",
       "campaign": "Kick Rustmas 2026",
-      "start": "2026-12-17T19:00:00.000Z",
-      "end": "2027-01-07T19:00:00.000Z",
-      "startChile": "17 dic 2026, 16:00",
-      "endChile": "07 ene 2027, 16:00",
+      "start": null,
+      "end": null,
+      "startChile": null,
+      "endChile": null,
       "status": "active",
       "drops": [
         {
           "name": "Christmas Sleigh Box",
           "watch": "1 h",
-          "minutes": 60
+          "minutes": 60,
+          "image": "https://files.facepunch.com/errn/2026/December/Christmas-Sleigh-Box.jpg"
         },
         {
           "name": "Christmas Cookie Knife",
           "watch": "2 h",
-          "minutes": 120
+          "minutes": 120,
+          "image": "https://files.facepunch.com/errn/2026/December/Christmas-Cookie-Knife.jpg"
         },
         {
           "name": "Gingerbread Furnace",
           "watch": "3 h",
-          "minutes": 180
+          "minutes": 180,
+          "image": "https://files.facepunch.com/errn/2026/December/Gingerbread-Furnace.jpg"
         },
         {
           "name": "Gift Bed",
           "watch": "4 h",
-          "minutes": 240
+          "minutes": 240,
+          "image": "https://files.facepunch.com/errn/2026/December/Gift-Bed.jpg"
         },
         {
           "name": "Frosty Gingerbread Door",
           "watch": "5 h",
-          "minutes": 300
+          "minutes": 300,
+          "image": "https://files.facepunch.com/errn/2026/December/Frosty-Gingerbread-Door.jpg"
         },
         {
           "name": "Gingerbread HMLMG",
           "watch": "6 h",
-          "minutes": 360
+          "minutes": 360,
+          "image": "https://files.facepunch.com/errn/2026/December/Gingerbread-HMLMG.jpg"
         }
-      ]
+      ],
+      "updatedAt": "2026-12-19T00:55:58.535Z"
     }
   ]
 }
