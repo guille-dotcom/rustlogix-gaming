@@ -21,11 +21,11 @@ function decode(value) {
     .trim();
 }
 function attr(tagText, name) {
-  const match=tagText.match(new RegExp(name+"\\s*=\\s*[\"']([^\"']+)[\"']","i"));
+  const match=tagText.match(new RegExp(name+"\s*=\s*[\"']([^\"']+)[\"']","i"));
   return match ? decode(match[1]) : "";
 }
 function tag(block, name) {
-  const match=block.match(new RegExp("<"+name+"(?:\\s+[^>]*)?>([\\s\\S]*?)</"+name+">","i"));
+  const match=block.match(new RegExp("<"+name+"(?:\s+[^>]*)?>([\s\\S]*?)</"+name+">","i"));
   return match ? decode(match[1].replace(/<[^>]+>/g," ")) : "";
 }
 function directArticleUrl(value) {
@@ -36,8 +36,8 @@ function directArticleUrl(value) {
   } catch { return value; }
 }
 function rssImage(block) {
-  const enclosure=block.match(/<enclosure\\b[^>]*>/i)?.[0] || "";
-  const media=block.match(/<(?:media:)?(?:thumbnail|content)\\b[^>]*>/i)?.[0] || "";
+  const enclosure=block.match(/<enclosure\b[^>]*>/i)?.[0] || "";
+  const media=block.match(/<(?:media:)?(?:thumbnail|content)\b[^>]*>/i)?.[0] || "";
   const image=attr(enclosure,"url") || attr(media,"url");
   return /^https?:/i.test(image) ? image : "";
 }
@@ -68,7 +68,7 @@ async function getFeed(feed) {
     seen.add(key); return true;
   }).sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate)).slice(0,MAX_ITEMS);
   async function translate(item) {
-    const original=(item.title+"\\n\\n"+(item.description||"")).trim();
+    const original=(item.title+"\n\n"+(item.description||"")).trim();
     if(!original) return item;
     try {
       const endpoint="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=es&dt=t&q="+encodeURIComponent(original);
@@ -76,7 +76,7 @@ async function getFeed(feed) {
       if(!response.ok) throw new Error("Traducción HTTP "+response.status);
       const data=await response.json();
       const translated=(data[0]||[]).map(part=>part[0]||"").join("").trim();
-      const pieces=translated.split(/\\n\\s*\\n/);
+      const pieces=translated.split(/\n\s*\n/);
       if(pieces[0]) item.title=pieces[0].trim();
       if(pieces.length>1) item.description=pieces.slice(1).join(" ").trim();
     } catch(error) {
@@ -91,10 +91,10 @@ async function getFeed(feed) {
       const response=await fetch(item.link,{headers:{"User-Agent":"Mozilla/5.0 (compatible; RustLogixNews/1.0)"},redirect:"follow",signal:AbortSignal.timeout(10000)});
       if(!response.ok) return item;
       const html=await response.text();
-      const meta=html.match(/<meta\\b(?=[^>]*(?:property|name)=[\"'](?:og:image|twitter:image|twitter:image:src)[\"'])[^>]*>/i)?.[0] || "";
+      const meta=html.match(/<meta\b(?=[^>]*(?:property|name)=[\"'](?:og:image|twitter:image|twitter:image:src)[\"'])[^>]*>/i)?.[0] || "";
       let image=attr(meta,"content");
       if(!image) {
-        const jsonImage=html.match(/"(?:image|thumbnailUrl)"\\s*:\\s*"(https?:[^"]+)"/i)?.[1] || "";
+        const jsonImage=html.match(/"(?:image|thumbnailUrl)"\s*:\s*"(https?:[^"]+)"/i)?.[1] || "";
         image=jsonImage;
       }
       if(image) {
