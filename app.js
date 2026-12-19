@@ -74,40 +74,28 @@ function parseRSS(xmlText, feed) {
 }
 async function fetchFeed(feed) {
   const rssUrl="https://news.google.com/rss/search?q="+encodeURIComponent(feed.query)+"&hl=es-419&gl=CL&ceid=CL:es-419";
-  const failures=[];
-
-  // Fuente 1: RSS2JSON
-  try {
-    const url="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(rssUrl);
-    const response=await fetchWithTimeout(url);
-    const data=await response.json();
-    if(data.status==="ok" && Array.isArray(data.items)) {
+  const attempts = [
+    async () => {
+      const url="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(rssUrl);
+      const response=await fetchWithTimeout(url,9000);
+      const data=await response.json();
+      if(data.status!=="ok" || !Array.isArray(data.items)) throw new Error("RSS2JSON sin resultados válidos");
       return normalizeItems(data.items,feed);
+    },
+    async () => {
+      const url="https://api.allorigins.win/raw?url="+encodeURIComponent(rssUrl);
+      const response=await fetchWithTimeout(url,9000);
+      return parseRSS(await response.text(),feed);
+    },
+    async () => {
+      const url="https://corsproxy.io/?url="+encodeURIComponent(rssUrl);
+      const response=await fetchWithTimeout(url,9000);
+      return parseRSS(await response.text(),feed);
     }
-    failures.push("RSS2JSON sin resultados");
-  } catch(error) {
-    failures.push("RSS2JSON: "+error.message);
-  }
-
-  // Fuente 2: AllOrigins
-  try {
-    const url="https://api.allorigins.win/raw?url="+encodeURIComponent(rssUrl);
-    const response=await fetchWithTimeout(url);
-    return parseRSS(await response.text(),feed);
-  } catch(error) {
-    failures.push("AllOrigins: "+error.message);
-  }
-
-  // Fuente 3: CORS Proxy alternativo
-  try {
-    const url="https://corsproxy.io/?url="+encodeURIComponent(rssUrl);
-    const response=await fetchWithTimeout(url);
-    return parseRSS(await response.text(),feed);
-  } catch(error) {
-    failures.push("Proxy alternativo: "+error.message);
-  }
-
-  throw new Error(feed.game+": "+failures.join(" | "));
+  ];
+  // Probar los servicios al mismo tiempo y usar el primero que responda.
+  // Así una fuente lenta no obliga a esperar a que fallen las anteriores.
+  return Promise.any(attempts.map(attempt=>attempt()));
 }
 function recentUnique(items) {
   const cutoff=Date.now()-MAX_AGE_DAYS*24*60*60*1000;
