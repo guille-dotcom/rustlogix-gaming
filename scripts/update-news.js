@@ -24,11 +24,11 @@ function tag(block, name) {
   return match ? decode(match[1].replace(/<[^>]+>/g," ")) : "";
 }
 async function getFeed(feed) {
-  const url="https://news.google.com/rss/search?q="+encodeURIComponent(feed.query)+"&hl=es-419&gl=CL&ceid=CL:es-419";
+  const url="https://www.bing.com/news/search?q="+encodeURIComponent(feed.query)+"&format=rss&setlang=es-cl";
   const response=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 RustLogixNews/1.0"},signal:AbortSignal.timeout(20000)});
   if(!response.ok) throw new Error(feed.game+" HTTP "+response.status);
   const xml=await response.text();
-  console.log(feed.game+" RSS HTTP "+response.status+"; bytes "+xml.length+"; inicio: "+xml.slice(0,220).replace(/\s+/g," "));
+  console.log(feed.game+" RSS HTTP "+response.status+"; bytes "+xml.length);
   const blocks=xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<[/]item>/gi)||[];
   console.log(feed.game+" bloques RSS detectados: "+blocks.length);
   return blocks.map(block=>{
@@ -50,7 +50,7 @@ async function getFeed(feed) {
     seen.add(key); return true;
   }).sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate));
   const output={updatedAt:new Date().toISOString(),items,failed:results.map((r,i)=>r.status==="rejected"?FEEDS[i].game:null).filter(Boolean)};
-  if(!items.length) throw new Error("Google Noticias no devolvió titulares válidos; resultados por fuente: "+results.map((r,i)=>FEEDS[i].game+": "+(r.status==="rejected"?String(r.reason):r.value.length+" válidos")).join(" | "));
+  if(!items.length) throw new Error("Bing Noticias no devolvió titulares válidos; resultados por fuente: "+results.map((r,i)=>FEEDS[i].game+": "+(r.status==="rejected"?String(r.reason):r.value.length+" válidos")).join(" | "));
   fs.writeFileSync("news.json",JSON.stringify(output,null,2)+"\n");
   console.log("Noticias publicadas: "+items.length+"; fuentes fallidas: "+output.failed.join(", "));
 })().catch(error=>{console.error(error);process.exitCode=1;});
