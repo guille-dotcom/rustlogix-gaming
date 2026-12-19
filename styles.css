@@ -104,3 +104,6 @@
 .live-news-card .card-image.has-news-image{background:#111}
 .live-news-card .news-card-image{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 .live-news-card .card-image:not(.has-news-image){background:linear-gradient(135deg,#171a20,#252a32)}
+
+.live-news-card .card-image.image-unavailable{background:linear-gradient(135deg,#171a20,#252a32);display:flex;align-items:center;justify-content:center}
+.live-news-card .card-image.image-unavailable::before{content:"PORTADA NO DISPONIBLE";color:#777c87;font-size:10px;font-weight:800;letter-spacing:2px}
