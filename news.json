@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-12-19T01:55:04.492Z",
+  "updatedAt": "2026-12-19T01:58:32.782Z",
   "items": [
     {
-      "title": "GTA 6 arrasa en los premios GOTY de PlayStation y se lleva 9 platinos a casa, entre ellos juego del año",
-      "link": "https://www.msn.com/es-mx/noticias/otras/gta-6-arrasa-en-los-premios-goty-de-playstation-y-se-lleva-9-platinos-a-casa-entre-ellos-juego-del-a%C3%B1o/ar-AA2jTAvb",
-      "pubDate": "Fri, 18 Dec 2026 14:22:01 GMT",
-      "description": "El juego de Rockstar Games se lleva otra premiación importante y tal parece que la sala de trofeos le quedará chica ...",
+      "title": "GTA 6: aseguran que Tom Hardy se la pasa jugando el título de Rockstar y retrasa la filmación de MobLand",
+      "link": "https://www.msn.com/es-mx/noticias/otras/gta-6-aseguran-que-tom-hardy-se-la-pasa-jugando-el-t%C3%ADtulo-de-rockstar-y-retrasa-la-filmaci%C3%B3n-de-mobland/ar-AA2jTyEI",
+      "pubDate": "Fri, 18 Dec 2026 16:32:50 GMT",
+      "description": "El juego de Rockstar es un fenómeno y hasta los famosos se la pasan horas en Leonida ...",
       "source": "GRAND THEFT AUTO",
       "game": "GRAND THEFT AUTO",
       "group": "other",
@@ -13,21 +13,10 @@
       "image": ""
     },
     {
-      "title": "La colaboración de Fortnite Palworld se retira porque Hotfix desactiva Depresso Skin y el juego Epic Delists",
-      "link": "https://www.talkesport.com/news/fortnite/fortnite-palworld-collab-pulled-depresso-skin-disabled/",
-      "pubDate": "Fri, 18 Dec 2026 11:51:00 GMT",
-      "description": "La colaboración de Fortnite Palworld se canceló horas antes del lanzamiento. Un Hotfix desactiva el Depresso Skin, Epic elimina Palworld de la lista y reembolsa todas las compras en la tienda.",
-      "source": "FORTNITE",
-      "game": "FORTNITE",
-      "group": "other",
-      "label": "BATTLE ROYALE",
-      "image": "https://www.talkesport.com/wp-content/uploads/depresso-outfit-fortnite-locker-1068x601.webp"
-    },
-    {
-      "title": "Quienes han jugado a GTA 6 siguen dedicando la mayoría de su tiempo de juego al título de Rockstar",
-      "link": "https://www.msn.com/es-es/gaming/rockstar-games/quienes-han-jugado-a-gta-6-siguen-dedicando-la-mayor%C3%ADa-de-su-tiempo-de-juego-al-t%C3%ADtulo-de-rockstar/ar-AA2jSqvW",
-      "pubDate": "Fri, 18 Dec 2026 08:38:00 GMT",
-      "description": "Un estudio de Open World, una consultora de la industria del videojuego, refleja que los jugadores de Grand Theft Auto VI siguen dedicando más de la mitad de su tiempo de juego a ese título.Quienes ha ...",
+      "title": "GTA 6 arrasa en los premios GOTY de PlayStation y se lleva 9 platinos a casa, entre ellos juego del año",
+      "link": "https://www.msn.com/es-mx/noticias/otras/gta-6-arrasa-en-los-premios-goty-de-playstation-y-se-lleva-9-platinos-a-casa-entre-ellos-juego-del-a%C3%B1o/ar-AA2jTAvb",
+      "pubDate": "Fri, 18 Dec 2026 14:22:01 GMT",
+      "description": "El juego de Rockstar Games se lleva otra premiación importante y tal parece que la sala de trofeos le quedará chica ...",
       "source": "GRAND THEFT AUTO",
       "game": "GRAND THEFT AUTO",
       "group": "other",
@@ -68,6 +57,28 @@
       "image": "https://www.levelup.com/resizer/v2/X7XT4QS6YBGR3KPMTBG2U7I37I.jpg?auth=92acb2742c382d48c7560adc2330444b7e10e967d2f5b1f20350e08a4d6b4eee&height=630&width=1200&quality=70&focal=780%2C409"
     },
     {
+      "title": "Minecraft: Dungeons trae a iOS acción similar a Diablo ambientada en el exitoso mundo de juegos de Mojang",
+      "link": "https://www.pocketgamer.com/minecraft-dungeons/out-now-on-ios/",
+      "pubDate": "Thu, 17 Dec 2026 05:44:00 GMT",
+      "description": "Minecraft Dungeons ha realizado un lanzamiento sorpresa en iOS, trayendo un paquete premium y los seis DLC a la palma de tu mano.",
+      "source": "MINECRAFT",
+      "game": "MINECRAFT",
+      "group": "other",
+      "label": "SANDBOX",
+      "image": "https://media.pocketgamer.com/artwork/na-31922-1600093583/minecraft-dungeos-ios-android-key-art.jpg"
+    },
+    {
+      "title": "Deportes electrónicos en India: ¿Es posible mantener una carrera? Jonathan Gaming y KioLmao muestran la realidad",
+      "link": "https://www.msn.com/en-in/news/other/esports-in-india-is-it-possible-to-sustain-a-career-jonathan-gaming-and-kiolmao-show-the-reality/ar-AA2jBGyr",
+      "pubDate": "Thu, 17 Dec 2026 04:36:14 GMT",
+      "description": "Los deportes electrónicos están aumentando en la India, con eventos como Red Bull Solo Legends allanando el camino para los jugadores de BGMI en el país. Pero, ¿cómo puedes realmente hacer carrera siendo un jugador profesional en el país?",
+      "source": "GAMING",
+      "game": "GAMING",
+      "group": "gaming",
+      "label": "INDUSTRIA",
+      "image": ""
+    },
+    {
       "title": "Los servidores de Fortnite vuelven a estar en línea después de que el tiempo de inactividad de Winterfest v44.10 dure 17 minutos",
       "link": "https://www.talkesport.com/news/fortnite/fortnite-servers-back-online-after-v44-10-winterfest-downtime-runs-17-minutes-over/",
       "pubDate": "Thu, 17 Dec 2026 03:15:00 GMT",
@@ -77,28 +88,6 @@
       "group": "other",
       "label": "BATTLE ROYALE",
       "image": "https://www.talkesport.com/wp-content/uploads/Fortnite-Servers-Down-for-Maintenance-on-May-28-1068x601.webp"
-    },
-    {
-      "title": "Riot dice que prohibió 2,5 millones de cuentas de Valorant en 2026",
-      "link": "https://www.talkesport.com/news/valorant/valorant-2027-plans-2-5-million-bans-neon-nerf-radiant/",
-      "pubDate": "Wed, 16 Dec 2026 22:43:00 GMT",
-      "description": "El equipo de desarrollo de Valorant de Riot dice que se prohibieron 2,5 millones de cuentas en 2026 y confirmó Neon Nerf, actualizaciones de Radiant y Competitive Flex para 2027.",
-      "source": "VALORANT",
-      "game": "VALORANT",
-      "group": "other",
-      "label": "FPS",
-      "image": ""
-    },
-    {
-      "title": "IVE y OneRepublic en el impulso cruzado de PUBG United Advance Gaming",
-      "link": "https://www.forbes.com/sites/hannahabraham/2026/12/17/ive-and-onerepublic-at-pubg-united-advance-gamings-crossover-push/",
-      "pubDate": "Wed, 16 Dec 2026 20:59:00 GMT",
-      "description": "Los cruces de entretenimiento son parte de una tendencia más amplia dentro de los deportes electrónicos, que refleja colaboraciones pasadas que involucran juegos como League of Legends y numerosos artistas de K-pop.",
-      "source": "GAMING",
-      "game": "GAMING",
-      "group": "gaming",
-      "label": "INDUSTRIA",
-      "image": ""
     },
     {
       "title": "Fortnite Winterfest 2026: regalos, fechas y recompensas de la cabaña de Crackshot",
@@ -112,37 +101,15 @@
       "image": "https://media.estnn.com/main/2026/12/gamer-controller-christmas-lights.jpg"
     },
     {
-      "title": "Riot prohíbe a los profesionales de los deportes electrónicos participar en los mercados de apuestas y predicciones en el código 2027",
-      "link": "https://happygamer.com/riot-esports-prediction-market-ban-2027-197908/",
-      "pubDate": "Wed, 16 Dec 2026 05:51:00 GMT",
-      "description": "La prohibición del mercado de predicción de deportes electrónicos de Riot prohíbe a los jugadores, entrenadores y personal apostar en títulos de Riot en 2027, incluidos los criptomercados y los cambios de plantilla.",
-      "source": "VALORANT",
-      "game": "VALORANT",
+      "title": "GTA 6 en PC: cuándo podría llegar y qué falta por confirmar Rockstar Games",
+      "link": "https://www.infobae.com/tecno/2026/12/15/gta-6-en-pc-cuando-podria-llegar-y-que-falta-por-confirmar-rockstar-games/",
+      "pubDate": "Tue, 15 Dec 2026 10:32:00 GMT",
+      "description": "Mientras la comunidad espera una confirmación de Rockstar, los ciberdelincuentes aprovechan la incertidumbre para distribuir contenidos falsos que pueden comprometer datos personales ...",
+      "source": "GRAND THEFT AUTO",
+      "game": "GRAND THEFT AUTO",
       "group": "other",
-      "label": "FPS",
-      "image": "https://happygamer.com/wp-content/uploads/2026/12/riot-bans-esports-pros-from-betting-and-prediction-markets-in-2027-code.jpg"
-    },
-    {
-      "title": "Peru Gaming Show hace un llamado a la unidad e invita a la industria a \"estar todos bajo un mismo techo\" en su edición de 2027.",
-      "link": "https://www.yogonet.com/es/internacional/noticias/2026/12/15/127770-La-feria-de-videojuegos-de-Per%C3%BA-hace-un-llamado-a-la-unidad-e-invita-a-toda-la-industria-a-reunirse-bajo-un-mismo-techo-en-su-edici%C3%B3n-de-2027.",
-      "pubDate": "Tue, 15 Dec 2026 02:07:00 GMT",
-      "description": "Los organizadores de la Feria de Juegos de Perú (PGS) hicieron un llamado a la unidad en toda la industria del juego presencial, remoto y en línea de cara a su edición de ...",
-      "source": "GAMING",
-      "game": "GAMING",
-      "group": "gaming",
-      "label": "INDUSTRIA",
-      "image": ""
-    },
-    {
-      "title": "Madrid convierte GAMERGY 2026 en el escaparate de sus ligas municipales de eSports y del talento emergente del videojuego",
-      "link": "https://www.msn.com/es-es/gaming/esports/madrid-convierte-gamergy-2026-en-el-escaparate-de-sus-ligas-municipales-de-esports-y-del-talento-emergente-del-videojuego/ar-AA2jxoiO",
-      "pubDate": "Mon, 14 Dec 2026 10:02:43 GMT",
-      "description": "Madrid quiere demostrar que el videojuego es mucho más que una industria del entretenimiento. La capital aprovechará la celebración de GAMERGY 2026, uno de los grandes encuentros nacionales dedicados ...",
-      "source": "GAMING",
-      "game": "GAMING",
-      "group": "gaming",
-      "label": "INDUSTRIA",
-      "image": ""
+      "label": "MUNDO ABIERTO",
+      "image": "https://www.infobae.com/resizer/v2/YABEMZ6S6ZDLFI2N5OZWLINVVE.jpg?auth=bab3915b1ae48c7640360d1ddffb60e03869eb340d012e2fd451c10327c779e8&smart=true&width=1024&height=512&quality=85"
     },
     {
       "title": "De crear Minecraft a convertirse en una de las personas más odiadas del mundo. Por suerte, la historia de Notch lo ha llevado al lugar que nunca debió abandonar",
@@ -175,7 +142,7 @@
       "game": "GRAND THEFT AUTO",
       "group": "other",
       "label": "MUNDO ABIERTO",
-      "image": ""
+      "image": "https://estaticos-data.prensaiberica.es/statics/data/icon/hi/sport.png"
     },
     {
       "title": "Singapur convierte los videojuegos en un nuevo motor del turismo",
@@ -187,6 +154,17 @@
       "group": "gaming",
       "label": "INDUSTRIA",
       "image": "https://cdn4.focus.bg/fakti/photos/fb/b03/singapur-prevrashta-videoigrite-v-nov-dvigatel-na-turizma-1.webp"
+    },
+    {
+      "title": "El auge de la telefonía móvil y la creciente ambición local impulsan la industria del juego en Sudáfrica",
+      "link": "https://www.msn.com/en-za/gaming/gaming-platforms/mobile-boom-and-growing-local-ambition-drive-south-africa-s-gaming-industry/ar-AA2jm6MK",
+      "pubDate": "Fri, 11 Dec 2026 06:07:11 GMT",
+      "description": "El mercado de videojuegos y deportes electrónicos de Sudáfrica vale entre 5.000 y 11.000 millones de rands, con 26,5 millones de jugadores y un fuerte crecimiento móvil. La mayoría de los ingresos todavía fluyen hacia el extranjero, pero los estudios y los deportes electrónicos locales se están expandiendo...",
+      "source": "GAMING",
+      "game": "GAMING",
+      "group": "gaming",
+      "label": "INDUSTRIA",
+      "image": ""
     },
     {
       "title": "Grand Theft Auto VI arrasa en The Game Awards 2026: lista de todos los ganadores",
@@ -222,15 +200,26 @@
       "image": ""
     },
     {
-      "title": "Riot prohíbe la actividad del mercado de predicciones en su Código de conducta global de deportes electrónicos 2027",
-      "link": "https://www.esportsbets.com/news/riot-2027-esports-global-code-of-conduct-prediction-markets/",
-      "pubDate": "Wed, 09 Dec 2026 10:30:00 GMT",
-      "description": "El Código de conducta global de deportes electrónicos 2027 de Riot prohíbe la actividad del mercado de predicciones, endurece las reglas de información privilegiada y agrega nuevas cláusulas de prohibición de informes y hardware.",
-      "source": "VALORANT",
-      "game": "VALORANT",
+      "title": "Marcelo desafía el estereotipo de los videojuegos y dice que los jugadores pueden construir carreras exitosas",
+      "link": "https://fastbreak.com.ph/marcelo-challenges-gaming-stereotype-says-gamers-can-build-successful-careers/sports-galore/",
+      "pubDate": "Thu, 10 Dec 2026 02:24:00 GMT",
+      "description": "El director ejecutivo de la Organización Filipina de Deportes Electrónicos, Marlon \"Lon\" Marcelo, desafía los estereotipos obsoletos sobre los jugadores y destaca cómo la creciente industria de los deportes electrónicos ofrece trayectorias profesionales legítimas...",
+      "source": "GAMING",
+      "game": "GAMING",
+      "group": "gaming",
+      "label": "INDUSTRIA",
+      "image": ""
+    },
+    {
+      "title": "El fenómeno de ‘Grand Theft Auto VI’ medirá su repercusión en The Game Awards",
+      "link": "https://efe.com/cultura/videojuegos-cultura/2026-12-10/grand-theft-auto-vi-premios-the-game-awards/",
+      "pubDate": "Wed, 09 Dec 2026 16:00:00 GMT",
+      "description": "El fenómeno mundial de 'Grand Theft Auto VI' ('GTA VI') llegará como líder de The Game Awards, considerados los Óscar de los videojuegos, con ocho nominaciones que podrían consolidar aún más su reinad ...",
+      "source": "GRAND THEFT AUTO",
+      "game": "GRAND THEFT AUTO",
       "group": "other",
-      "label": "FPS",
-      "image": "https://www.esportsbets.com/wp-content/uploads/2026/06/damien-furey-headshot-e1782136720358-72x72.png"
+      "label": "MUNDO ABIERTO",
+      "image": "https://i0.wp.com/efe.com/wp-content/uploads/2026/12/gta_poster.webp?fit=900%2C600&ssl=1"
     },
     {
       "title": "Riot prohíbe a los profesionales de los deportes electrónicos participar en los mercados de predicción en su Código de conducta global de deportes electrónicos 2027",
@@ -242,17 +231,6 @@
       "group": "other",
       "label": "FPS",
       "image": ""
-    },
-    {
-      "title": "El equipo Paysafe Envision Formula E abre PaysafeArena, un nuevo espacio de juegos y deportes electrónicos en su sede ampliada de Silverstone",
-      "link": "https://www.rutlandherald.com/news/business/paysafe-envision-formula-e-team-opens-paysafearena-a-new-gaming-and-esports-space-at-its/article_a4143ebc-3af8-5b96-abdc-2b40566201b2.html",
-      "pubDate": "Tue, 08 Dec 2026 23:40:00 GMT",
-      "description": "PaysafeArena en la sede ampliada de Silverstone del equipo Paysafe Envision Formula E. La Arena cuenta con estaciones de juego de última generación para que los visitantes jueguen carreras de simulación y juegos competitivos. Él ...",
-      "source": "GAMING",
-      "game": "GAMING",
-      "group": "gaming",
-      "label": "INDUSTRIA",
-      "image": "https://bloximages.chicago2.vip.townnews.com/rutlandherald.com/content/tncms/assets/v3/editorial/b/b2/bb2b1219-bc12-5faf-86d9-941b5a2b021c/6b194dca6ea4b.image.jpg?crop=1763%2C926%2C0%2C124&resize=1200%2C630&order=crop%2Cresize"
     },
     {
       "title": "Fortnite Infinite AI Backlash: Epic Games responde a las críticas de los jugadores",
@@ -274,7 +252,7 @@
       "game": "VALORANT",
       "group": "other",
       "label": "FPS",
-      "image": "https://www.talkesport.com/wp-content/uploads/Valorant-Night-Market-4-1068x589.webp"
+      "image": ""
     },
     {
       "title": "Después de 13 años: el popular juego de supervivencia presenta una suscripción paga",
@@ -384,6 +362,39 @@
       "game": "GRAND THEFT AUTO",
       "group": "other",
       "label": "MUNDO ABIERTO",
+      "image": ""
+    },
+    {
+      "title": "Grand Theft Auto 6 eliminó una de las mejores funciones de GTA 5, y ahora tendrás que reiniciar el juego desde el inicio para repetir tus misiones favoritas",
+      "link": "https://www.levelup.com/noticias/grand-theft-auto-6-elimino-una-de-las-mejores-funciones-de-gta-5-y-ahora-tendras-que-reiniciar-el-juego-desde-el-inicio-para-repetir-tus-misiones-favoritas/",
+      "pubDate": "Wed, 18 Nov 2026 13:11:00 GMT",
+      "description": "Si bien el título de Rockstar Games permite tener múltiples archivos de guardado, es imposible rejugar una misión completada ...",
+      "source": "GRAND THEFT AUTO",
+      "game": "GRAND THEFT AUTO",
+      "group": "other",
+      "label": "MUNDO ABIERTO",
+      "image": "https://www.levelup.com/resizer/v2/CNC4AP2X3NF7VD3GWYTPOIUJBQ.jpg?auth=c3f72b204c2de8dd654430ee5abeb3594743c741178329423cc209bb89211c23&height=630&width=1200&quality=70&focal=659%2C409"
+    },
+    {
+      "title": "Lo que revelan los Esports Awards 2026 sobre el futuro de los juegos profesionales",
+      "link": "https://www.forbes.com/sites/mikestubbs/2026/11/18/what-the-esports-awards-2026-reveal-about-the-future-of-pro-gaming/",
+      "pubDate": "Wed, 18 Nov 2026 11:08:00 GMT",
+      "description": "Los Esports Awards son un gran lugar para buscar tendencias en la industria y este año brindó una perspectiva más positiva que otras ediciones recientes.",
+      "source": "GAMING",
+      "game": "GAMING",
+      "group": "gaming",
+      "label": "INDUSTRIA",
+      "image": ""
+    },
+    {
+      "title": "League of Legends: New Dawn presentado con tráiler de debut, Riot anuncia una importante revisión que llegará en 2027",
+      "link": "https://www.ign.com/articles/league-of-legends-new-dawn-unveiled-with-debut-trailer-riot-announces-major-overhaul-coming-in-2027",
+      "pubDate": "Sat, 14 Nov 2026 21:09:00 GMT",
+      "description": "En la final del Campeonato Mundial de League of Legends 2026, Riot Games presentó oficialmente League of Legends: New Dawn. La actualización a gran escala está programada para 2027 y traerá cambios en el juego...",
+      "source": "LEAGUE OF LEGENDS",
+      "game": "LEAGUE OF LEGENDS",
+      "group": "lol",
+      "label": "MOBA / COMPETITIVO",
       "image": ""
     }
   ],
