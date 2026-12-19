@@ -44,6 +44,7 @@ function changeAmount(id,delta){
 function itemCost(item){
   return Object.entries(item.best).reduce((sum,[id,count])=>sum+count*(EXPLOSIVES.find(x=>x.id===id)?.sulfur||0),0);
 }
+function entrySulfur(item,amount){return Object.entries(item.best).reduce((sum,[id,count])=>sum+(id==="ammo"?Math.ceil(count*amount/2)*50:count*amount*(EXPLOSIVES.find(x=>x.id===id)?.sulfur||0)),0);}
 function renderPlan(){
   if(!plan.length){
     planList.innerHTML='<div class="raid-empty"><span>＋</span><b>Tu plan está vacío</b><p>Añade paredes o puertas para calcular la ruta más barata.</p></div>';
@@ -52,7 +53,7 @@ function renderPlan(){
   planList.innerHTML=plan.map(entry=>{
     const item=RAID_DATA.find(x=>x.id===entry.id);
     const parts=Object.entries(item.best).filter(([,count])=>count>0).map(([id,count])=>count*entry.amount+" "+(EXPLOSIVES.find(x=>x.id===id)?.name||id));
-    return '<article class="raid-plan-item"><div class="raid-plan-main"><div><span class="raid-item-group">'+item.group+' · '+item.hp+' HP</span><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(parts.join(" + "))+'</p></div><strong>'+fmt(item.sulfur*entry.amount)+' <small>AZUFRE</small></strong></div><div class="raid-item-controls"><button type="button" data-minus="'+item.id+'" aria-label="Quitar uno">−</button><span>'+entry.amount+'</span><button type="button" data-plus="'+item.id+'" aria-label="Añadir uno">+</button><button type="button" class="raid-remove" data-remove="'+item.id+'">ELIMINAR</button></div></article>';
+    return '<article class="raid-plan-item"><div class="raid-plan-main"><div><span class="raid-item-group">'+item.group+' · '+item.hp+' HP</span><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(parts.join(" + "))+'</p></div><strong>'+fmt(entrySulfur(item,entry.amount))+' <small>AZUFRE</small></strong></div><div class="raid-item-controls"><button type="button" data-minus="'+item.id+'" aria-label="Quitar uno">−</button><span>'+entry.amount+'</span><button type="button" data-plus="'+item.id+'" aria-label="Añadir uno">+</button><button type="button" class="raid-remove" data-remove="'+item.id+'">ELIMINAR</button></div></article>';
   }).join("");
 }
 function renderCompare(){
@@ -67,7 +68,7 @@ function getCraftingMaterials(){
   for(const entry of plan){
     const best=RAID_DATA.find(x=>x.id===entry.id).best;
     const c4=(best.c4||0)*entry.amount, rockets=(best.rocket||0)*entry.amount, satchels=(best.satchel||0)*entry.amount, ammo=(best.ammo||0)*entry.amount, beans=(best.beancan||0)*entry.amount;
-    totals.sulfur+=c4*2200+rockets*1400+satchels*480+ammo*25+beans*120;
+    totals.sulfur+=c4*2200+rockets*1400+satchels*480+Math.ceil(ammo/2)*50+beans*120;
     totals.charcoal+=c4*3000+rockets*1950+satchels*720+Math.ceil(ammo/2)*60+beans*180;
     totals.fragments+=c4*200+rockets*100+satchels*80+Math.ceil(ammo/2)*10+beans*20;
     totals.gunpowder+=c4*1000+rockets*650+satchels*240+Math.ceil(ammo/2)*20+beans*60;
