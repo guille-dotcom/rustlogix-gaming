@@ -500,7 +500,11 @@ async function loadLolChampions(){
       }
       function getGuidePayload(payload){
         const raw=payload?.result??payload;
-        return raw?.structuredContent??raw?.data??raw;
+        const structured=raw?.structuredContent??raw?.data;
+        if(structured)return structured;
+        const textContent=Array.isArray(raw?.content)?raw.content.map(item=>item?.text||"").filter(Boolean).join("\\n"):"";
+        if(textContent){try{return JSON.parse(textContent)}catch{return {resultado:textContent}}}
+        return raw;
       }
       async function requestGuideTool(toolName,role){
         const tools=await getMetaTools();
