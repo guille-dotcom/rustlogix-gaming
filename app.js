@@ -110,12 +110,18 @@ function recentUnique(items) {
     return true;
   }).sort((a,b)=>new Date(b.pubDate)-new Date(a.pubDate));
 }
+function bindNewsImages(root=document) {
+  root.querySelectorAll(".news-card-image").forEach(img=>img.addEventListener("error",()=>img.remove(),{once:true}));
+}
 function card(item) {
   const title=escapeHTML(cleanText(item.title));
   const desc=escapeHTML(cleanText(item.description).slice(0,160));
   const link=/^https?:\/\//i.test(item.link || "") ? escapeHTML(item.link) : "#";
+  const image=item.image&&/^https?:\/\//i.test(item.image)
+    ? `<img class="news-card-image" src="${escapeHTML(item.image)}" alt="${title}" loading="lazy" referrerpolicy="no-referrer">`
+    : "";
   return `<article class="feature-card live-news-card">
-    <div class="card-image ${item.image}"><span class="tag">${escapeHTML(item.label)}</span></div>
+    <div class="card-image${image?" has-news-image":""}">${image}<span class="tag">${escapeHTML(item.label)}</span></div>
     <div class="card-body"><div class="card-meta">${escapeHTML(item.source || item.game)} <span>•</span> ${dateLabel(item.pubDate)}</div>
     <h3>${title}</h3><p>${desc || "Abre la noticia original para conocer todos los detalles."}</p>
     <a class="read-link" href="${link}" target="_blank" rel="noopener noreferrer">Leer noticia <span>↗</span></a></div></article>`;
@@ -124,6 +130,7 @@ function renderGrid(selector,items,emptyMessage) {
   const el=document.querySelector(selector);
   if(!el) return;
   el.innerHTML=items.length ? items.slice(0,6).map(card).join("") : `<p class="news-empty">${emptyMessage}</p>`;
+  bindNewsImages(el);
 }
 function renderOtherGames(items) {
   const root=document.querySelector("#news-other-games");
@@ -133,6 +140,7 @@ function renderOtherGames(items) {
     const list=items.filter(item=>item.game===game).slice(0,3);
     return `<div class="other-game-block"><div class="other-game-heading"><h4>${game}</h4><span>${list.length} NOTICIAS</span></div><div class="news-grid">${list.length?list.map(card).join(""):'<p class="news-empty">No hay noticias recientes de este juego.</p>'}</div></div>`;
   }).join("");
+  bindNewsImages(root);
 }
 
 async function loadDrops() {
