@@ -1,5 +1,5 @@
 const fs = require("node:fs");
-const MAX_ITEMS = 42;
+const MAX_ITEMS = 48;
 
 const GAMING_GLOSSARY = [
   [/\bTwitch\s+Drops?\b/gi, "Twitch Drops"],
@@ -36,16 +36,6 @@ function protectGamingTerms(value) {
     return restored;
   }};
 }
-
-const FEEDS = [
-  { group:"rust", game:"RUST", query:"Rust Facepunch game update wipe survival", label:"SUPERVIVENCIA", image:"image-rust" },
-  { group:"lol", game:"LEAGUE OF LEGENDS", query:"League of Legends Riot Games patch champions esports", label:"MOBA / COMPETITIVO", image:"image-lol" },
-  { group:"other", game:"VALORANT", query:"VALORANT Riot Games update esports", label:"FPS", image:"image-lol" },
-  { group:"other", game:"FORTNITE", query:"Fortnite Epic Games update esports", label:"BATTLE ROYALE", image:"image-setup" },
-  { group:"other", game:"MINECRAFT", query:"Minecraft Mojang update news", label:"SANDBOX", image:"image-rust" },
-  { group:"other", game:"GRAND THEFT AUTO", query:"Grand Theft Auto GTA Rockstar Games", label:"MUNDO ABIERTO", image:"image-setup" },
-  { group:"gaming", game:"GAMING", query:"video games gaming industry events esports", label:"INDUSTRIA", image:"image-setup" }
-];
 
 // Fuentes editoriales y búsquedas RSS adicionales para cubrir juegos con pocas noticias.
 const googleNews = query => "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=es-419&gl=CL&ceid=CL:es-419";
@@ -183,7 +173,7 @@ async function getFeed(feed) {
   }).filter(item=>item.title&&/^https?:\/\//i.test(item.link)&&!Number.isNaN(Date.parse(item.pubDate)));
 }
 (async()=>{
-  const ALL_FEEDS=[...FEEDS,...RSS_FEEDS];
+  const ALL_FEEDS=RSS_FEEDS;
   const results=await Promise.allSettled(ALL_FEEDS.map(getFeed));
   const all=results.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
   const cutoff=Date.now()-90*24*60*60*1000, seen=new Set();
@@ -196,7 +186,7 @@ async function getFeed(feed) {
   }).sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate));
   // Evita que un juego con muchas noticias desplace por completo a los demás.
   const GAME_ORDER=["RUST","LEAGUE OF LEGENDS","VALORANT","FORTNITE","MINECRAFT","GRAND THEFT AUTO","GAMING"];
-  const balanced=GAME_ORDER.flatMap(game=>sortedItems.filter(item=>item.game===game).slice(0,6));
+  const balanced=GAME_ORDER.flatMap(game=>sortedItems.filter(item=>item.game===game).slice(0,8));
   const selected=new Set(balanced);
   const items=[...balanced,...sortedItems.filter(item=>!selected.has(item))]
     .sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate))
