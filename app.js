@@ -320,6 +320,23 @@ async function loadLolChampions(){
       document.querySelector("#lol-modal-title").textContent=ch.title;
       document.querySelector("#lol-modal-roles").textContent=ch.lanes.map(x=>laneNames[x]).join(" / ")||"CAMPEÓN";
       document.querySelector("#lol-modal-description").textContent=ch.blurb||ch.tags.join(" · ");
+      const guide=modal.querySelector(".lol-modal-note");
+      if(ch.name==="Akali" && ch.lanes.includes("mid")){
+        guide.classList.add("lol-akali-guide");
+        guide.innerHTML=`
+          <div class="lol-guide-heading"><span>GUÍA DE CAMPEÓN</span><b>PARCHE 26.24 · MEDIO</b></div>
+          <section class="lol-guide-block"><h4>RUNAS RECOMENDADAS</h4><p><b>Dominación:</b> Electrocutar · Impacto repentino · Recuerdos macabros · Cazador definitivo.</p><p><b>Secundarias — Valor:</b> Segundo aire · Sobrecrecimiento.</p><small>Fragmentos: velocidad de ataque, fuerza adaptable y vida.</small></section>
+          <section class="lol-guide-block"><h4>HECHIZOS DE INVOCADOR</h4><p><b>Destello + Prender.</b> Configuración estándar para buscar presión y remates en línea.</p></section>
+          <section class="lol-guide-block"><h4>ORDEN DE HABILIDADES</h4><p><b>Nivel 1–3:</b> Q → E → W. <b>Prioridad:</b> maximiza Q, después E y deja W al final. Mejora la definitiva en los niveles 6, 11 y 16.</p><small>Q: Pleno de cinco puntas · W: Velo del crepúsculo · E: Voltereta shuriken · R: Ejecución perfecta.</small></section>
+          <section class="lol-guide-block"><h4>OBJETOS</h4><p><b>Inicio:</b> Anillo de Doran + 2 pociones de vida.</p><p><b>Botas:</b> Botas de hechicero.</p><p><b>Núcleo:</b> Sable-pistola hextech → Llamasombría → Reloj de arena de Zhonya.</p><p><b>Situacionales:</b> Sello oscuro, Sombrero mortal de Rabadon, Bastón del Vacío o Velo del hada de la muerte según la partida.</p><small>Adapta el orden si necesitas defensa antes de completar daño.</small></section>
+          <section class="lol-guide-block"><h4>3 MATCHUPS DIFÍCILES</h4><ul><li><b>Galio:</b> aguanta tu entrada y puede responder con control. Evita intercambios largos.</li><li><b>Twisted Fate:</b> su carta dorada puede cortar tu entrada. Busca ventanas cuando la gaste.</li><li><b>Ahri:</b> movilidad y encanto dificultan acertar tu combo. Espera a que use su control.</li></ul></section>
+          <section class="lol-guide-block"><h4>3 MATCHUPS FAVORABLES</h4><ul><li><b>Viktor:</b> busca esquivar su control y castigar cuando gaste habilidades.</li><li><b>Sylas:</b> aprovecha ventanas después de que falle su cadena; cuidado con los duelos extendidos.</li><li><b>Yone:</b> castiga sus entradas predecibles y conserva tu humo para reposicionarte.</li></ul></section>
+          <p class="lol-guide-source">Referencia estadística de enfrentamientos: datos Emerald+ del parche 26.24. Los resultados varían según rango, región y muestra. Revisa el parche antes de cada actualización.</p>
+        `;
+      } else {
+        guide.classList.remove("lol-akali-guide");
+        guide.textContent="Estamos preparando la guía de este campeón: runas, objetos en español, orden de habilidades, hechizos, 3 counters y 3 matchups favorables. Las recomendaciones se añadirán verificadas para el parche correspondiente.";
+      }
       modal.hidden=false;document.body.classList.add("lol-modal-open");
     });
     modal.querySelectorAll("[data-close-champion]").forEach(el=>el.addEventListener("click",()=>{modal.hidden=true;document.body.classList.remove("lol-modal-open");}));
