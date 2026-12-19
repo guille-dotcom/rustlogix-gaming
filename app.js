@@ -221,7 +221,6 @@ async function loadRustStore() {
           ? '<img src="'+escapeHTML(item.image)+'" alt="'+escapeHTML(item.name)+'" loading="lazy">'
           : '<div class="rust-store-no-image">RUST</div>';
         const price=item.price!=null&&Number.isFinite(Number(item.price))?'$'+Number(item.price).toFixed(2)+' USD':'Precio en Steam';
-+Number(item.price).toFixed(2)+' USD':'Precio en Steam';
         return '<article class="rust-store-item">'+image+'<div class="rust-store-item-info"><span class="rust-store-limited">LIMITED</span><h5>'+escapeHTML(item.name)+'</h5><strong>'+price+'</strong><a href="'+escapeHTML(item.url||"https://store.steampowered.com/itemstore/252490/browse/?filter=Limited")+'" target="_blank" rel="noopener noreferrer">VER EN STEAM ↗</a></div></article>';
       }).join("");
     }
@@ -263,8 +262,10 @@ async function loadNews() {
     refreshButton.disabled=false;
   }
 }
-refreshButton?.addEventListener("click",()=>{loadNews();loadDrops();});
+refreshButton?.addEventListener("click",()=>{loadNews();loadDrops();loadRustStore();});
 loadNews();
 loadDrops();
+loadRustStore();
 window.setInterval(loadNews,30*60*1000);
 window.setInterval(loadDrops,10*60*1000);
+window.setInterval(loadRustStore,20*60*1000);
