@@ -92,6 +92,21 @@ async function searchRelatedImage(item) {
         if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
       }
     }
+    // Algunos resultados de Bing exponen la URL original como "murl" en su HTML.
+    const htmlUrl = "https://www.bing.com/images/search?q=" + encodeURIComponent(query);
+    const htmlResponse = await fetch(htmlUrl, {
+      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" },
+      signal: AbortSignal.timeout(12000)
+    });
+    if (htmlResponse.ok) {
+      const html = await htmlResponse.text();
+      const matches = [...html.matchAll(/"murl"\s*:\s*"((?:https?:\\\\/\\\\/|https?:\/\/)[^"]+)"/gi)];
+      for (const match of matches) {
+        let candidate = match[1].replace(/\\\\u0026/g, "&").replace(/\\\//g, "/").replace(/&amp;/g, "&");
+        try { candidate = JSON.parse('"' + candidate.replace(/"/g, '\\\\"') + '"'); } catch {}
+        if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+      }
+    }
   } catch (error) {
     console.warn("Búsqueda de portada relacionada fallida para " + item.title + ": " + error.message);
   }
