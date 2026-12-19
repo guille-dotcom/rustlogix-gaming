@@ -9,6 +9,7 @@ on:
     paths:
       - "scripts/update-drops.js"
       - "scripts/update-news.js"
+      - "scripts/update-rust-store.js"
       - "news.json"
       - ".github/workflows/update-drops.yml"
 permissions:
@@ -33,16 +34,19 @@ jobs:
       - name: Consultar campañas oficiales
         run: node scripts/update-drops.js
         continue-on-error: true
+      - name: Actualizar tienda semanal de Rust
+        run: node scripts/update-rust-store.js
+        continue-on-error: true
       - name: Recopilar noticias de videojuegos
         run: node scripts/update-news.js
       - name: Publicar datos actualizados
         run: |
-          if git diff --quiet -- drops.json news.json; then
+          if git diff --quiet -- drops.json news.json rust-store.json; then
             echo "Los datos no cambiaron."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add drops.json news.json
+          git add drops.json news.json rust-store.json
           git commit -m "chore: update RustLogix news and Drops"
           git push
