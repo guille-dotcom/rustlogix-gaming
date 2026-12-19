@@ -391,3 +391,20 @@ body.lol-modal-open{overflow:hidden}
 .lol-matchup-empty{padding:14px;border:1px solid #7d6b3d;color:#e3c77f}
 @media(max-width:900px){.lol-matchup-picker{grid-template-columns:1fr 1fr}.lol-matchup-vs{display:none}.lol-matchup-picker label{min-width:0}#lol-matchup-check{grid-column:1/-1;min-height:46px}}
 @media(max-width:480px){.lol-matchup-picker{grid-template-columns:1fr;padding:14px}.lol-matchup-stats{grid-template-columns:1fr 1fr}.lol-matchup-result-top{align-items:flex-start;gap:8px}.lol-matchup-verdict{font-size:25px}}
+
+
+/* Guías de campeones: datos vivos y selector de posición */
+.lol-guide-position{display:flex;align-items:center;gap:12px;margin:18px 0;padding:12px 14px;border:1px solid #383d4a;border-radius:5px;background:#11151e}
+.lol-guide-position label{color:#c8ad72;font-size:9px;font-weight:900;letter-spacing:1px}
+.lol-guide-position select{min-width:150px;padding:10px 12px;border:1px solid #424754;border-radius:4px;background:#0c1018;color:#f2f0e9;font:700 11px Inter,sans-serif}
+.lol-guide-live{min-height:35px}
+.lol-guide-data-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+.lol-guide-data-row{display:grid;align-content:start;gap:7px;padding:12px;border:1px solid #ffffff18;border-radius:4px;background:#ffffff05;min-width:0}
+.lol-guide-data-row>b{color:#d8c18b;font-size:9px;letter-spacing:.6px;text-transform:uppercase}
+.lol-guide-value{color:#e5e7ec;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.lol-guide-data-row ul{margin:0;padding-left:18px;color:#d4d7df}
+.lol-guide-data-row li{padding:3px 0;font-size:11px;line-height:1.5}
+.lol-guide-muted{color:#a4aab6;font-size:11px;line-height:1.7}
+.lol-guide-block .lol-champion-abilities p{margin:10px 0;padding-bottom:10px;border-bottom:1px solid #ffffff12;font-size:11px;line-height:1.8}
+.lol-guide-block .lol-champion-abilities p b{color:#d8c18b}
+@media(max-width:520px){.lol-guide-position{align-items:stretch;flex-direction:column}.lol-guide-position select{width:100%}.lol-guide-data-grid{grid-template-columns:1fr}}
