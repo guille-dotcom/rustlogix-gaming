@@ -50,6 +50,7 @@ const FEEDS = [
 // Fuentes editoriales y búsquedas RSS adicionales para cubrir juegos con pocas noticias.
 const googleNews = query => "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=es-419&gl=CL&ceid=CL:es-419";
 const RSS_FEEDS = [
+  { url:googleNews('site:rust.facepunch.com/news Rust update OR Rustmas OR wipe'), group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
   { url:googleNews('"League of Legends" OR LoL Riot Games'), group:"lol", game:"LEAGUE OF LEGENDS", label:"MOBA / COMPETITIVO" },
   { url:googleNews('VALORANT Riot Games esports actualización'), group:"other", game:"VALORANT", label:"FPS" },
   { url:googleNews('Fortnite Epic Games actualización Winterfest'), group:"other", game:"FORTNITE", label:"BATTLE ROYALE" },
@@ -84,7 +85,7 @@ function directArticleUrl(value) {
   } catch { return value; }
 }
 function isGenericImage(value) {
-  return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif|gamer-controller-christmas-lights)/i.test(value || "");
+  return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif|gamer-controller-christmas-lights|lh3\\.googleusercontent\\.com\\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i.test(value || "");
 }
 async function searchRelatedImage(item) {
   const query = [item.title, item.game].filter(Boolean).join(" ");
@@ -196,6 +197,7 @@ async function getFeed(feed) {
     return false;
 }
 async function articleImage(item) {
+    if(item.image && isGenericImage(item.image)) item.image = "";
     if(item.image && !isMismatchedImage(item)) return item;
     if(isMismatchedImage(item)) item.image = "";
     try {
