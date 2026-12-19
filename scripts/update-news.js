@@ -47,6 +47,12 @@ const FEEDS = [
   { group:"gaming", game:"GAMING", query:"video games gaming industry events esports", label:"INDUSTRIA", image:"image-setup" }
 ];
 
+// Fuentes editoriales con miniaturas en su propio RSS.
+const RSS_FEEDS = [
+  { url:"https://rust.facepunch.com/rss/blog/", group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
+  { url:"https://www.gamespot.com/feeds/game-news", group:"gaming", game:"GAMING", label:"INDUSTRIA" }
+];
+
 function decode(value) {
   return String(value || "")
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
@@ -132,7 +138,7 @@ function rssImage(block) {
   return /^https?:\/\//i.test(image) && !isGenericImage(image) ? image : "";
 }
 async function getFeed(feed) {
-  const url="https://www.bing.com/news/search?q="+encodeURIComponent(feed.query)+"&format=rss&setlang=es-cl";
+  const url=feed.url || ("https://www.bing.com/news/search?q="+encodeURIComponent(feed.query)+"&format=rss&setlang=es-cl");
   const response=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 RustLogixNews/1.0"},signal:AbortSignal.timeout(20000)});
   if(!response.ok) throw new Error(feed.game+" HTTP "+response.status);
   const xml=await response.text();
@@ -149,7 +155,8 @@ async function getFeed(feed) {
   }).filter(item=>item.title&&/^https?:/i.test(item.link)&&!Number.isNaN(Date.parse(item.pubDate)));
 }
 (async()=>{
-  const results=await Promise.allSettled(FEEDS.map(getFeed));
+  const ALL_FEEDS=[...FEEDS,...RSS_FEEDS];
+  const results=await Promise.allSettled(ALL_FEEDS.map(getFeed));
   const all=results.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
   const cutoff=Date.now()-90*24*60*60*1000, seen=new Set();
   const items=all.filter(item=>{
@@ -234,8 +241,8 @@ async function mapLimit(list,limit,worker) {
   }
   await mapLimit(items,3,async item=>{ await Promise.all([translate(item),articleImage(item)]); });
   const spanishItems=items.filter(item=>!item.translationPending);
-  const output={updatedAt:new Date().toISOString(),items:spanishItems,failed:results.map((r,i)=>r.status==="rejected"?FEEDS[i].game:null).filter(Boolean)};
-  if(!items.length) throw new Error("Bing Noticias no devolvió titulares válidos; resultados por fuente: "+results.map((r,i)=>FEEDS[i].game+": "+(r.status==="rejected"?String(r.reason):r.value.length+" válidos")).join(" | "));
+  const output={updatedAt:new Date().toISOString(),items:spanishItems,failed:results.map((r,i)=>r.status==="rejected"?ALL_FEEDS[i].game:null).filter(Boolean)};
+  if(!items.length) throw new Error("Bing Noticias no devolvió titulares válidos; resultados por fuente: "+results.map((r,i)=>ALL_FEEDS[i].game+": "+(r.status==="rejected"?String(r.reason):r.value.length+" válidos")).join(" | "));
   fs.writeFileSync("news.json",JSON.stringify(output,null,2)+"\n");
   console.log("Noticias publicadas: "+items.length+"; fuentes fallidas: "+output.failed.join(", "));
 })().catch(error=>{console.error(error);process.exitCode=1;});
