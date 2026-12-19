@@ -118,7 +118,7 @@ function bindNewsImages(root=document) {
       if(img.dataset.proxyTried!=="1") {
         img.dataset.proxyTried="1";
         const original=img.dataset.originalSrc || img.src;
-        const clean=original.replace(/^https?:\\/\\//i,"");
+        const clean=original.replace(/^https?:\/\//i,"");
         img.src="https://images.weserv.nl/?url="+encodeURIComponent(clean)+"&output=webp";
       } else {
         img.remove();
