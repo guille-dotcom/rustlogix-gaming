@@ -117,7 +117,8 @@ function bindNewsImages(root=document) {
     img.addEventListener("error",()=>{
       const original=img.dataset.originalSrc || img.src;
       const attempt=Number(img.dataset.fallbackAttempt || "0");
-      const encoded=encodeURIComponent(original);
+      const clean=original.replace(/^https?:\\/\\//i,"");
+      const encoded=encodeURIComponent(clean);
       const alternatives=[
         "https://images.weserv.nl/?url="+encoded+"&output=webp",
         "https://wsrv.nl/?url="+encoded+"&output=webp"
