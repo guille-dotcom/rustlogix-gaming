@@ -279,6 +279,11 @@ async function getFeed(feed) {
     return false;
 }
 async function articleImage(item) {
+    // Portada oficial de GAMES.GG para esta noticia; el medio bloquea la extracción automática de metadatos.
+    if (/games\.gg\/es\/news\/league-of-legends-nuevas-runas-y-objetos-para-la-temporada-2027/i.test(item.link || "")) {
+      item.image = "https://games.gg/cdn-cgi/image/width=1920,quality=75,format=auto,fit=scale-down,metadata=none,onerror=redirect/https://assets.games.gg/league_of_legends_2027_season_changes_hero_db42018b2b_b74f27a6af.webp";
+      return item;
+    }
     if(item.image && isGenericImage(item.image)) item.image = "";
     if(item.image && !isMismatchedImage(item)) return item;
     if(isMismatchedImage(item)) item.image = "";
