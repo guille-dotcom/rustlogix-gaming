@@ -332,3 +332,16 @@ a.catalog-game-card:hover{transform:translateY(-6px);border-color:var(--accent)}
 body.lol-modal-open{overflow:hidden}
 @media(max-width:900px){.lol-champion-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.lol-champion-tools{align-items:stretch;flex-direction:column}.lol-champion-search{min-width:0}}
 @media(max-width:560px){.lol-champion-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.lol-champion-card{padding:7px}.lol-champion-card-name{font-size:15px}.lol-champion-modal-card{grid-template-columns:90px 1fr;gap:15px;padding:18px}.lol-champion-modal-content h3{font-size:30px}.lol-modal-note{font-size:10px}}
+
+/* FICHA DE GUÍA: AKALI MEDIO */
+.lol-champion-modal-card:has(.lol-akali-guide){width:min(850px,100%);max-height:90vh;overflow:auto;grid-template-columns:145px minmax(0,1fr);align-items:start}
+.lol-akali-guide{margin:16px 0;padding:0;border:0;background:none;color:#d5d1c5}
+.lol-guide-heading{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:0 0 12px;border-bottom:1px solid #554a35;color:#d8c18b;font-size:9px;letter-spacing:1px;font-weight:900}
+.lol-guide-heading b{color:#9fa7b7}
+.lol-guide-block{padding:12px 0;border-bottom:1px solid #ffffff16}
+.lol-guide-block h4{margin:0 0 8px;color:#d8c18b;font-size:10px;letter-spacing:1.2px}
+.lol-guide-block p,.lol-guide-block li{margin:5px 0;color:#c4c8d1;font-size:11px;line-height:1.65}
+.lol-guide-block ul{margin:5px 0;padding-left:18px}
+.lol-guide-block small,.lol-guide-source{display:block;color:#929aaa;font-size:9px;line-height:1.6}
+.lol-guide-source{margin-top:12px}
+@media(max-width:560px){.lol-champion-modal-card:has(.lol-akali-guide){grid-template-columns:65px minmax(0,1fr);max-height:94vh;padding:14px;gap:12px}.lol-guide-block p,.lol-guide-block li{font-size:10px}}
