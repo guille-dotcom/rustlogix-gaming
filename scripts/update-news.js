@@ -81,54 +81,59 @@ function isGenericImage(value) {
   return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif)/i.test(value || "");
 }
 async function searchRelatedImage(item) {
+  const query = [item.title, item.game, "videojuego"].filter(Boolean).join(" ");
+  const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" };
+
+  // 1) Bing Images RSS: suele devolver la imagen original del artículo.
   try {
-    const query = [item.title, item.game, "videojuego"].filter(Boolean).join(" ");
     const url = "https://www.bing.com/images/search?q=" + encodeURIComponent(query) + "&format=rss";
-    const response = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; RustLogixNews/1.0)" },
-      signal: AbortSignal.timeout(12000)
-    });
-    if (!response.ok) throw new Error("Bing Images HTTP " + response.status);
-    const xml = await response.text();
-    const blocks = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
-    for (const block of blocks) {
-      const tags = block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/gi) || [];
-      for (const tagText of tags) {
-        const candidate = attr(tagText, "url");
-        if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
-      }
-    }
-    // Bing HTML puede exponer la imagen original (murl) o su miniatura (turl).
-    const htmlUrl = "https://www.bing.com/images/search?q=" + encodeURIComponent(query);
-    const htmlResponse = await fetch(htmlUrl, {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" },
-      signal: AbortSignal.timeout(12000)
-    });
-    if (htmlResponse.ok) {
-      const html = await htmlResponse.text();
-      for (const field of ["murl", "turl"]) {
-        const matches = [...html.matchAll(new RegExp('"' + field + '"\\s*:\\s*"(https?:[^"]+)"', "gi"))];
-        for (const match of matches) {
-          const candidate = match[1].replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
-          if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
+    if (response.ok) {
+      const xml = await response.text();
+      const blocks = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+      for (const block of blocks) {
+        const tags = block.match(/<(?:media:content|media:thumbnail|enclosure)\\b[^>]*>/gi) || [];
+        for (const tagText of tags) {
+          const candidate = attr(tagText, "url");
+          if (/^https?:\\/\\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
         }
       }
     }
-    // Último recurso de búsqueda: miniaturas públicas de Google Imágenes.
-    const googleUrl = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(query);
-    const googleResponse = await fetch(googleUrl, {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" },
-      signal: AbortSignal.timeout(12000)
-    });
-    if (googleResponse.ok) {
-      const html = await googleResponse.text();
-      const candidates = [...html.matchAll(/https?:\/\/encrypted-tbn0\.gstatic\.com\/images[^"'\s<>]+/gi)]
-        .map(match => match[0].replace(/\\u003d/g, "=").replace(/\\u0026/g, "&"));
+  } catch (error) {
+    console.warn("Bing RSS sin portada para " + item.title + ": " + error.message);
+  }
+
+  // 2) Bing HTML: imagen original (murl) o miniatura (turl).
+  try {
+    const url = "https://www.bing.com/images/search?q=" + encodeURIComponent(query);
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
+    if (response.ok) {
+      const html = await response.text();
+      for (const field of ["murl", "turl"]) {
+        const matches = [...html.matchAll(new RegExp('"' + field + '"\\\\s*:\\\\s*"(https?:[^"]+)"', "gi"))];
+        for (const match of matches) {
+          const candidate = match[1].replace(/\\\\u0026/g, "&").replace(/&amp;/g, "&");
+          if (/^https?:\\/\\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+        }
+      }
+    }
+  } catch (error) {
+    console.warn("Bing HTML sin portada para " + item.title + ": " + error.message);
+  }
+
+  // 3) Google Imágenes: miniatura pública como último recurso.
+  try {
+    const url = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(query);
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
+    if (response.ok) {
+      const html = await response.text();
+      const candidates = [...html.matchAll(/https?:\\/\\/encrypted-tbn0\\.gstatic\\.com\\/images[^"'\\s<>]+/gi)]
+        .map(match => match[0].replace(/\\\\u003d/g, "=").replace(/\\\\u0026/g, "&"));
       const candidate = candidates.find(url => !isGenericImage(url));
       if (candidate) return candidate;
     }
   } catch (error) {
-    console.warn("Búsqueda de portada relacionada fallida para " + item.title + ": " + error.message);
+    console.warn("Google Imágenes sin portada para " + item.title + ": " + error.message);
   }
   return "";
 }
