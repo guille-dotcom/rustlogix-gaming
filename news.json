@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T01:21:38.231Z",
+  "updatedAt": "2026-12-19T01:22:00.200Z",
   "items": [
     {
       "title": "GTA 6: aseguran que Tom Hardy se la pasa jugando el título de Rockstar y retrasa la filmación de MobLand",
@@ -14,13 +14,24 @@
     },
     {
       "title": "GTA 6 arrasa en los premios GOTY de PlayStation y se lleva 9 platinos a casa, entre ellos juego del año",
-      "link": "https://www.msn.com/es-mx/gaming/playstation/gta-6-arrasa-en-los-premios-goty-de-playstation-y-se-lleva-9-platinos-a-casa-entre-ellos-juego-del-a%C3%B1o/ar-AA2jTAvb",
+      "link": "https://www.msn.com/es-mx/noticias/otras/gta-6-arrasa-en-los-premios-goty-de-playstation-y-se-lleva-9-platinos-a-casa-entre-ellos-juego-del-a%C3%B1o/ar-AA2jTAvb",
       "pubDate": "Fri, 18 Dec 2026 14:22:01 GMT",
       "description": "El juego de Rockstar Games se lleva otra premiación importante y tal parece que la sala de trofeos le quedará chica ...",
       "source": "GRAND THEFT AUTO",
       "game": "GRAND THEFT AUTO",
       "group": "other",
       "label": "MUNDO ABIERTO",
+      "image": ""
+    },
+    {
+      "title": "Fortnite Palworld Collab se retira porque la revisión deshabilita el juego Depresso Skin y Epic Delists",
+      "link": "https://www.talkesport.com/news/fortnite/fortnite-palworld-collab-pulled-depresso-skin-disabled/",
+      "pubDate": "Fri, 18 Dec 2026 11:51:00 GMT",
+      "description": "La colaboración de Fortnite Palworld se canceló horas antes del lanzamiento. Una revisión desactiva el aspecto Depresso, Epic elimina Palworld de la lista y reembolsa todas las compras en la tienda.",
+      "source": "FORTNITE",
+      "game": "FORTNITE",
+      "group": "other",
+      "label": "BATTLE ROYALE",
       "image": ""
     },
     {
@@ -79,6 +90,17 @@
       "image": "https://www.levelup.com/resizer/v2/X7XT4QS6YBGR3KPMTBG2U7I37I.jpg?auth=92acb2742c382d48c7560adc2330444b7e10e967d2f5b1f20350e08a4d6b4eee&height=630&width=1200&quality=70&focal=780%2C409"
     },
     {
+      "title": "Minecraft: Dungeons trae a iOS acción similar a Diablo ambientada en el exitoso mundo de juegos de Mojang",
+      "link": "https://www.pocketgamer.com/minecraft-dungeons/out-now-on-ios/",
+      "pubDate": "Thu, 17 Dec 2026 05:44:00 GMT",
+      "description": "Minecraft Dungeons ha realizado un lanzamiento sorpresa en iOS, trayendo un paquete premium y los seis DLC a la palma de tu mano.",
+      "source": "MINECRAFT",
+      "game": "MINECRAFT",
+      "group": "other",
+      "label": "SANDBOX",
+      "image": "https://media.pocketgamer.com/artwork/na-31922-1600093583/minecraft-dungeos-ios-android-key-art.jpg"
+    },
+    {
       "title": "Deportes electrónicos en India: ¿Es posible mantener una carrera? Jonathan Gaming y KioLmao muestran la realidad",
       "link": "https://www.msn.com/en-in/news/other/esports-in-india-is-it-possible-to-sustain-a-career-jonathan-gaming-and-kiolmao-show-the-reality/ar-AA2jBGyr",
       "pubDate": "Thu, 17 Dec 2026 04:36:14 GMT",
@@ -98,6 +120,17 @@
       "game": "FORTNITE",
       "group": "other",
       "label": "BATTLE ROYALE",
+      "image": ""
+    },
+    {
+      "title": "Riot dice que prohibió 2,5 millones de cuentas de Valorant en 2026",
+      "link": "https://www.talkesport.com/news/valorant/valorant-2027-plans-2-5-million-bans-neon-nerf-radiant/",
+      "pubDate": "Wed, 16 Dec 2026 22:43:00 GMT",
+      "description": "El equipo de desarrollo de Valorant de Riot dice que se prohibieron 2,5 millones de cuentas en 2026 y confirmó nerfs de Neon, actualizaciones de Radiant y Competitive Flex para 2027.",
+      "source": "VALORANT",
+      "game": "VALORANT",
+      "group": "other",
+      "label": "FPS",
       "image": ""
     },
     {
@@ -189,6 +222,28 @@
       "image": "https://vanguardia.com.mx/binrepository/1200x675/0c0/1200d630/down-right/11604/SFGP/gtavi-goty_1-19044397_20261211125409.jpg"
     },
     {
+      "title": "Crown Holder AR pierde su corona debido al daño nerf del primer parche de equilibrio de Fortnite Infinite",
+      "link": "https://dotesports.com/fortnite/news/fortnite-infinite-s1-crown-holder-ar-nerf",
+      "pubDate": "Thu, 10 Dec 2026 09:37:00 GMT",
+      "description": "La primera serie de cambios de equilibrio de Fortnite Infinite aborda la fuerza de Crown Holder AR y mejora el equipo de Marvel.",
+      "source": "FORTNITE",
+      "game": "FORTNITE",
+      "group": "other",
+      "label": "BATTLE ROYALE",
+      "image": ""
+    },
+    {
+      "title": "Minecraft recibe por fin la función más deseada en Switch 2 y aprovecha una característica única de la consola",
+      "link": "https://www.msn.com/es-es/gaming/juegos-de-mundo-abierto/minecraft-recibe-por-fin-la-funci%C3%B3n-m%C3%A1s-deseada-en-switch-2-y-aprovecha-una-caracter%C3%ADstica-%C3%BAnica-de-la-consola/ar-AA2jg4PO",
+      "pubDate": "Thu, 10 Dec 2026 03:01:00 GMT",
+      "description": "Minecraft ya permite utilizar los Joy-Con 2 como ratón en Nintendo Switch 2 gracias a una actualización gratuita que también amplía el espacio de almacenamiento de los mundos.Desde que Minecraft llegó ...",
+      "source": "MINECRAFT",
+      "game": "MINECRAFT",
+      "group": "other",
+      "label": "SANDBOX",
+      "image": ""
+    },
+    {
       "title": "Marcelo desafía el estereotipo de los videojuegos y dice que los jugadores pueden construir carreras exitosas",
       "link": "https://fastbreak.com.ph/marcelo-challenges-gaming-stereotype-says-gamers-can-build-successful-careers/sports-galore/",
       "pubDate": "Thu, 10 Dec 2026 02:24:00 GMT",
@@ -242,6 +297,28 @@
       "group": "rust",
       "label": "SUPERVIVENCIA",
       "image": "https://www.pcgames.de/screenshots/original/2021/01/Rust-pc-games_artwork2.jpg"
+    },
+    {
+      "title": "Todos los mobs de Minecraft: la guía completa, uno por uno",
+      "link": "https://culturageek.com.ar/minecraft-todos-los-mobs/",
+      "pubDate": "Sat, 05 Dec 2026 08:59:00 GMT",
+      "description": "Minecraft ya tiene 88 mobs, y el último en llegar fue un cubo que se come bloques. Todos, ordenados por cuáles te atacan y cuáles no. ¿Creeper o warden?",
+      "source": "MINECRAFT",
+      "game": "MINECRAFT",
+      "group": "other",
+      "label": "SANDBOX",
+      "image": "https://culturageek.com.ar/wp-content/uploads/2026/11/minecraft-mobs-ghast-feliz.webp"
+    },
+    {
+      "title": "Minecraft Dungeons II: The Humblers Awaken ya está disponible",
+      "link": "https://puregaming.es/minecraft-dungeons-ii-the-humblers-awaken-ya-esta-disponible/",
+      "pubDate": "Fri, 04 Dec 2026 16:00:00 GMT",
+      "description": "Minecraft Dungeons II: The Humblers Awaken trae una aventura totalmente nueva a Minecraft Dungeons II, - PureGaming | Videojuegos y Hardware ...",
+      "source": "MINECRAFT",
+      "game": "MINECRAFT",
+      "group": "other",
+      "label": "SANDBOX",
+      "image": "https://puregaming.es/wp-content/uploads/2026/12/Minecraft-Dungeons-II.jpg"
     },
     {
       "title": "Para el cumpleaños número 13 de Rust, el juego de supervivencia recibe una nueva suscripción, una reestructuración del árbol tecnológico y tatuajes.",
@@ -310,69 +387,14 @@
       "image": ""
     },
     {
-      "title": "Lo que revelan los Esports Awards 2026 sobre el futuro de los juegos profesionales",
-      "link": "https://www.forbes.com/sites/mikestubbs/2026/11/18/what-the-esports-awards-2026-reveal-about-the-future-of-pro-gaming/",
-      "pubDate": "Wed, 18 Nov 2026 11:08:00 GMT",
-      "description": "Los Esports Awards son un gran lugar para buscar tendencias en la industria y este año brindó una perspectiva más positiva que otras ediciones recientes.",
-      "source": "GAMING",
-      "game": "GAMING",
-      "group": "gaming",
-      "label": "INDUSTRIA",
-      "image": ""
-    },
-    {
-      "title": "League of Legends: New Dawn presentado con tráiler de debut, Riot anuncia una importante revisión que llegará en 2027",
-      "link": "https://www.ign.com/articles/league-of-legends-new-dawn-unveiled-with-debut-trailer-riot-announces-major-overhaul-coming-in-2027",
-      "pubDate": "Sat, 14 Nov 2026 21:09:00 GMT",
-      "description": "En la final del Campeonato Mundial de League of Legends 2026, Riot Games presentó oficialmente League of Legends: New Dawn. La actualización a gran escala está programada para 2027 y traerá cambios en el juego...",
-      "source": "LEAGUE OF LEGENDS",
-      "game": "LEAGUE OF LEGENDS",
-      "group": "lol",
-      "label": "MOBA / COMPETITIVO",
-      "image": ""
-    },
-    {
-      "title": "VALORANT Champions Tour 2027: cómo funciona el nuevo formato",
-      "link": "https://www.redbull.com/int-en/valorant-champions-tour-2027-guide",
-      "pubDate": "Fri, 16 Oct 2026 09:11:00 GMT",
-      "description": "Con VALORANT Champions 2026 en Shanghai acercándose a su Gran Final, Riot Games ya ha centrado su atención en el futuro, revelando cambios importantes en el VALORANT Champions Tour para 2027. Un nuevo...",
-      "source": "VALORANT",
-      "game": "VALORANT",
+      "title": "Grand Theft Auto 6 vendió 32.5 millones de copias en preventas, confirma Rockstar",
+      "link": "https://www.msn.com/es-mx/noticias/otras/grand-theft-auto-6-vendi%C3%B3-325-millones-de-copias-en-preventas-confirma-rockstar/ar-AA2hSImr",
+      "pubDate": "Fri, 20 Nov 2026 12:29:00 GMT",
+      "description": "Rockstar confirma las cifras de venta oficiales de Grand Theft Auto 6, posicionándolo como el lanzamiento más grande en la historia del entretenimiento.",
+      "source": "GRAND THEFT AUTO",
+      "game": "GRAND THEFT AUTO",
       "group": "other",
-      "label": "FPS",
-      "image": "https://img.redbull.com/images/c_crop,w_2048,h_1024,x_0,y_185/c_auto,w_1200,h_630/f_auto,q_auto/redbullcom/2026/10/16/aq2kil8aya5pc715lzyd/buzz-t1-valorant-champions-shanghai-2026"
-    },
-    {
-      "title": "Actualización de Fortnite v42.40: Epic Games lanza el parche el 15 de octubre de 2026; los jugadores obtienen detalles del tiempo de inactividad",
-      "link": "https://www.msn.com/en-in/gaming/epic-games/fortnite-v42-40-update-epic-games-rolls-out-patch-on-october-15-2026-players-get-downtime-details/ar-AA2efXvh",
-      "pubDate": "Wed, 14 Oct 2026 18:30:00 GMT",
-      "description": "La actualización v42.40 de Fortnite ya casi está aquí y es importante. El parche llega el 15 de octubre de 2026, como la última actualización importante de la Anulación de la Temporada 4 del Capítulo 7, aterrizando en el punto medio de...",
-      "source": "FORTNITE",
-      "game": "FORTNITE",
-      "group": "other",
-      "label": "BATTLE ROYALE",
-      "image": ""
-    },
-    {
-      "title": "Notas del parche 26.20 de League of Legends: todos los cambios antes de LoL Worlds 2026",
-      "link": "https://www.sportskeeda.com/esports/league-legends-patch-26-20-notes-all-changes-ahead-lol-worlds-2026",
-      "pubDate": "Tue, 06 Oct 2026 11:41:00 GMT",
-      "description": "Se ha revelado el parche final antes de League of Legends Worlds 2026, el parche 26.20. Se han realizado muchos ajustes para mejorar a los campeones más débiles como Kennen, Lillia, Kindred y más para hacerlos...",
-      "source": "LEAGUE OF LEGENDS",
-      "game": "LEAGUE OF LEGENDS",
-      "group": "lol",
-      "label": "MOBA / COMPETITIVO",
-      "image": ""
-    },
-    {
-      "title": "Rust Mobile es real, está respaldado por Facepunch y es el primero en Android. Aquí está todo lo que realmente está confirmado.",
-      "link": "https://www.androidheadlines.com/2026/10/rust-mobile-is-real-facepunch-endorsed-and-android-first-here-is-everything-that-is-actually-confirmed.html",
-      "pubDate": "Tue, 06 Oct 2026 00:10:00 GMT",
-      "description": "Rust, el juego de supervivencia para PC que se ha vendido por decenas de millones, llegará a los teléfonos. Eso es oficial: Facepunch Studios tiene una página oficial de Rust Mobile y describe el proyecto como oficialmente...",
-      "source": "RUST",
-      "game": "RUST",
-      "group": "rust",
-      "label": "SUPERVIVENCIA",
+      "label": "MUNDO ABIERTO",
       "image": ""
     }
   ],
