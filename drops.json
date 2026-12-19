@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T00:55:58.535Z",
+  "updatedAt": "2026-12-19T01:10:00Z",
   "timeZone": "America/Santiago",
   "platforms": [
     {
@@ -7,60 +7,59 @@
       "label": "Twitch Drops",
       "url": "https://twitch.facepunch.com/",
       "campaign": "Twitch Rustmas 2026",
-      "start": null,
-      "end": null,
-      "startChile": null,
-      "endChile": null,
+      "start": "2026-12-17T19:00:00Z",
+      "end": "2027-01-07T19:00:00Z",
+      "startChile": "17 dic 2026 · 16:00",
+      "endChile": "07 ene 2027 · 16:00",
       "status": "active",
       "drops": [
         {
-          "name": "Polar Bear Hammer Loading...",
+          "name": "Polar Bear Hammer",
           "watch": "1 h",
           "minutes": 60,
           "image": "https://files.facepunch.com/errn/2026/December/Polar-Bear-Hammer.jpg"
         },
         {
-          "name": "Snowfall Box Loading...",
+          "name": "Snowfall Box",
           "watch": "2 h",
           "minutes": 120,
           "image": "https://files.facepunch.com/errn/2026/December/Snowfall-Box.jpg"
         },
         {
-          "name": "Snowstorm Door Loading...",
+          "name": "Snowstorm Door",
           "watch": "3 h",
           "minutes": 180,
           "image": "https://files.facepunch.com/errn/2026/December/Snowstorm-Door.jpg"
         },
         {
-          "name": "Snowy MP5 Loading...",
+          "name": "Snowy MP5",
           "watch": "4 h",
           "minutes": 240,
           "image": "https://files.facepunch.com/errn/2026/December/Snowy-MP5.jpg"
         },
         {
-          "name": "Christmas Frozen Garage Door Loading...",
+          "name": "Christmas Frozen Garage Door",
           "watch": "5 h",
           "minutes": 300,
           "image": "https://files.facepunch.com/errn/2026/December/Frozen-Garage-Door.jpg"
         },
         {
-          "name": "Snowman AR Loading...",
+          "name": "Snowman AR",
           "watch": "6 h",
           "minutes": 360,
           "image": "https://files.facepunch.com/errn/2026/December/Snowman-AR.jpg"
         }
-      ],
-      "updatedAt": "2026-12-19T00:55:58.510Z"
+      ]
     },
     {
       "id": "kick",
       "label": "Kick Drops",
       "url": "https://kick.facepunch.com/",
       "campaign": "Kick Rustmas 2026",
-      "start": null,
-      "end": null,
-      "startChile": null,
-      "endChile": null,
+      "start": "2026-12-17T19:00:00Z",
+      "end": "2027-01-07T19:00:00Z",
+      "startChile": "17 dic 2026 · 16:00",
+      "endChile": "07 ene 2027 · 16:00",
       "status": "active",
       "drops": [
         {
@@ -99,8 +98,7 @@
           "minutes": 360,
           "image": "https://files.facepunch.com/errn/2026/December/Gingerbread-HMLMG.jpg"
         }
-      ],
-      "updatedAt": "2026-12-19T00:55:58.535Z"
+      ]
     }
   ]
 }
