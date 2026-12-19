@@ -34,3 +34,29 @@
 .other-game-heading span{font-size:8px;letter-spacing:1.5px;color:var(--accent)}
 .other-game-block .news-grid{margin-bottom:12px}
 @media(max-width:800px){.news-category{margin-top:42px;padding-top:26px}.news-category .news-grid{grid-template-columns:1fr}.news-category-heading p{line-height:1.6}}
+
+
+/* RUSTLOGIX — CAMPAÑAS RUST DROPS */
+.rust-drops-panel{margin:28px 0 42px;padding:26px;background:linear-gradient(135deg,#11171a,#101216 65%);border:1px solid #303a32;border-left:3px solid var(--accent)}
+.drops-panel-heading,.drops-platform-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.drops-panel-heading h4,.rust-news-subheading h4{font-family:"Barlow Condensed",Impact,sans-serif;font-size:35px;line-height:1;margin:0 0 8px;letter-spacing:.5px}
+.drops-panel-heading h4 em{font-style:normal;color:var(--accent)}
+.drops-panel-heading p{margin:0;color:var(--muted);font-size:12px}
+.drops-live{display:inline-flex;align-items:center;gap:7px;color:#caff65;font-size:9px;font-weight:900;letter-spacing:1.2px;white-space:nowrap}
+.drops-live i{width:7px;height:7px;background:#a7ef42;border-radius:50%;box-shadow:0 0 10px #a7ef42}
+.drops-platform-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.drops-platform{padding:21px;background:#090c0f;border:1px solid #292e34;min-width:0}
+.drops-platform-top{padding-bottom:15px;border-bottom:1px solid #292e34}
+.drops-platform-name{font-size:10px;font-weight:900;letter-spacing:1.6px;color:#e8eaf0}
+.drops-platform h5{font-family:"Barlow Condensed",Impact,sans-serif;font-size:27px;margin:17px 0 5px}
+.drops-dates{font-size:10px;line-height:1.6;color:var(--accent);font-weight:800;letter-spacing:.4px;margin:0 0 17px}
+.drops-rewards{list-style:none;padding:0;margin:0 0 18px}
+.drops-rewards li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #20242a;color:#d9dce2;font-size:11px}
+.drops-rewards li span{color:#aeb4bd;white-space:nowrap;font-weight:700}
+.drops-link{display:inline-block;color:var(--accent);font-size:9px;font-weight:900;letter-spacing:1px;padding-top:4px}
+.drops-link:hover{color:#fff}
+.drops-footnote{color:#9296a1;font-size:10px;line-height:1.7;margin:18px 0 0}
+.rust-news-subheading{display:flex;align-items:center;gap:18px;margin:0 0 17px}
+.rust-news-subheading .eyebrow{margin:0}
+.rust-news-subheading h4{font-size:25px;margin:0}
+@media(max-width:700px){.rust-drops-panel{padding:18px 14px}.drops-platform-grid{grid-template-columns:1fr}.drops-panel-heading{align-items:flex-start}.drops-panel-heading h4{font-size:30px}.drops-platform{padding:17px}.rust-news-subheading{align-items:flex-start;flex-direction:column;gap:7px}}
