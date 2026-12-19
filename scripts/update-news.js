@@ -189,9 +189,9 @@ async function getFeed(feed) {
   const GAME_ORDER=["RUST","LEAGUE OF LEGENDS","VALORANT","FORTNITE","MINECRAFT","GRAND THEFT AUTO","GAMING"];
   const balanced=GAME_ORDER.flatMap(game=>sortedItems.filter(item=>item.game===game).slice(0,8));
   const selected=new Set(balanced);
-  const items=[...balanced,...sortedItems.filter(item=>!selected.has(item))]
-    .sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate))
-    .slice(0,MAX_ITEMS);
+  const remaining=sortedItems.filter(item=>!selected.has(item));
+  const items=[...balanced,...remaining.slice(0,Math.max(0,MAX_ITEMS-balanced.length))]
+    .sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate));
   async function translate(item) {
     if (/rust\.facepunch\.com\/news\/merry-rustmas-26/i.test(item.link)) {
       item.title = "Aventurarse en solitario";
