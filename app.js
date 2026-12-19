@@ -142,8 +142,9 @@ function card(item) {
   const image=item.image&&/^https?:\/\//i.test(item.image)
     ? `<img class="news-card-image" src="${escapeHTML(item.image)}" data-original-src="${escapeHTML(item.image)}" alt="${title}" loading="lazy">`
     : "";
+  const imageClass=image ? " has-news-image" : " image-unavailable";
   return `<article class="feature-card live-news-card">
-    <div class="card-image${image?" has-news-image":""}">${image}<span class="tag">${escapeHTML(item.label)}</span></div>
+    <div class="card-image${imageClass}">${image}<span class="tag">${escapeHTML(item.label)}</span></div>
     <div class="card-body"><div class="card-meta">${escapeHTML(item.source || item.game)} <span>•</span> ${dateLabel(item.pubDate)}</div>
     <h3>${title}</h3><p>${desc || "Abre la noticia original para conocer todos los detalles."}</p>
     <a class="read-link" href="${link}" target="_blank" rel="noopener noreferrer">Leer noticia <span>↗</span></a></div></article>`;
