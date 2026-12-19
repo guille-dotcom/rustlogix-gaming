@@ -85,7 +85,7 @@ function directArticleUrl(value) {
   } catch { return value; }
 }
 function isGenericImage(value) {
-  return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif|gamer-controller-christmas-lights|lh3\\.googleusercontent\\.com\\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i.test(value || "");
+  return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif|gamer-controller-christmas-lights|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i.test(value || "");
 }
 async function searchRelatedImage(item) {
   const query = [item.title, item.game].filter(Boolean).join(" ");
