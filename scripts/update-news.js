@@ -72,7 +72,7 @@ function directArticleUrl(value) {
   } catch { return value; }
 }
 function isGenericImage(value) {
-  return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\\.svg|pixel\\.gif|1x1\\.gif)/i.test(value || "");
+  return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif)/i.test(value || "");
 }
 function rssImage(block) {
   const tags = block.match(/<(?:enclosure|media:thumbnail|media:content)\b[^>]*>/gi) || [];
