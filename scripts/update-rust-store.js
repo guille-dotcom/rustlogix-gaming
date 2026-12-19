@@ -22,11 +22,11 @@ const USER_AGENT = "RustLogix/1.0 (weekly Rust item store tracker)";
       id: String(item.id || ""),
       name: String(item.name || "Artículo de Rust"),
       image: item.images?.card || item.images?.render || "",
-      price: Number.isFinite(Number(item.price?.amount)) ? Number(item.price.amount) : null,
+      price: item.price?.amount != null && Number.isFinite(Number(item.price.amount)) ? Number(item.price.amount) : null,
       currency: item.price?.currency || "USD",
       url: item.sourceUrl || "https://store.steampowered.com/itemstore/252490/browse/?filter=Limited"
     }))
-    .filter(item => item.name && /^https:\/\//i.test(item.image || "") || item.name);
+    .filter(item => Boolean(item.name));
   if (!items.length && !shop.stale) throw new Error("La tienda respondió sin artículos Limited; se conserva el último dato publicado.");
   const output = {
     updatedAt: shop.updatedAt || new Date().toISOString(),
