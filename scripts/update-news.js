@@ -47,8 +47,9 @@ const FEEDS = [
   { group:"gaming", game:"GAMING", query:"video games gaming industry events esports", label:"INDUSTRIA", image:"image-setup" }
 ];
 
-// Fuentes editoriales con miniaturas en su propio RSS.
+// Fuentes editoriales y búsquedas RSS adicionales para cubrir juegos con pocas noticias.
 const RSS_FEEDS = [
+  { url:"https://news.google.com/rss/search?q=League+of+Legends+Riot+Games+LoL&hl=es-419&gl=CL&ceid=CL:es-419", group:"lol", game:"LEAGUE OF LEGENDS", label:"MOBA / COMPETITIVO" },
   { url:"https://rust.facepunch.com/rss/blog/", group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
   { url:"https://www.gamespot.com/feeds/game-news", group:"gaming", game:"GAMING", label:"INDUSTRIA" }
 ];
@@ -84,18 +85,18 @@ async function searchRelatedImage(item) {
   const query = [item.title, item.game, "videojuego"].filter(Boolean).join(" ");
   const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" };
 
-  // 1) Bing Images RSS: suele devolver la imagen original del artículo.
+  // 1) Bing Images RSS.
   try {
     const url = "https://www.bing.com/images/search?q=" + encodeURIComponent(query) + "&format=rss";
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
     if (response.ok) {
       const xml = await response.text();
-      const blocks = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+      const blocks = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
       for (const block of blocks) {
-        const tags = block.match(/<(?:media:content|media:thumbnail|enclosure)\\b[^>]*>/gi) || [];
+        const tags = block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/gi) || [];
         for (const tagText of tags) {
           const candidate = attr(tagText, "url");
-          if (/^https?:\\/\\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+          if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
         }
       }
     }
@@ -103,17 +104,17 @@ async function searchRelatedImage(item) {
     console.warn("Bing RSS sin portada para " + item.title + ": " + error.message);
   }
 
-  // 2) Bing HTML: imagen original (murl) o miniatura (turl).
+  // 2) Bing HTML: imagen original o miniatura.
   try {
     const url = "https://www.bing.com/images/search?q=" + encodeURIComponent(query);
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
     if (response.ok) {
       const html = await response.text();
       for (const field of ["murl", "turl"]) {
-        const matches = [...html.matchAll(new RegExp('"' + field + '"\\\\s*:\\\\s*"(https?:[^"]+)"', "gi"))];
+        const matches = [...html.matchAll(new RegExp('"' + field + '"\\s*:\\s*"(https?:[^"]+)"', "gi"))];
         for (const match of matches) {
-          const candidate = match[1].replace(/\\\\u0026/g, "&").replace(/&amp;/g, "&");
-          if (/^https?:\\/\\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+          const candidate = match[1].replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
+          if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
         }
       }
     }
@@ -121,14 +122,14 @@ async function searchRelatedImage(item) {
     console.warn("Bing HTML sin portada para " + item.title + ": " + error.message);
   }
 
-  // 3) Google Imágenes: miniatura pública como último recurso.
+  // 3) Miniaturas públicas de Google Imágenes.
   try {
     const url = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(query);
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
     if (response.ok) {
       const html = await response.text();
-      const candidates = [...html.matchAll(/https?:\\/\\/encrypted-tbn0\\.gstatic\\.com\\/images[^"'\\s<>]+/gi)]
-        .map(match => match[0].replace(/\\\\u003d/g, "=").replace(/\\\\u0026/g, "&"));
+      const candidates = [...html.matchAll(/https?:\/\/encrypted-tbn0\.gstatic\.com\/images[^"'\s<>]+/gi)]
+        .map(match => match[0].replace(/\\u003d/g, "=").replace(/\\u0026/g, "&"));
       const candidate = candidates.find(url => !isGenericImage(url));
       if (candidate) return candidate;
     }
@@ -178,12 +179,19 @@ async function getFeed(feed) {
   const results=await Promise.allSettled(ALL_FEEDS.map(getFeed));
   const all=results.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
   const cutoff=Date.now()-90*24*60*60*1000, seen=new Set();
+  const hasOfficialRustmas = all.some(item => item.game === "RUST" && /rust\.facepunch\.com\/news\/merry-rustmas-26/i.test(item.link));
   const items=all.filter(item=>{
+    if (hasOfficialRustmas && item.game === "RUST" && /rustmas/i.test(item.title) && !/rust\.facepunch\.com/i.test(item.link)) return false;
     const date=Date.parse(item.pubDate), key=item.title.toLowerCase().replace(/[^a-z0-9]/g,"");
     if(date<cutoff||date>Date.now()+86400000||seen.has(key)) return false;
     seen.add(key); return true;
   }).sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate)).slice(0,MAX_ITEMS);
   async function translate(item) {
+    if (/rust\.facepunch\.com\/news\/merry-rustmas-26/i.test(item.link)) {
+      item.title = "Aventurarse en solitario";
+      item.description = "¡La época más maravillosa del año ha llegado! El evento navideño de Rust ya está disponible junto con el Rustmas Winter Drops Fest.";
+      return item;
+    }
     const original=(item.title+"\n\n"+(item.description||"")).trim();
     if(!original) return item;
     const glossary = protectGamingTerms(original);
@@ -202,8 +210,16 @@ async function getFeed(feed) {
     }
     return item;
   }
-  async function articleImage(item) {
-    if(item.image) return item;
+  function isMismatchedImage(item) {
+    const title = (item.title || "").toLowerCase();
+    const image = (item.image || "").toLowerCase();
+    if (item.game === "FORTNITE" && /servidores|downtime|tiempo de inactividad|vuelven a estar en línea/.test(title) && /may-28|may_28/.test(image)) return true;
+    if (item.game === "FORTNITE" && /winterfest|festival de invierno/.test(title) && /gamer-controller-christmas-lights/.test(image)) return true;
+    return false;
+}
+async function articleImage(item) {
+    if(item.image && !isMismatchedImage(item)) return item;
+    if(isMismatchedImage(item)) item.image = "";
     try {
       const response=await fetch(item.link,{headers:{"User-Agent":"Mozilla/5.0 (compatible; RustLogixNews/1.0)"},redirect:"follow",signal:AbortSignal.timeout(10000)});
       if(!response.ok) throw new Error("HTTP "+response.status);
