@@ -50,7 +50,8 @@ async function fetchPlatform(source) {
   const html = await response.text(), $ = cheerio.load(html), text = clean($("body").text());
   if (!text || !/General Drops/i.test(text)) throw new Error(source.name + ": la página oficial cambió o no muestra una campaña");
   const campaign = getCampaign(text, $), drops = extractRewards($);
-  if (!drops.length) throw new Error(source.name + ": no se pudieron extraer recompensas; se conserva el último dato válido");
+  if (!campaign.start || !campaign.end) throw new Error(source.name + ": no se pudieron verificar las fechas oficiales; se conserva el último dato válido");
+  if (!drops.length || drops.some(drop => /loading|placeholder/i.test(drop.name))) throw new Error(source.name + ": recompensas incompletas o marcadores de carga; se conserva el último dato válido");
   const now = Date.now(), start = campaign.start ? new Date(campaign.start).getTime() : null, end = campaign.end ? new Date(campaign.end).getTime() : null;
   let status = "unknown";
   if (start && end) status = now < start ? "upcoming" : now <= end ? "active" : "ended";
