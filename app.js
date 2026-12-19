@@ -111,14 +111,28 @@ function recentUnique(items) {
   }).sort((a,b)=>new Date(b.pubDate)-new Date(a.pubDate));
 }
 function bindNewsImages(root=document) {
-  root.querySelectorAll(".news-card-image").forEach(img=>img.addEventListener("error",()=>img.remove(),{once:true}));
+  root.querySelectorAll(".news-card-image").forEach(img=>{
+    if(img.dataset.fallbackBound==="1") return;
+    img.dataset.fallbackBound="1";
+    img.addEventListener("error",()=>{
+      if(img.dataset.proxyTried!=="1") {
+        img.dataset.proxyTried="1";
+        const original=img.dataset.originalSrc || img.src;
+        const clean=original.replace(/^https?:\\/\\//i,"");
+        img.src="https://images.weserv.nl/?url="+encodeURIComponent(clean)+"&output=webp";
+      } else {
+        img.remove();
+        img.closest(".card-image")?.classList.remove("has-news-image");
+      }
+    });
+  });
 }
 function card(item) {
   const title=escapeHTML(cleanText(item.title));
   const desc=escapeHTML(cleanText(item.description).slice(0,160));
   const link=/^https?:\/\//i.test(item.link || "") ? escapeHTML(item.link) : "#";
   const image=item.image&&/^https?:\/\//i.test(item.image)
-    ? `<img class="news-card-image" src="${escapeHTML(item.image)}" alt="${title}" loading="lazy" referrerpolicy="no-referrer">`
+    ? `<img class="news-card-image" src="${escapeHTML(item.image)}" data-original-src="${escapeHTML(item.image)}" alt="${title}" loading="lazy">`
     : "";
   return `<article class="feature-card live-news-card">
     <div class="card-image${image?" has-news-image":""}">${image}<span class="tag">${escapeHTML(item.label)}</span></div>
