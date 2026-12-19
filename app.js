@@ -375,17 +375,41 @@ async function loadLolChampions(){
     function renderMetaResult(payload,mine,enemy,laneName){
       const raw=payload?.result??payload;
       const structured=raw?.structuredContent??raw?.data??raw;
-      const textParts=Array.isArray(raw?.content)?raw.content.map(x=>x.text||flattenMeta(x)).filter(Boolean):[];
-      const body=flattenMeta(structured)||textParts.join("\\n")||flattenMeta(raw);
-      const safe=escapeHTML(body||"MetaBot no devolvió estadísticas legibles.");
-      const patch=structured?.patch||raw?.patch||"";
+      const textParts=Array.isArray(raw?.content)?raw.content.map(x=>typeof x?.text==="string"?x.text:"").filter(Boolean):[];
+      const findField=(obj,key)=>{
+        if(!obj||typeof obj!=="object")return null;
+        if(Object.prototype.hasOwnProperty.call(obj,key))return obj[key];
+        for(const value of Object.values(obj)){const found=findField(value,key);if(found!==null&&found!==undefined)return found;}
+        return null;
+      };
+      let stats=findField(structured,"stats");
+      if(!Array.isArray(stats))stats=[];
+      if(!stats.length){
+        const combined=textParts.join("\n");
+        const matches=[...combined.matchAll(/label:\s*([^\n]+)\s*\n\s*value:\s*([^\n]+)/gi)];
+        stats=matches.map(match=>({label:match[1].trim(),value:match[2].trim()}));
+      }
+      const patch=findField(structured,"patch")||"";
+      const title=findField(structured,"title")||(" "+mine+" vs "+enemy).trim();
+      const cta=findField(structured,"cta");
+      const sourceUrl=(cta&&typeof cta==="object"&&cta.url)||findField(structured,"url")||("https://metabot.gg/es_ES/league/champion/"+matchupSlug(mine)+"/matchups/"+matchupSlug(enemy));
+      const footnote=findField(structured,"footnote")||"Estadísticas de enfrentamientos agregadas por MetaBot.GG.";
+      const safeStats=stats.filter(item=>item&&typeof item==="object"&&(item.label||item.value)).slice(0,6);
+      const statCards=safeStats.map(item=>'<div><strong>'+escapeHTML(item.value??"—")+'</strong><small>'+escapeHTML(item.label??"ESTADÍSTICA")+'</small></div>').join("");
+      const firstRate=safeStats.find(item=>/win rate|victorias|victoria/i.test(String(item.label||""))&&new RegExp(mine.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i").test(String(item.label||"")));
+      const rateText=String(firstRate?.value||"").replace("%","");
+      const rate=Number.parseFloat(rateText);
+      const verdict=Number.isFinite(rate)?(rate>51?"FAVORABLE":rate<49?"DIFÍCIL":"NEUTRAL"):"DATOS";
+      const verdictClass=verdict==="FAVORABLE"?"":" "+(verdict==="DIFÍCIL"?"hard":"even");
       const heading=laneName.toUpperCase()+" · "+mine+" VS "+enemy;
+      const safeUrl=/^https:\/\//i.test(String(sourceUrl))?String(sourceUrl):"https://metabot.gg/";
       matchupResult.innerHTML=
-        '<div class="lol-matchup-result-top"><div><span>'+escapeHTML(heading)+'</span><h3>ANÁLISIS DEL <em>ENFRENTAMIENTO</em></h3></div><b class="lol-matchup-verdict">LIVE<small>METABOT</small></b></div>'+
+        '<div class="lol-matchup-result-top"><div><span>'+escapeHTML(heading)+'</span><h3>ANÁLISIS DEL <em>ENFRENTAMIENTO</em></h3><p class="lol-matchup-subtitle">'+escapeHTML(title)+'</p></div><b class="lol-matchup-verdict'+verdictClass+'">'+verdict+'<small>METABOT EN VIVO</small></b></div>'+
         (patch?'<div class="lol-matchup-meta">PARCHE '+escapeHTML(patch)+'</div>':'')+
-        '<pre class="lol-metabot-output">'+safe+'</pre>'+
+        (statCards?'<div class="lol-matchup-stats">'+statCards+'</div>':'<p class="lol-matchup-empty">MetaBot respondió, pero no entregó estadísticas en un formato que podamos mostrar como tarjetas.</p>')+
+        '<p class="lol-matchup-footnote">'+escapeHTML(footnote)+'</p>'+
         '<p class="lol-matchup-disclaimer">Datos entregados por MetaBot.GG. La ventaja depende del parche, rango, región y tamaño de muestra; no garantiza el resultado de una partida.</p>'+
-        '<p><a href="https://metabot.gg/" target="_blank" rel="noopener noreferrer">Fuente estadística: MetaBot.GG ↗</a></p>';
+        '<p><a class="lol-matchup-source" href="'+escapeHTML(safeUrl)+'" target="_blank" rel="noopener noreferrer">VER EN METABOT.GG ↗</a></p>';
     }
     async function compareMatchup(){
       if(!matchupResult||!matchupMine||!matchupEnemy||!matchupLane)return;
