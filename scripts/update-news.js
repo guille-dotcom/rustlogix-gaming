@@ -81,7 +81,7 @@ function directArticleUrl(value) {
 }
 const googleNewsUrlCache = new Map();
 async function resolveGoogleNewsUrl(value) {
-  if (!/https?:\\/\\/news\\.google\\.com\\/(?:rss\\/)?articles\\//i.test(value || "")) return value;
+  if (!/https?:\/\/news\\.google\\.com\/(?:rss\/)?articles\//i.test(value || "")) return value;
   if (googleNewsUrlCache.has(value)) return googleNewsUrlCache.get(value);
   try {
     const parsed = new URL(value);
@@ -111,7 +111,7 @@ async function resolveGoogleNewsUrl(value) {
     const parsedResponse = JSON.parse(raw);
     function findPublisherUrl(value) {
       if (Array.isArray(value)) {
-        if (value[0] === "garturlres" && typeof value[1] === "string" && /^https?:\\/\\//i.test(value[1])) return value[1];
+        if (value[0] === "garturlres" && typeof value[1] === "string" && /^https?:\/\//i.test(value[1])) return value[1];
         for (const part of value) {
           const found = findPublisherUrl(part);
           if (found) return found;
@@ -184,11 +184,11 @@ function rssImage(block) {
   return /^https?:\/\//i.test(image) && !isGenericImage(image) ? image : "";
 }
 function xmlBlocks(xml, name) {
-  return xml.match(new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>[\\s\\S]*?<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "gi")) || [];
+  return xml.match(new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>[\\s\\S]*?<\/(?:[\\w.-]+:)?" + name + "\\s*>", "gi")) || [];
 }
 function xmlValue(block, names) {
   for (const name of names) {
-    const match = block.match(new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "i"));
+    const match = block.match(new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>([\\s\\S]*?)<\/(?:[\\w.-]+:)?" + name + "\\s*>", "i"));
     if (match) return decode(match[1].replace(/<[^>]+>/g, " "));
   }
   return "";
