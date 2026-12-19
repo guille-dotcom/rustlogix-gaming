@@ -84,30 +84,30 @@ function directArticleUrl(value) {
   } catch { return value; }
 }
 function isGenericImage(value) {
-  return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif)/i.test(value || "");
+  return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif|gamer-controller-christmas-lights)/i.test(value || "");
 }
 async function searchRelatedImage(item) {
   const query = [item.title, item.game].filter(Boolean).join(" ");
   const headers = { "User-Agent": "Mozilla/5.0 RustLogixNews/1.0" };
   const stop = new Set(["para","desde","despues","después","sobre","juego","juegos","noticia","nuevo","nueva","the","and","for","with","after","from","game","games","update","news"]);
-  const tokens = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").split(/[^a-z0-9]+/).filter(word=>word.length>3&&!stop.has(word));
+  const tokens = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/).filter(word=>word.length>3&&!stop.has(word));
   const wanted = new Set([...tokens(item.title), ...tokens(item.game)]);
   try {
     const url = "https://www.bing.com/images/search?q=" + encodeURIComponent(query) + "&format=rss";
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
     if (response.ok) {
       const xml = await response.text();
-      const blocks = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
+      const blocks = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
       for (const block of blocks) {
         const resultTitle = tag(block,"title");
         const resultTokens = tokens(resultTitle);
         const overlap = resultTokens.filter(word=>wanted.has(word)).length;
         const minMatch = wanted.size < 4 ? 1 : 2;
         if (overlap < minMatch) continue;
-        const tags = block.match(/<(?:media:content|media:thumbnail|enclosure)\\b[^>]*>/gi) || [];
+        const tags = block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/gi) || [];
         for (const tagText of tags) {
           const candidate = attr(tagText,"url");
-          if (/^https?:\\/\\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+          if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
         }
       }
     }
