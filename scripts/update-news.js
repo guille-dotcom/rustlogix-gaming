@@ -25,7 +25,7 @@ function attr(tagText, name) {
   return match ? decode(match[1]) : "";
 }
 function tag(block, name) {
-  const match=block.match(new RegExp("<"+name+"(?:\s+[^>]*)?>([\s\\S]*?)</"+name+">","i"));
+  const match=block.match(new RegExp("<"+name+"(?:\\s+[^>]*)?>([\\s\\S]*?)</"+name+">","i"));
   return match ? decode(match[1].replace(/<[^>]+>/g," ")) : "";
 }
 function directArticleUrl(value) {
