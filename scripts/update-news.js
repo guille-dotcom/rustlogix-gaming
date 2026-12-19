@@ -73,15 +73,15 @@ function directArticleUrl(value) {
 }
 function isGenericImage(value) { return /(?:gravatar|avatar|logo|author|placeholder|default-image)/i.test(value || ""); }
 function rssImage(block) {
-  const tags = block.match(/<(?:enclosure|media:thumbnail|media:content)\\b[^>]*>/gi) || [];
+  const tags = block.match(/<(?:enclosure|media:thumbnail|media:content)\b[^>]*>/gi) || [];
   for (const tagText of tags) {
     const image = attr(tagText, "url");
-    if (/^https?:\\/\\//i.test(image) && !isGenericImage(image)) return image;
+    if (/^https?:\/\//i.test(image) && !isGenericImage(image)) return image;
   }
-  const encoded = block.match(/<(?:content:encoded|description)\\b[^>]*>([\\s\\S]*?)<\\/(?:content:encoded|description)>/i)?.[1] || "";
-  const imageTag = encoded.match(/<img\\b[^>]*>/i)?.[0] || "";
+  const encoded = block.match(/<(?:content:encoded|description)\b[^>]*>([\s\S]*?)<\/(?:content:encoded|description)>/i)?.[1] || "";
+  const imageTag = encoded.match(/<img\b[^>]*>/i)?.[0] || "";
   const image = attr(imageTag, "src") || attr(imageTag, "data-src");
-  return /^https?:\\/\\//i.test(image) && !isGenericImage(image) ? image : "";
+  return /^https?:\/\//i.test(image) && !isGenericImage(image) ? image : "";
 }
 async function getFeed(feed) {
   const url="https://www.bing.com/news/search?q="+encodeURIComponent(feed.query)+"&format=rss&setlang=es-cl";
@@ -134,7 +134,7 @@ async function getFeed(feed) {
       const response=await fetch(item.link,{headers:{"User-Agent":"Mozilla/5.0 (compatible; RustLogixNews/1.0)"},redirect:"follow",signal:AbortSignal.timeout(10000)});
       if(!response.ok) return item;
       const html=await response.text();
-      const metaTags=html.match(/<meta\\b[^>]*>/gi) || [];
+      const metaTags=html.match(/<meta\b[^>]*>/gi) || [];
       let image="";
       for(const meta of metaTags) {
         const key=(attr(meta,"property") || attr(meta,"name") || "").toLowerCase();
@@ -143,14 +143,14 @@ async function getFeed(feed) {
           if(image) break;
         }
       }
-      if(!image) image=html.match(/"(?:image|thumbnailUrl)"\\s*:\\s*"(https?:[^"]+)"/i)?.[1] || "";
+      if(!image) image=html.match(/"(?:image|thumbnailUrl)"\s*:\s*"(https?:[^"]+)"/i)?.[1] || "";
       if(!image) {
-        const imageTag=html.match(/<img\\b[^>]*>/i)?.[0] || "";
+        const imageTag=html.match(/<img\b[^>]*>/i)?.[0] || "";
         image=attr(imageTag,"src") || attr(imageTag,"data-src");
       }
       if(image) {
         const absolute=new URL(image,response.url || item.link).href;
-        if(/^https?:\\/\\//i.test(absolute) && !isGenericImage(absolute)) item.image=absolute;
+        if(/^https?:\/\//i.test(absolute) && !isGenericImage(absolute)) item.image=absolute;
       }
     } catch(error) {
       console.warn("Sin imagen verificable para "+item.title+": "+error.message);
