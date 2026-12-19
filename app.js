@@ -369,31 +369,32 @@ async function loadLolChampions(){
       document.querySelector("#lol-modal-roles").textContent=ch.lanes.map(x=>laneNames[x]).join(" / ")||"CAMPEÓN";
       document.querySelector("#lol-modal-description").textContent=ch.blurbEs||ch.tags.join(" · ");
       const guide=modal.querySelector(".lol-modal-note");
-      if(ch.name==="Akali" && ch.lanes.includes("mid")){
-        guide.classList.add("lol-akali-guide");
-        guide.innerHTML=`
-          <div class="lol-guide-heading"><span>GUÍA DE CAMPEÓN</span><b>PARCHE 26.24 · MEDIO</b></div>
-          <section class="lol-guide-block"><h4>RUNAS RECOMENDADAS</h4><p><b>Dominación:</b> Electrocutar · Impacto repentino · Recuerdos macabros · Cazador definitivo.</p><p><b>Secundarias — Valor:</b> Segundo aire · Sobrecrecimiento.</p><small>Fragmentos: velocidad de ataque, fuerza adaptable y vida.</small></section>
-          <section class="lol-guide-block"><h4>HECHIZOS DE INVOCADOR</h4><p><b>Destello + Prender.</b> Configuración estándar para buscar presión y remates en línea.</p></section>
-          <section class="lol-guide-block"><h4>ORDEN DE HABILIDADES</h4><p><b>Nivel 1–3:</b> Q → E → W. <b>Prioridad:</b> maximiza Q, después E y deja W al final. Mejora la definitiva en los niveles 6, 11 y 16.</p><small>Q: Pleno de cinco puntas · W: Velo del crepúsculo · E: Voltereta shuriken · R: Ejecución perfecta.</small></section>
-          <section class="lol-guide-block"><h4>OBJETOS</h4><p><b>Inicio:</b> Anillo de Doran + 2 pociones de vida.</p><p><b>Botas:</b> Botas de hechicero.</p><p><b>Núcleo:</b> Sable-pistola hextech → Llamasombría → Reloj de arena de Zhonya.</p><p><b>Situacionales:</b> Sello oscuro, Sombrero mortal de Rabadon, Bastón del Vacío o Velo del hada de la muerte según la partida.</p><small>Adapta el orden si necesitas defensa antes de completar daño.</small></section>
-          <section class="lol-guide-block"><h4>3 MATCHUPS DIFÍCILES</h4><ul><li><b>Galio:</b> aguanta tu entrada y puede responder con control. Evita intercambios largos.</li><li><b>Twisted Fate:</b> su carta dorada puede cortar tu entrada. Busca ventanas cuando la gaste.</li><li><b>Ahri:</b> movilidad y encanto dificultan acertar tu combo. Espera a que use su control.</li></ul></section>
-          <section class="lol-guide-block"><h4>3 MATCHUPS FAVORABLES</h4><ul><li><b>Viktor:</b> busca esquivar su control y castigar cuando gaste habilidades.</li><li><b>Sylas:</b> aprovecha ventanas después de que falle su cadena; cuidado con los duelos extendidos.</li><li><b>Yone:</b> castiga sus entradas predecibles y conserva tu humo para reposicionarte.</li></ul></section>
-          <p class="lol-guide-source">Referencia estadística de enfrentamientos: datos Emerald+ del parche 26.24. Los resultados varían según rango, región y muestra. Revisa el parche antes de cada actualización.</p>
-        `;
-      } else {
-        guide.classList.remove("lol-akali-guide");
-        const positions=ch.lanes.map(x=>laneNames[x]).join(" / ")||"POSICIÓN POR CONFIRMAR";
-        guide.innerHTML=`
-          <div class="lol-guide-heading"><span>GUÍA DE CAMPEÓN</span><b>${escapeHTML(positions)}</b></div>
-          <section class="lol-guide-block"><h4>RUNAS RECOMENDADAS</h4><p>La configuración de runas para este campeón se añadirá según su posición y los datos verificados del parche.</p></section>
-          <section class="lol-guide-block"><h4>HECHIZOS DE INVOCADOR</h4><p>Se indicarán los hechizos más utilizados para cada posición.</p></section>
-          <section class="lol-guide-block"><h4>ORDEN DE HABILIDADES</h4><p>Se añadirá el orden de subida y la prioridad de habilidades correspondiente.</p></section>
-          <section class="lol-guide-block"><h4>OBJETOS RECOMENDADOS</h4><p>Se incorporarán objetos iniciales, botas, objetos principales y alternativas, con sus nombres en español.</p></section>
-          <section class="lol-guide-block"><h4>3 MATCHUPS DIFÍCILES</h4><p>Los tres enfrentamientos más complicados se mostrarán cuando exista una muestra suficiente de partidas para esta posición.</p></section>
-          <section class="lol-guide-block"><h4>3 MATCHUPS FAVORABLES</h4><p>Los tres enfrentamientos favorables se mostrarán con estadísticas verificables para esta posición.</p></section>
-          <p class="lol-guide-source">Guía en preparación. Las recomendaciones y estadísticas se publicarán por posición y parche cuando la fuente de datos esté verificada.</p>
-        `;
+      guide.classList.remove("lol-akali-guide");
+      guide.innerHTML=`
+        <div class="lol-guide-heading"><span>GUÍA DE CAMPEÓN</span><b>PARCHE 26.24 · ${escapeHTML(ch.lanes.map(x=>laneNames[x]).join(" / ")||"POSICIÓN POR CONFIRMAR")}</b></div>
+        <section class="lol-guide-block"><h4>RUNAS RECOMENDADAS</h4><p>Consulta la página de builds para ver la página de runas más utilizada para ${escapeHTML(ch.nameEs)} en cada posición disponible.</p><small>Datos de partidas clasificatorias Emerald+; la configuración puede variar según el rol y el parche.</small></section>
+        <section class="lol-guide-block"><h4>HECHIZOS DE INVOCADOR</h4><p>Los hechizos más utilizados se consultan en la build estadística de cada posición. No se asigna una combinación fija si el campeón tiene más de un rol.</p></section>
+        <section class="lol-guide-block"><h4>ORDEN DE HABILIDADES</h4><div class="lol-champion-abilities"><p>Cargando habilidades oficiales en español…</p></div><small>El orden de subida más utilizado se consulta en la build de la posición correspondiente.</small></section>
+        <section class="lol-guide-block"><h4>OBJETOS RECOMENDADOS</h4><p>Los objetos iniciales, botas, núcleo y alternativas dependen de la posición. Consulta la build actualizada con nombres e iconos de los objetos.</p></section>
+        <section class="lol-guide-block"><h4>3 MATCHUPS DIFÍCILES</h4><p>Los counters cambian según la posición, el rango y el parche. Consulta los enfrentamientos medidos para ${escapeHTML(ch.nameEs)}; no se mostrarán rivales sin una muestra suficiente.</p></section>
+        <section class="lol-guide-block"><h4>3 MATCHUPS FAVORABLES</h4><p>Los enfrentamientos favorables se consultan por posición y con datos de partidas. Una ventaja estadística no garantiza ganar la partida.</p></section>
+        <p class="lol-guide-source">Fuente de builds: MetaBot.GG, partidas clasificatorias Emerald+ · parche 26.24. Catálogo y habilidades: Riot Games Data Dragon. Las estadísticas de build no son datos oficiales de Riot.</p>
+        <p><a class="lol-guide-data-link" href="https://pickmychamp.com/en/builds" target="_blank" rel="noopener noreferrer">CONSULTAR BUILDS, RUNAS, OBJETOS Y MATCHUPS ↗</a></p>
+      `;
+      const abilityBox=guide.querySelector(".lol-champion-abilities");
+      try{
+        const detailResponse=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/es_MX/champion/"+encodeURIComponent(ch.id)+".json",{cache:"force-cache"});
+        if(!detailResponse.ok)throw Error("No se pudieron cargar las habilidades");
+        const detailData=await detailResponse.json();
+        const detail=detailData.data?.[ch.id];
+        if(!detail)throw Error("Ficha de campeón no disponible");
+        const passive=detail.passive;
+        const abilities=Array.isArray(detail.spells)?detail.spells:[];
+        abilityBox.innerHTML=
+          (passive?'<p><b>Pasiva — '+escapeHTML(cleanText(passive.name))+':</b> '+escapeHTML(cleanText(passive.description))+'</p>':'')+
+          abilities.map((spell,index)=>'<p><b>'+["Q","W","E","R"][index]+' — '+escapeHTML(cleanText(spell.name))+':</b> '+escapeHTML(cleanText(spell.description))+'</p>').join("");
+      }catch(error){
+        abilityBox.innerHTML="<p>No se pudieron cargar las habilidades oficiales ahora. Inténtalo de nuevo más tarde.</p>";
       }
       modal.hidden=false;document.body.classList.add("lol-modal-open");
     });
