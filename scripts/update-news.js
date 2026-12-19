@@ -177,14 +177,14 @@ async function getFeed(feed) {
   const ALL_FEEDS=RSS_FEEDS;
   const results=await Promise.allSettled(ALL_FEEDS.map(getFeed));
   const all=results.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
-  const cutoff=Date.now()-90*24*60*60*1000, seen=new Set();
+  const cutoff=Date.now()-90*24*60*60*1000, rustCutoff=Date.now()-60*24*60*60*1000, seen=new Set();
   const hasOfficialRustmas = all.some(item => item.game === "RUST" && /rust\.facepunch\.com\/news\/merry-rustmas-26/i.test(item.link));
   const sortedItems=all.filter(item=>{
     if (hasOfficialRustmas && item.game === "RUST" && /rustmas/i.test(item.title) && !/rust\\.facepunch\\.com/i.test(item.link)) return false;
     // Evita que resultados de VALORANT o esports genéricos terminen en League of Legends.
     if (item.game === "LEAGUE OF LEGENDS" && /valorant|\\bvct\\b|game changers/i.test(item.title+" "+item.description)) return false;
     const date=Date.parse(item.pubDate), key=item.title.toLowerCase().replace(/[^a-z0-9]/g,"");
-    if(date<cutoff||date>Date.now()+86400000||seen.has(key)) return false;
+    if(date<cutoff||(item.game==="RUST"&&date<rustCutoff)||date>Date.now()+86400000||seen.has(key)) return false;
     seen.add(key); return true;
   }).sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate));
   // Evita que un juego con muchas noticias desplace por completo a los demás.
