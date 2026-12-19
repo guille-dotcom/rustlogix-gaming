@@ -1,0 +1,272 @@
+{
+  "updatedAt": "2026-12-19T16:30:38.387Z",
+  "shopDate": "2026-12-17",
+  "endsAt": "2026-12-24T22:00:00.000Z",
+  "stale": false,
+  "items": [
+    {
+      "id": "72011",
+      "name": "Block of Ice Furnace",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GPEfCk4nReh8DEiv5dbMaw-rrEwRfG4xpHa8Ss",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72011/"
+    },
+    {
+      "id": "10582",
+      "name": "Blue Festive Floor Tiles",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je4WrHfCk4nReh8DEiv5dbMaE5qLI0Q_G2_ZVwiog",
+      "price": 2.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10582/"
+    },
+    {
+      "id": "72017",
+      "name": "Candy Salavaged Axe",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GPCfCk4nReh8DEiv5dbO6k6q703QP-9rGtTYIQ",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72017/"
+    },
+    {
+      "id": "72018",
+      "name": "Candy Salvaged Icepick",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GPNfCk4nReh8DEiv5dbPK49qb0wRv63eyAFPew",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72018/"
+    },
+    {
+      "id": "10149",
+      "name": "Christmas Door Wreath",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je5WbMfCk4nReh8DEiv5dbOKk_qLE0Q_6OK2JbrA",
+      "price": 1.49,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10149/"
+    },
+    {
+      "id": "72013",
+      "name": "Climbing Santa Rug",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GPGfCk4nReh8DEiv5dbOKk2r7ExR_q8pj8_EZg",
+      "price": 1.49,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72013/"
+    },
+    {
+      "id": "72021",
+      "name": "Cookie Revolver",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GDEfCk4nReh8DEiv5dbOKw5rLw-R_C98_lhIeg",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72021/"
+    },
+    {
+      "id": "10171",
+      "name": "Deluxe Christmas Lights",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je5WXEfCk4nReh8DEiv5dbMa07rrwwRv3siCROhQ",
+      "price": 7.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10171/"
+    },
+    {
+      "id": "10583",
+      "name": "Festive Foliage",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je4WrGfCk4nReh8DEiv5dYMao9rr02RPy_6x8yY34",
+      "price": 2.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10583/"
+    },
+    {
+      "id": "10151",
+      "name": "Festive Garlands",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je5WfEfCk4nReh8DEiv5deOqo5qrM0Q_0UUXsoQA",
+      "price": 3.49,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10151/"
+    },
+    {
+      "id": "10605",
+      "name": "Frosty Festive Bundle",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je4mLAfCk4nReh8DEiv5dbP687pLwyRPu32NCVdig",
+      "price": 11.96,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10605/"
+    },
+    {
+      "id": "10584",
+      "name": "Frosty Wood",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je4WrBfCk4nReh8DEiv5dbPaE_r7Q-QP64fXrrelQ",
+      "price": 2.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10584/"
+    },
+    {
+      "id": "72020",
+      "name": "Frozen Treat Nailgun",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GDFfCk4nReh8DEiv5dbMa88rbI-Qvi5EQM_iec",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72020/"
+    },
+    {
+      "id": "72012",
+      "name": "Gingerbread House Electric Furnace",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GPHfCk4nReh8DEiv5daP6w6rrIzQvu9K5GrGsk",
+      "price": 2.49,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72012/"
+    },
+    {
+      "id": "72010",
+      "name": "Gingerbread Triangle Ladder Hatch",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GPFfCk4nReh8DEiv5dbOq82rrY_R_G_B6TOYFo",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72010/"
+    },
+    {
+      "id": "72002",
+      "name": "Grandma’s Tac Gloves",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GLHfCk4nReh8DEiv5dROq48qLw_R_x8N3v96Q",
+      "price": 0.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72002/"
+    },
+    {
+      "id": "72004",
+      "name": "Knitted Wood Armor Helmet",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GLBfCk4nReh8DEiv5daPKA2qrcyQfi7U3d43Ww",
+      "price": 0.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72004/"
+    },
+    {
+      "id": "72005",
+      "name": "Knitted Wood Armor Jacket",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GLAfCk4nReh8DEiv5daMa46rrYzRfu_5oz-ocw",
+      "price": 0.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72005/"
+    },
+    {
+      "id": "72006",
+      "name": "Knitted Wood Armor Pants",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GLDfCk4nReh8DEiv5deOKs2qLEyR_hwtA-9LA",
+      "price": 0.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72006/"
+    },
+    {
+      "id": "10188",
+      "name": "Neon Sign Pack",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je5WrNfCk4nReh8DEiv5dYMa4_r7M-Sf-60et-q4Y",
+      "price": 9.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10188/"
+    },
+    {
+      "id": "72007",
+      "name": "North Star Helmet",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GLCfCk4nReh8DEiv5ddOaA_qrU-RP-2hOtXUp8",
+      "price": 1.49,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72007/"
+    },
+    {
+      "id": "72008",
+      "name": "North Star Roadsign Jacket",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GLNfCk4nReh8DEiv5dYMKs6qrExR_67WgeXgQU",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72008/"
+    },
+    {
+      "id": "72009",
+      "name": "North Star Roadsign Kilt",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GLMfCk4nReh8DEiv5daPKo4rbMzRvm47jJjR5s",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72009/"
+    },
+    {
+      "id": "10604",
+      "name": "Nutcracker Face Mask",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je4mLBfCk4nReh8DEiv5daMKs9rbEwQ_6_Cv_VpUc",
+      "price": 2.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10604/"
+    },
+    {
+      "id": "72019",
+      "name": "Rustmas Within Rock",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GPMfCk4nReh8DEiv5dYOKg7r7Q_Rv2698s0y9A",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72019/"
+    },
+    {
+      "id": "10172",
+      "name": "Santa Beard",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je5WXHfCk4nReh8DEiv5dYOa8-rLMyRPAOn73xNw",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10172/"
+    },
+    {
+      "id": "10158",
+      "name": "Snow Machine",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je5WfNfCk4nReh8DEiv5dbMa07qLczQvq5LbDsIjE",
+      "price": 3.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10158/"
+    },
+    {
+      "id": "10148",
+      "name": "Snowman",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je5WbNfCk4nReh8DEiv5dbP6s2rbY1RP6-gNM9EZI",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10148/"
+    },
+    {
+      "id": "10203",
+      "name": "Snowman Helmet",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je5mLGfCk4nReh8DEiv5dYO64-pb00QPq8Bju60UE",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/10203/"
+    },
+    {
+      "id": "72000",
+      "name": "Tinsel Freak Headwrap",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GLFfCk4nReh8DEiv5dbMKo6rrY3Q_i-sUQFBC0",
+      "price": 1.49,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72000/"
+    },
+    {
+      "id": "72001",
+      "name": "Tinsel Freak Poncho",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GLEfCk4nReh8DEiv5daOas_qLQzSPG7IpQRmww",
+      "price": 1.49,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72001/"
+    },
+    {
+      "id": "72023",
+      "name": "Warmth of Noel Pack",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GDGfCk4nReh8DEiv5dbPq0-qLw_QPq9x0SY62w",
+      "price": 2.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72023/"
+    },
+    {
+      "id": "72022",
+      "name": "Winter Empress L96",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5GDHfCk4nReh8DEiv5dbOqs7rLAzRPq_3FtrN_E",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72022/"
+    }
+  ]
+}
