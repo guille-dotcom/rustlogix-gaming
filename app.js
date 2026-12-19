@@ -274,3 +274,57 @@ window.setInterval(loadRustStore,20*60*1000);
 function getYoutubeId(value){try{const u=new URL(value);if(u.hostname==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||null;if(!["youtube.com","www.youtube.com","m.youtube.com"].includes(u.hostname))return null;if(u.pathname==="/watch")return u.searchParams.get("v");const p=u.pathname.split("/").filter(Boolean);return ["embed","shorts","live"].includes(p[0])?p[1]||null:null;}catch{return null;}}
 async function loadCommunityGuides(){const c=document.querySelector("#construction-guides"),e=document.querySelector("#electricity-guides");if(!c&&!e)return;try{const res=await fetch("guias.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const data=await res.json(),items=Array.isArray(data.items)?data.items:[];const esc=escapeHTML;function render(cat,root){if(!root)return;const list=items.filter(x=>x.category===cat&&getYoutubeId(x.youtube));root.innerHTML=list.length?list.map(x=>{const id=getYoutubeId(x.youtube),channel=/^https:\/\//i.test(x.channel||"")?esc(x.channel):"#";return '<article class="rust-community-guide"><div class="community-guide-video"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(id)+'" title="'+esc(x.title)+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><div class="community-guide-info"><span class="guide-category">'+(cat==="construccion"?"BASE DE LA COMUNIDAD":"TUTORIAL DE ELECTRICIDAD")+'</span><h4>'+esc(x.title)+'</h4><p>'+esc(x.description||"")+'</p><div class="community-guide-by">CREADO POR <strong>'+esc(x.creator)+'</strong></div><a class="read-link" href="'+channel+'" target="_blank" rel="noopener noreferrer">VISITAR CANAL ↗</a></div></article>';}).join(""):'<p class="news-empty">Todavía no hay publicaciones en esta categoría.</p>';}render("construccion",c);render("electricidad",e);const cc=document.querySelector("#construction-count"),ec=document.querySelector("#electricity-count");if(cc)cc.textContent=items.filter(x=>x.category==="construccion"&&getYoutubeId(x.youtube)).length+" PUBLICACIONES";if(ec)ec.textContent=items.filter(x=>x.category==="electricidad"&&getYoutubeId(x.youtube)).length+" PUBLICACIONES";}catch(err){[c,e].filter(Boolean).forEach(root=>root.innerHTML='<p class="news-empty">No se pudieron cargar las publicaciones. Inténtalo más tarde.</p>');console.warn(err);}}
 loadCommunityGuides();
+
+
+/* CATÁLOGO DE CAMPEONES DE LEAGUE OF LEGENDS */
+async function loadLolChampions(){
+  const grid=document.querySelector("#lol-champion-grid");
+  const status=document.querySelector("#lol-champion-status");
+  if(!grid||!status)return;
+  const search=document.querySelector("#lol-champion-search");
+  const filters=[...document.querySelectorAll(".lol-lane-filter")];
+  const modal=document.querySelector("#lol-champion-modal");
+  let lane="all",query="",champions=[];
+  const laneNames={top:"TOP",jungle:"JUNGLA",mid:"MEDIO",bot:"ADC",support:"SUPPORT"};
+  const roleMap={
+    top:"Aatrox,Akali,Ambessa,Aurora,Camille,Cho'Gath,Darius,Dr. Mundo,Fiora,Gangplank,Garen,Gnar,Gragas,Gwen,Heimerdinger,Illaoi,Irelia,Jax,Jayce,K'Sante,Kayle,Kennen,Kled,Malphite,Mordekaiser,Nasus,Olaf,Ornn,Pantheon,Quinn,Renekton,Rengar,Riven,Rumble,Sett,Shen,Singed,Sion,Skarner,Smolder,Sylas,Tahm Kench,Teemo,Trundle,Tryndamere,Udyr,Urgot,Vayne,Volibear,Warwick,Wukong,Yasuo,Yone,Yorick,Zaahen,Zac",
+    jungle:"Amumu,Ambessa,Bel'Veth,Brand,Briar,Diana,Ekko,Elise,Evelynn,Fiddlesticks,Gragas,Graves,Gwen,Hecarim,Ivern,Jarvan IV,Jax,Karthus,Kayn,Kha'Zix,Kindred,Lee Sin,Lillia,Maokai,Master Yi,Nidalee,Nocturne,Nunu & Willump,Pantheon,Poppy,Rammus,Rek'Sai,Rengar,Shaco,Shyvana,Trundle,Udyr,Vi,Viego,Volibear,Warwick,Wukong,Xin Zhao,Zac,Zed",
+    mid:"Ahri,Akali,Akshan,Anivia,Annie,Aurelion Sol,Aurora,Azir,Cassiopeia,Corki,Diana,Ekko,Fizz,Galio,Gragas,Heimerdinger,Hwei,Irelia,Jayce,Kassadin,Katarina,LeBlanc,LeBlanc,Lissandra,Locke,Lux,Malphite,Malzahar,Mel,Naafiri,Neeko,Orianna,Pantheon,Qiyana,Rumble,Ryze,Smolder,Sylas,Syndra,Taliyah,Tristana,Twisted Fate,Veigar,Vel'Koz,Vex,Viktor,Vladimir,Yasuo,Yone,Zed,Ziggs,Zoe",
+    bot:"Aphelios,Ashe,Caitlyn,Corki,Draven,Ezreal,Jhin,Jinx,Kai'Sa,Kalista,Kog'Maw,Lucian,Miss Fortune,Nilah,Samira,Senna,Seraphine,Smolder,Sivir,Tristana,Twitch,Varus,Vayne,Xayah,Yasuo,Yunara,Zeri,Ziggs",
+    support:"Alistar,Amumu,Annie,Ashe,Bard,Blitzcrank,Brand,Braum,Galio,Heimerdinger,Hwei,Janna,Karma,Leona,Lulu,Lux,Maokai,Mel,Milio,Morgana,Nami,Nautilus,Neeko,Pyke,Rakan,Rell,Renata Glasc,Senna,Seraphine,Shaco,Shen,Sona,Soraka,Swain,Tahm Kench,Taric,Teemo,Thresh,Twitch,Vel'Koz,Xerath,Yuumi,Zac,Zilean,Zyra"
+  };
+  const normalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const ids={ "Aurelion Sol":"AurelionSol","Cho'Gath":"Chogath","Dr. Mundo":"DrMundo","Fiddlesticks":"Fiddlesticks","Jarvan IV":"JarvanIV","Kai'Sa":"Kaisa","Kha'Zix":"Khazix","Kog'Maw":"KogMaw","LeBlanc":"Leblanc","Lee Sin":"LeeSin","Master Yi":"MasterYi","Miss Fortune":"MissFortune","Nunu & Willump":"Nunu","Rek'Sai":"RekSai","Renata Glasc":"Renata","Tahm Kench":"TahmKench","Twisted Fate":"TwistedFate","Vel'Koz":"Velkoz","Xin Zhao":"XinZhao","Wukong":"MonkeyKing"};
+  try{
+    const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/es_MX/champion.json",{cache:"force-cache"});
+    if(!response.ok)throw Error("Data Dragon no disponible");
+    const data=await response.json();
+    champions=Object.values(data.data).map(ch=>{
+      const lanes=Object.keys(laneMap).filter(key=>laneMap[key].has(ch.name));
+      return {...ch,lanes,id:ids[ch.name]||ch.id};
+    });
+    function render(){
+      const shown=champions.filter(ch=>(lane==="all"||ch.lanes.includes(lane))&&normalize(ch.name).includes(normalize(query))).sort((a,b)=>a.name.localeCompare(b.name,"es"));
+      status.textContent=shown.length+" CAMPEONES · "+(lane==="all"?"TODAS LAS POSICIONES":laneNames[lane]);
+      grid.innerHTML=shown.length?shown.map(ch=>'<button class="lol-champion-card" type="button" data-champion="'+escapeHTML(ch.id)+'"><img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+encodeURIComponent(ch.id)+'.png" alt="" loading="lazy"><span class="lol-champion-card-name">'+escapeHTML(ch.name)+'</span><small>'+ch.lanes.map(x=>laneNames[x]).join(" · ")+'</small></button>').join(""):'<p class="news-empty">No encontramos campeones con esa búsqueda.</p>';
+    }
+    const laneMap=Object.fromEntries(Object.entries(roleMap).map(([k,v])=>[k,new Set(v.split(","))]));
+    filters.forEach(btn=>btn.addEventListener("click",()=>{lane=btn.dataset.lane;filters.forEach(x=>x.classList.toggle("active",x===btn));render();}));
+    search?.addEventListener("input",()=>{query=search.value;render();});
+    grid.addEventListener("click",event=>{
+      const card=event.target.closest("[data-champion]");if(!card)return;
+      const ch=champions.find(x=>x.id===card.dataset.champion);if(!ch)return;
+      document.querySelector("#lol-modal-image").src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/"+encodeURIComponent(ch.id)+".png";
+      document.querySelector("#lol-modal-image").alt=ch.name;
+      document.querySelector("#lol-modal-name").textContent=ch.name;
+      document.querySelector("#lol-modal-title").textContent=ch.title;
+      document.querySelector("#lol-modal-roles").textContent=ch.lanes.map(x=>laneNames[x]).join(" / ")||"CAMPEÓN";
+      document.querySelector("#lol-modal-description").textContent=ch.blurb||ch.tags.join(" · ");
+      modal.hidden=false;document.body.classList.add("lol-modal-open");
+    });
+    modal.querySelectorAll("[data-close-champion]").forEach(el=>el.addEventListener("click",()=>{modal.hidden=true;document.body.classList.remove("lol-modal-open");}));
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!modal.hidden){modal.hidden=true;document.body.classList.remove("lol-modal-open");}});
+    render();
+  }catch(error){console.warn("No se pudo cargar el catálogo de campeones",error);status.textContent="CATÁLOGO NO DISPONIBLE";grid.innerHTML='<p class="news-empty">No se pudo conectar con los datos oficiales de campeones. Comprueba tu conexión e inténtalo de nuevo.</p>';}
+}
+loadLolChampions();
