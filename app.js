@@ -304,6 +304,44 @@ async function loadLolChampions(){
       const lanes=Object.keys(laneMap).filter(key=>laneMap[key].has(ch.name));
       return {...ch,lanes,id:ids[ch.name]||ch.id};
     });
+    /* COMPARADOR DE MATCHUPS: datos verificados para cruces concretos.
+       Para otros cruces se abre la ficha estadística del proveedor. */
+    const matchupLane=document.querySelector("#lol-matchup-lane");
+    const matchupMine=document.querySelector("#lol-matchup-mine");
+    const matchupEnemy=document.querySelector("#lol-matchup-enemy");
+    const matchupButton=document.querySelector("#lol-matchup-check");
+    const matchupResult=document.querySelector("#lol-matchup-result");
+    const laneRoles={top:"TOP",jungle:"JUNGLE",mid:"MID",bot:"ADC",support:"SUPPORT"};
+    const knownMatchups={
+      "mid|Akali|Yone":{win:53.48,games:2100,patch:"26.24",rank:"Emerald+",region:"Todos los servidores",expected:48.85,delta:4.63,source:"https://invade.lol/champions/akali/matchups/yone",note:"Akali parte con ventaja estadística. En esta muestra, gana más de la mitad de las partidas y supera su porcentaje esperado frente al conjunto de rivales."}
+    };
+    const slug=name=>String(name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    function fillMatchupSelects(){
+      if(!matchupMine||!matchupEnemy)return;
+      const opts=champions.filter(ch=>ch.lanes.length).sort((x,y)=>x.name.localeCompare(y.name,"es")).map(ch=>'<option value="'+escapeHTML(ch.name)+'">'+escapeHTML(ch.name)+'</option>').join("");
+      matchupMine.innerHTML=opts;matchupEnemy.innerHTML=opts;
+      matchupMine.value="Akali";matchupEnemy.value="Yone";
+    }
+    function compareMatchup(){
+      if(!matchupResult||!matchupMine||!matchupEnemy||!matchupLane)return;
+      const laneKey=matchupLane.value,mine=matchupMine.value,enemy=matchupEnemy.value;
+      const mineChampion=champions.find(ch=>ch.name===mine),enemyChampion=champions.find(ch=>ch.name===enemy);
+      const laneName={top:"Top",jungle:"Jungla",mid:"Medio",bot:"ADC",support:"Support"}[laneKey];
+      if(mine===enemy){matchupResult.innerHTML='<p>Selecciona dos campeones distintos para comparar.</p>';return;}
+      const key=laneKey+"|"+mine+"|"+enemy,known=knownMatchups[key];
+      const url="https://invade.lol/champions/"+slug(mine)+"/matchups/"+slug(enemy)+(laneKey==="mid"?"?role=mid":"?role="+laneRoles[laneKey].toLowerCase());
+      if(known){
+        const label=known.win>=52?"FAVORABLE":known.win<=48?"DIFÍCIL":"PAREJO";
+        const klass=known.win>=52?"good":known.win<=48?"hard":"even";
+        matchupResult.innerHTML='<div class="lol-matchup-result-top"><div><span>'+laneName.toUpperCase()+' · '+escapeHTML(mine)+' VS '+escapeHTML(enemy)+'</span><h3>ENFRENTAMIENTO <em>'+label+'</em></h3></div><b class="lol-matchup-verdict '+klass+'">'+known.win.toFixed(1)+'% <small>VICTORIAS</small></b></div><div class="lol-matchup-stats"><div><strong>'+known.games.toLocaleString("es-CL")+'</strong><small>PARTIDAS ANALIZADAS</small></div><div><strong>'+known.expected.toFixed(1)+'%</strong><small>VICTORIAS ESPERADAS</small></div><div><strong>+'+known.delta.toFixed(1)+' pp</strong><small>SOBRE LO ESPERADO</small></div></div><p>'+known.note+'</p><div class="lol-matchup-meta">RANGO '+known.rank.toUpperCase()+' · PARCHE '+known.patch+' · '+known.region.toUpperCase()+'</div><a href="'+known.source+'" target="_blank" rel="noopener noreferrer">VER ESTADÍSTICAS Y DETALLES DE LA FUENTE ↗</a>';
+      }else{
+        matchupResult.innerHTML='<div class="lol-matchup-result-top"><div><span>'+laneName.toUpperCase()+' · '+escapeHTML(mine)+' VS '+escapeHTML(enemy)+'</span><h3>CONSULTA DE <em>ESTADÍSTICAS</em></h3></div></div><p>Este enfrentamiento no tiene todavía una cifra guardada en RustLogix. Abre la fuente estadística para consultar el porcentaje de victorias, el parche y la cantidad de partidas disponibles para esta combinación.</p><a href="'+url+'" target="_blank" rel="noopener noreferrer">CONSULTAR '+escapeHTML(mine.toUpperCase())+' VS '+escapeHTML(enemy.toUpperCase())+' EN INVADE ↗</a>';
+      }
+    }
+    fillMatchupSelects();
+    matchupButton?.addEventListener("click",compareMatchup);
+    matchupLane?.addEventListener("change",compareMatchup);
+    compareMatchup();
     function render(){
       const shown=champions.filter(ch=>(lane==="all"||ch.lanes.includes(lane))&&normalize(ch.name).includes(normalize(query))).sort((a,b)=>a.name.localeCompare(b.name,"es"));
       status.textContent=shown.length+" CAMPEONES · "+(lane==="all"?"TODAS LAS POSICIONES":laneNames[lane]);
