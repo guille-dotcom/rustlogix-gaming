@@ -1,0 +1,92 @@
+{
+  "updatedAt": "2026-12-18T21:00:00-03:00",
+  "timeZone": "America/Santiago",
+  "platforms": [
+    {
+      "id": "twitch",
+      "label": "Twitch Drops",
+      "url": "https://twitch.facepunch.com/",
+      "campaign": "Twitch Rustmas 2026",
+      "start": "2026-12-17T19:00:00.000Z",
+      "end": "2027-01-07T19:00:00.000Z",
+      "startChile": "17 dic 2026, 16:00",
+      "endChile": "07 ene 2027, 16:00",
+      "status": "active",
+      "drops": [
+        {
+          "name": "Polar Bear Hammer",
+          "watch": "1 h",
+          "minutes": 60
+        },
+        {
+          "name": "Snowfall Box",
+          "watch": "2 h",
+          "minutes": 120
+        },
+        {
+          "name": "Snowstorm Door",
+          "watch": "3 h",
+          "minutes": 180
+        },
+        {
+          "name": "Snowy MP5",
+          "watch": "4 h",
+          "minutes": 240
+        },
+        {
+          "name": "Christmas Frozen Garage Door",
+          "watch": "5 h",
+          "minutes": 300
+        },
+        {
+          "name": "Snowman AR",
+          "watch": "6 h",
+          "minutes": 360
+        }
+      ]
+    },
+    {
+      "id": "kick",
+      "label": "Kick Drops",
+      "url": "https://kick.facepunch.com/",
+      "campaign": "Kick Rustmas 2026",
+      "start": "2026-12-17T19:00:00.000Z",
+      "end": "2027-01-07T19:00:00.000Z",
+      "startChile": "17 dic 2026, 16:00",
+      "endChile": "07 ene 2027, 16:00",
+      "status": "active",
+      "drops": [
+        {
+          "name": "Christmas Sleigh Box",
+          "watch": "1 h",
+          "minutes": 60
+        },
+        {
+          "name": "Christmas Cookie Knife",
+          "watch": "2 h",
+          "minutes": 120
+        },
+        {
+          "name": "Gingerbread Furnace",
+          "watch": "3 h",
+          "minutes": 180
+        },
+        {
+          "name": "Gift Bed",
+          "watch": "4 h",
+          "minutes": 240
+        },
+        {
+          "name": "Frosty Gingerbread Door",
+          "watch": "5 h",
+          "minutes": 300
+        },
+        {
+          "name": "Gingerbread HMLMG",
+          "watch": "6 h",
+          "minutes": 360
+        }
+      ]
+    }
+  ]
+}
