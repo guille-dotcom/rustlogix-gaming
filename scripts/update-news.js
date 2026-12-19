@@ -74,6 +74,30 @@ function directArticleUrl(value) {
 function isGenericImage(value) {
   return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif)/i.test(value || "");
 }
+async function searchRelatedImage(item) {
+  try {
+    const query = [item.title, item.game, "videojuego"].filter(Boolean).join(" ");
+    const url = "https://www.bing.com/images/search?q=" + encodeURIComponent(query) + "&format=rss";
+    const response = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; RustLogixNews/1.0)" },
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!response.ok) throw new Error("Bing Images HTTP " + response.status);
+    const xml = await response.text();
+    const blocks = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+    for (const block of blocks) {
+      const tags = block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/gi) || [];
+      for (const tagText of tags) {
+        const candidate = attr(tagText, "url");
+        if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+      }
+    }
+  } catch (error) {
+    console.warn("Búsqueda de portada relacionada fallida para " + item.title + ": " + error.message);
+  }
+  return "";
+}
+
 function rssImage(block) {
   const tags = block.match(/<(?:enclosure|media:thumbnail|media:content)\b[^>]*>/gi) || [];
   for (const tagText of tags) {
@@ -180,6 +204,8 @@ async function getFeed(feed) {
         console.warn("Lector alternativo sin imagen para "+item.title+": "+error.message);
       }
     }
+    // Último recurso: buscar una portada relacionada con el titular exacto.
+    if(!item.image) item.image = await searchRelatedImage(item);
     return item;
   }
 async function mapLimit(list,limit,worker) {
