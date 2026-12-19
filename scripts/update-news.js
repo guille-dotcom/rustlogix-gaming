@@ -1,5 +1,5 @@
 const fs = require("node:fs");
-const MAX_ITEMS = 36;
+const MAX_ITEMS = 42;
 
 const GAMING_GLOSSARY = [
   [/\bTwitch\s+Drops?\b/gi, "Twitch Drops"],
@@ -159,12 +159,19 @@ async function getFeed(feed) {
   const all=results.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
   const cutoff=Date.now()-90*24*60*60*1000, seen=new Set();
   const hasOfficialRustmas = all.some(item => item.game === "RUST" && /rust\.facepunch\.com\/news\/merry-rustmas-26/i.test(item.link));
-  const items=all.filter(item=>{
-    if (hasOfficialRustmas && item.game === "RUST" && /rustmas/i.test(item.title) && !/rust\.facepunch\.com/i.test(item.link)) return false;
+  const sortedItems=all.filter(item=>{
+    if (hasOfficialRustmas && item.game === "RUST" && /rustmas/i.test(item.title) && !/rust\\.facepunch\\.com/i.test(item.link)) return false;
     const date=Date.parse(item.pubDate), key=item.title.toLowerCase().replace(/[^a-z0-9]/g,"");
     if(date<cutoff||date>Date.now()+86400000||seen.has(key)) return false;
     seen.add(key); return true;
-  }).sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate)).slice(0,MAX_ITEMS);
+  }).sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate));
+  // Evita que un juego con muchas noticias desplace por completo a los demás.
+  const GAME_ORDER=["RUST","LEAGUE OF LEGENDS","VALORANT","FORTNITE","MINECRAFT","GRAND THEFT AUTO","GAMING"];
+  const balanced=GAME_ORDER.flatMap(game=>sortedItems.filter(item=>item.game===game).slice(0,6));
+  const selected=new Set(balanced);
+  const items=[...balanced,...sortedItems.filter(item=>!selected.has(item))]
+    .sort((a,b)=>Date.parse(b.pubDate)-Date.parse(a.pubDate))
+    .slice(0,MAX_ITEMS);
   async function translate(item) {
     if (/rust\.facepunch\.com\/news\/merry-rustmas-26/i.test(item.link)) {
       item.title = "Aventurarse en solitario";
