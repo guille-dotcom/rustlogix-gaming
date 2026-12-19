@@ -79,6 +79,58 @@ function directArticleUrl(value) {
     return target && /^https?:/i.test(target) ? target : value;
   } catch { return value; }
 }
+const googleNewsUrlCache = new Map();
+async function resolveGoogleNewsUrl(value) {
+  if (!/https?:\\/\\/news\\.google\\.com\\/(?:rss\\/)?articles\\//i.test(value || "")) return value;
+  if (googleNewsUrlCache.has(value)) return googleNewsUrlCache.get(value);
+  try {
+    const parsed = new URL(value);
+    const articleId = parsed.pathname.split("/").filter(Boolean).pop();
+    if (!articleId) return value;
+    const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36" };
+    const page = await fetch("https://news.google.com/rss/articles/" + articleId, {
+      headers, signal: AbortSignal.timeout(12000)
+    });
+    if (!page.ok) throw new Error("Google News HTTP " + page.status);
+    const html = await page.text();
+    const signature = html.match(/data-n-a-sg="([^"]+)"/)?.[1];
+    const timestamp = html.match(/data-n-a-ts="([^"]+)"/)?.[1];
+    if (!signature || !timestamp) throw new Error("Google no entregó la firma del artículo");
+    const inner = `["garturlreq",[["X","X",["X","X"],null,null,1,1,"US:en",null,1,null,null,null,null,null,0,1],"X","X",1,[1,1,1],1,1,null,0,0,null,0],"${articleId}",${timestamp},"${signature}"]`;
+    const payload = new URLSearchParams({
+      "f.req": JSON.stringify([[["Fbv4je", inner, null, "generic"]]])
+    }).toString();
+    const decoded = await fetch("https://news.google.com/_/DotsSplashUi/data/batchexecute?rpcids=Fbv4je", {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", "Referer": page.url },
+      body: payload,
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!decoded.ok) throw new Error("Resolución Google HTTP " + decoded.status);
+    const raw = (await decoded.text()).split("\n\n").slice(1).join("\n\n").trim();
+    const parsedResponse = JSON.parse(raw);
+    function findPublisherUrl(value) {
+      if (Array.isArray(value)) {
+        if (value[0] === "garturlres" && typeof value[1] === "string" && /^https?:\\/\\//i.test(value[1])) return value[1];
+        for (const part of value) {
+          const found = findPublisherUrl(part);
+          if (found) return found;
+        }
+      } else if (typeof value === "string" && value.startsWith("[")) {
+        try { return findPublisherUrl(JSON.parse(value)); } catch {}
+      }
+      return "";
+    }
+    const publisherUrl = findPublisherUrl(parsedResponse);
+    if (!publisherUrl) throw new Error("Google no devolvió la URL del medio");
+    googleNewsUrlCache.set(value, publisherUrl);
+    return publisherUrl;
+  } catch (error) {
+    console.warn("No se pudo resolver el enlace de Google News: " + error.message);
+    googleNewsUrlCache.set(value, value);
+    return value;
+  }
+}
 function isGenericImage(value) {
   return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif|gamer-controller-christmas-lights|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i.test(value || "");
 }
@@ -230,6 +282,8 @@ async function articleImage(item) {
     if(item.image && isGenericImage(item.image)) item.image = "";
     if(item.image && !isMismatchedImage(item)) return item;
     if(isMismatchedImage(item)) item.image = "";
+    // Google News entrega enlaces intermedios: primero resolvemos la URL real del medio.
+    item.link = await resolveGoogleNewsUrl(item.link);
     try {
       const response=await fetch(item.link,{headers:{"User-Agent":"Mozilla/5.0 (compatible; RustLogixNews/1.0)"},redirect:"follow",signal:AbortSignal.timeout(10000)});
       if(!response.ok) throw new Error("HTTP "+response.status);
