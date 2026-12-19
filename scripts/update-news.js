@@ -100,11 +100,11 @@ async function searchRelatedImage(item) {
     });
     if (htmlResponse.ok) {
       const html = await htmlResponse.text();
-      const matches = [...html.matchAll(/"murl"\s*:\s*"((?:https?:\\\\/\\\\/|https?:\/\/)[^"]+)"/gi)];
+      const matches = [...html.matchAll(/"murl"\s*:\s*"(https?:[^"]+)"/gi)];
       for (const match of matches) {
-        let candidate = match[1].replace(/\\\\u0026/g, "&").replace(/\\\//g, "/").replace(/&amp;/g, "&");
-        try { candidate = JSON.parse('"' + candidate.replace(/"/g, '\\\\"') + '"'); } catch {}
+        const candidate = match[1].replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
         if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+
       }
     }
   } catch (error) {
