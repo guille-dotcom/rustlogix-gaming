@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Rust en RustLogix: noticias, actualizaciones, Wipes, Drops, tienda semanal y guías de supervivencia.">
+  <title>Rust — RustLogix</title>
+  <link rel="icon" type="image/png" href="https://i.ibb.co/hFJXpwGD/Captura-de-pantalla-2026-12-18-223002.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=18">
+</head>
+<body class="rust-hub-page">
+  <div class="topline"></div>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="RustLogix inicio"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a>
+    <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+    <nav class="nav" id="nav">
+      <a href="index.html#inicio">Inicio</a><a href="index.html#noticias">Noticias</a><a href="index.html#tienda">Tienda</a><a class="active" href="index.html#juegos">Juegos</a><a href="index.html#guias">Guías</a><a href="index.html#comunidad">Comunidad</a>
+    </nav>
+    <a class="header-cta" href="index.html#juegos">Todos los juegos <span>↗</span></a>
+  </header>
+  <main>
+    <section class="rust-hub-hero">
+      <div class="rust-hub-shade"></div>
+      <div class="rust-hub-content">
+        <a class="rust-breadcrumb" href="index.html#juegos">← VOLVER A JUEGOS</a>
+        <div class="eyebrow"><span class="live-dot"></span> SUPERVIVENCIA / MULTIJUGADOR</div>
+        <h1>RUST<span>.</span></h1>
+        <p>Sobrevive, construye y lucha. Sigue toda la actualidad de Rust en un solo lugar: actualizaciones, Wipes, recompensas, tienda y guías.</p>
+        <div class="rust-hub-actions">
+          <a class="btn btn-primary" href="index.html#noticias">Ver noticias <span>↗</span></a>
+          <a class="btn btn-ghost" href="index.html#guias">Explorar guías</a>
+        </div>
+      </div>
+      <div class="rust-hub-meta"><span>FACEPUNCH STUDIOS</span><span>RUST / GAME HUB</span></div>
+    </section>
+
+    <section class="section rust-hub-section">
+      <div class="section-heading"><div><div class="eyebrow">TODO SOBRE EL JUEGO</div><h2>EL UNIVERSO <em>RUST</em></h2></div><span class="section-note">TU CENTRO DE INFORMACIÓN</span></div>
+      <p class="rust-hub-intro">Encuentra en RustLogix lo importante para mantenerte al día y prepararte para cada wipe.</p>
+      <div class="rust-hub-grid">
+        <a class="rust-hub-card rust-hub-news" href="index.html#noticias"><span class="rust-hub-card-no">01 / ACTUALIDAD</span><strong>NOTICIAS Y<br>ACTUALIZACIONES</strong><span>Devblogs, parches, novedades y anuncios de Facepunch.</span><b>VER NOTICIAS ↗</b></a>
+        <a class="rust-hub-card rust-hub-drops" href="index.html#noticias"><span class="rust-hub-card-no">02 / RECOMPENSAS</span><strong>TWITCH Y<br>KICK DROPS</strong><span>Campañas, recompensas y enlaces oficiales para reclamar.</span><b>VER DROPS ↗</b></a>
+        <a class="rust-hub-card rust-hub-store" href="index.html#tienda"><span class="rust-hub-card-no">03 / ROTACIÓN SEMANAL</span><strong>TIENDA DE<br>RUST</strong><span>Consulta los artículos limitados disponibles esta semana.</span><b>VER TIENDA ↗</b></a>
+        <a class="rust-hub-card rust-hub-guides" href="index.html#guias"><span class="rust-hub-card-no">04 / APRENDE A SOBREVIVIR</span><strong>GUÍAS Y<br>ESTRATEGIAS</strong><span>Consejos para empezar, construir, farmear y progresar.</span><b>VER GUÍAS ↗</b></a>
+      </div>
+    </section>
+
+    <section class="rust-hub-strip">
+      <div><span class="eyebrow">PREPÁRATE PARA EL PRÓXIMO WIPE</span><h2>LA SUPERVIVENCIA<br><em>EMPIEZA AQUÍ.</em></h2><p>Información útil para cada etapa de tu aventura en Rust.</p></div>
+      <a class="btn btn-primary" href="index.html#noticias">Explorar RustLogix <span>↗</span></a>
+    </section>
+  </main>
+  <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / NEWS / GUIDES / DROPS.</span><span>© 2026 RUSTLOGIX — PORTAL GAMING</span></footer>
+  <script>
+    const toggle=document.querySelector(".menu-toggle");
+    const nav=document.querySelector(".nav");
+    toggle?.addEventListener("click",()=>{const open=nav.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open));});
+    nav?.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{nav.classList.remove("open");toggle?.setAttribute("aria-expanded","false");}));
+  </script>
+</body>
+</html>
