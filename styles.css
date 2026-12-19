@@ -408,3 +408,20 @@ body.lol-modal-open{overflow:hidden}
 .lol-guide-block .lol-champion-abilities p{margin:10px 0;padding-bottom:10px;border-bottom:1px solid #ffffff12;font-size:11px;line-height:1.8}
 .lol-guide-block .lol-champion-abilities p b{color:#d8c18b}
 @media(max-width:520px){.lol-guide-position{align-items:stretch;flex-direction:column}.lol-guide-position select{width:100%}.lol-guide-data-grid{grid-template-columns:1fr}}
+
+
+/* Ficha de campeón: desplazamiento vertical para leer toda la guía */
+.lol-champion-modal{overflow-y:auto;align-items:start;overscroll-behavior:contain}
+.lol-champion-modal-card{max-height:calc(100vh - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8b754b #11151e;align-self:start;margin:auto}
+.lol-champion-modal-card::-webkit-scrollbar{width:8px}
+.lol-champion-modal-card::-webkit-scrollbar-track{background:#11151e;border-radius:8px}
+.lol-champion-modal-card::-webkit-scrollbar-thumb{background:#8b754b;border-radius:8px}
+.lol-champion-modal-close{position:sticky;top:0;z-index:5;justify-self:end;grid-column:1/-1;margin-bottom:-38px;width:32px;height:32px;border-radius:4px;background:#11151ee8;line-height:1}
+.lol-champion-modal-card:has(.lol-guide-heading){width:min(850px,100%);max-height:calc(100vh - 40px);grid-template-columns:145px minmax(0,1fr);align-items:start}
+@media(max-width:560px){
+ .lol-champion-modal{padding:10px}
+ .lol-champion-modal-card{max-height:calc(100dvh - 20px);padding:14px;gap:12px}
+ .lol-champion-modal-card:has(.lol-guide-heading){grid-template-columns:58px minmax(0,1fr);max-height:calc(100dvh - 20px)}
+ .lol-champion-modal-content{min-width:0}
+ .lol-champion-modal-content h3{overflow-wrap:anywhere}
+}
