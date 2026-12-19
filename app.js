@@ -27,7 +27,7 @@ const newsFeeds = [
 function cleanNewsText(value) {
   const node = document.createElement("div");
   node.innerHTML = value || "";
-  return (node.textContent || "").replace(/\\s+/g, " ").trim();
+  return (node.textContent || "").replace(/\s+/g, " ").trim();
 }
 
 function formatNewsDate(value) {
@@ -47,7 +47,7 @@ function renderNews(items) {
   newsGrid.innerHTML = items.map(item => {
     const title = cleanNewsText(item.title);
     const description = cleanNewsText(item.description).slice(0, 180);
-    const safeLink = /^https?:\\/\\//i.test(item.link || "") ? item.link : "#";
+    const safeLink = /^https?:\/\//i.test(item.link || "") ? item.link : "#";
     return `
       <article class="feature-card live-news-card">
         <div class="card-image ${item.image}"><span class="tag">${item.label}</span></div>
