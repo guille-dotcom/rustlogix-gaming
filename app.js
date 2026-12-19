@@ -62,19 +62,21 @@ function renderNews(items) {
 }
 
 async function loadNews() {
-  if (!newsGrid) return;
+  if (!newsGrid || !newsStatus || !refreshNews) return;
   newsStatus.textContent = "ACTUALIZANDO…";
   refreshNews.disabled = true;
 
   try {
-    const results = await Promise.all(newsFeeds.map(async feed => {
+    const results = await Promise.allSettled(newsFeeds.map(async feed => {
       const rssUrl = "https://news.google.com/rss/search?q=" +
         encodeURIComponent(feed.query) + "&hl=es-419&gl=CL&ceid=CL:es-419";
       const apiUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rssUrl);
-      const response = await fetch(apiUrl);
-      if (!response.ok) throw new Error("No se pudo consultar una fuente");
+      const response = await fetch(apiUrl, { signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error("HTTP " + response.status);
       const data = await response.json();
-      if (data.status !== "ok" || !Array.isArray(data.items)) return [];
+      if (data.status !== "ok" || !Array.isArray(data.items)) {
+        throw new Error(data.message || "Fuente RSS no disponible");
+      }
       return data.items.slice(0, 4).map(item => ({
         ...item,
         source: feed.name,
@@ -83,17 +85,25 @@ async function loadNews() {
       }));
     }));
 
-    const allItems = results.flat()
+    const successful = results
+      .filter(result => result.status === "fulfilled")
+      .flatMap(result => result.value);
+
+    const allItems = successful
       .filter(item => item.title && item.link)
       .sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate))
       .slice(0, 9);
 
     renderNews(allItems);
-    newsStatus.textContent = "ÚLTIMAS NOTICIAS · ACTUALIZADO " +
-      new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit" }).format(new Date());
+    if (allItems.length) {
+      newsStatus.textContent = "ÚLTIMAS NOTICIAS · ACTUALIZADO " +
+        new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit" }).format(new Date());
+    } else {
+      newsStatus.textContent = "FUENTES SIN RESPUESTA · INTENTA ACTUALIZAR";
+    }
   } catch (error) {
     newsStatus.textContent = "NO SE PUDO ACTUALIZAR";
-    newsGrid.innerHTML = '<article class="feature-card"><div class="card-body"><div class="card-meta">FUENTE TEMPORALMENTE NO DISPONIBLE</div><h3>Las noticias no han podido cargarse.</h3><p>Vuelve a intentarlo en unos minutos. También puedes visitar las fuentes directamente.</p><a class="read-link" href="https://news.google.com/search?q=Rust%20videojuego&hl=es-419&gl=CL&ceid=CL:es-419" target="_blank" rel="noopener noreferrer">Ver noticias de Rust ↗</a></div></article>';
+    newsGrid.innerHTML = '<article class="feature-card"><div class="card-body"><div class="card-meta">FUENTE TEMPORALMENTE NO DISPONIBLE</div><h3>Las noticias no han podido cargarse.</h3><p>Prueba de nuevo en unos minutos.</p><a class="read-link" href="https://news.google.com/search?q=Rust%20videojuego&hl=es-419&gl=CL&ceid=CL:es-419" target="_blank" rel="noopener noreferrer">Ver noticias de Rust ↗</a></div></article>';
   } finally {
     refreshNews.disabled = false;
   }
