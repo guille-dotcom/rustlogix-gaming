@@ -50,7 +50,7 @@ const FEEDS = [
 // Fuentes editoriales y búsquedas RSS adicionales para cubrir juegos con pocas noticias.
 const googleNews = query => "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=es-419&gl=CL&ceid=CL:es-419";
 const RSS_FEEDS = [
-  { url:googleNews('site:rust.facepunch.com/news Rust update OR Rustmas OR wipe'), group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
+  { url:googleNews('Rust game Facepunch Studios update Rustmas wipe'), group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
   { url:googleNews('"League of Legends" OR LoL Riot Games'), group:"lol", game:"LEAGUE OF LEGENDS", label:"MOBA / COMPETITIVO" },
   { url:"https://data.rito.news/val/es-mx/news.rss", group:"other", game:"VALORANT", label:"FPS" },
   { url:googleNews('VALORANT Riot Games esports actualización'), group:"other", game:"VALORANT", label:"FPS" },
@@ -59,6 +59,7 @@ const RSS_FEEDS = [
   { url:googleNews('Minecraft Mojang actualización'), group:"other", game:"MINECRAFT", label:"SANDBOX" },
   { url:googleNews('"GTA 6" OR "Grand Theft Auto" Rockstar'), group:"other", game:"GRAND THEFT AUTO", label:"MUNDO ABIERTO" },
   { url:"https://rust.facepunch.com/rss/blog/", group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
+  { url:googleNews('site:rust.facepunch.com/news Rust Facepunch'), group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
   { url:"https://www.gamespot.com/feeds/game-news", group:"gaming", game:"GAMING", label:"INDUSTRIA" }
 ];
 
@@ -138,21 +139,47 @@ function rssImage(block) {
   const image = attr(imageTag, "src") || attr(imageTag, "data-src") || attr(imageTag, "data-original");
   return /^https?:\/\//i.test(image) && !isGenericImage(image) ? image : "";
 }
+function xmlBlocks(xml, name) {
+  return xml.match(new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>[\\s\\S]*?<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "gi")) || [];
+}
+function xmlValue(block, names) {
+  for (const name of names) {
+    const match = block.match(new RegExp("<(?:[\\w.-]+:)?" + name + "\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?" + name + "\\s*>", "i"));
+    if (match) return decode(match[1].replace(/<[^>]+>/g, " "));
+  }
+  return "";
+}
+function atomLink(block) {
+  const links = block.match(/<(?:[\\w.-]+:)?link\\b[^>]*>/gi) || [];
+  const preferred = links.find(value => /rel\\s*=\\s*["']alternate["']/i.test(value)) || links.find(value => /href\\s*=/i.test(value));
+  return preferred ? attr(preferred, "href") : xmlValue(block, ["link"]);
+}
+function feedItemImage(block) {
+  const standard = rssImage(block);
+  if (standard) return standard;
+  const tags = block.match(/<(?:[\\w.-]+:)?(?:content|thumbnail|image)\\b[^>]*>/gi) || [];
+  for (const tagText of tags) {
+    const candidate = attr(tagText, "url") || attr(tagText, "href") || attr(tagText, "src");
+    if (/^https?:\\/\\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+  }
+  return "";
+}
 async function getFeed(feed) {
   const url=feed.url || ("https://www.bing.com/news/search?q="+encodeURIComponent(feed.query)+"&format=rss&setlang=es-cl");
   const response=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 RustLogixNews/1.0"},signal:AbortSignal.timeout(20000)});
   if(!response.ok) throw new Error(feed.game+" HTTP "+response.status);
   const xml=await response.text();
-  console.log(feed.game+" RSS HTTP "+response.status+"; bytes "+xml.length);
-  const blocks=xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<[/]item>/gi)||[];
-  console.log(feed.game+" bloques RSS detectados: "+blocks.length);
+  const rssItems=xmlBlocks(xml,"item");
+  const atomEntries=xmlBlocks(xml,"entry");
+  const blocks=rssItems.length ? rssItems : atomEntries;
+  console.log(feed.game+" feed HTTP "+response.status+"; bytes "+xml.length+"; RSS "+rssItems.length+"; Atom "+atomEntries.length);
   return blocks.map(block=>{
-    const title=tag(block,"title");
-    const link=directArticleUrl(tag(block,"link"));
-    const pubDate=tag(block,"pubDate");
-    const description=tag(block,"description");
-    const source=tag(block,"source")||feed.game;
-    return {title,link,pubDate,description,source,game:feed.game,group:feed.group,label:feed.label,image:rssImage(block)};
+    const title=xmlValue(block,["title"]);
+    const link=directArticleUrl(atomEntries.length && !rssItems.length ? atomLink(block) : xmlValue(block,["link"]));
+    const pubDate=xmlValue(block,["pubDate","published","updated","date"]);
+    const description=xmlValue(block,["description","summary","content","encoded"]);
+    const source=xmlValue(block,["source","author","name"])||feed.game;
+    return {title,link,pubDate,description,source,game:feed.game,group:feed.group,label:feed.label,image:feedItemImage(block)};
   }).filter(item=>item.title&&/^https?:/i.test(item.link)&&!Number.isNaN(Date.parse(item.pubDate)));
 }
 (async()=>{
