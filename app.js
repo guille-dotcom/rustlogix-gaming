@@ -296,9 +296,10 @@ async function loadLolChampions(){
   const normalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const ids={ "Aurelion Sol":"AurelionSol","Cho'Gath":"Chogath","Dr. Mundo":"DrMundo","Fiddlesticks":"Fiddlesticks","Jarvan IV":"JarvanIV","Kai'Sa":"Kaisa","Kha'Zix":"Khazix","Kog'Maw":"KogMaw","LeBlanc":"Leblanc","Lee Sin":"LeeSin","Master Yi":"MasterYi","Miss Fortune":"MissFortune","Nunu & Willump":"Nunu","Rek'Sai":"RekSai","Renata Glasc":"Renata","Tahm Kench":"TahmKench","Twisted Fate":"TwistedFate","Vel'Koz":"Velkoz","Xin Zhao":"XinZhao","Wukong":"MonkeyKing"};
   try{
-    const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/es_MX/champion.json",{cache:"force-cache"});
+    const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/champion.json",{cache:"force-cache"});
     if(!response.ok)throw Error("Data Dragon no disponible");
     const data=await response.json();
+    const laneMap=Object.fromEntries(Object.entries(roleMap).map(([k,v])=>[k,new Set(v.split(","))]));
     champions=Object.values(data.data).map(ch=>{
       const lanes=Object.keys(laneMap).filter(key=>laneMap[key].has(ch.name));
       return {...ch,lanes,id:ids[ch.name]||ch.id};
@@ -308,7 +309,6 @@ async function loadLolChampions(){
       status.textContent=shown.length+" CAMPEONES · "+(lane==="all"?"TODAS LAS POSICIONES":laneNames[lane]);
       grid.innerHTML=shown.length?shown.map(ch=>'<button class="lol-champion-card" type="button" data-champion="'+escapeHTML(ch.id)+'"><img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+encodeURIComponent(ch.id)+'.png" alt="" loading="lazy"><span class="lol-champion-card-name">'+escapeHTML(ch.name)+'</span><small>'+ch.lanes.map(x=>laneNames[x]).join(" · ")+'</small></button>').join(""):'<p class="news-empty">No encontramos campeones con esa búsqueda.</p>';
     }
-    const laneMap=Object.fromEntries(Object.entries(roleMap).map(([k,v])=>[k,new Set(v.split(","))]));
     filters.forEach(btn=>btn.addEventListener("click",()=>{lane=btn.dataset.lane;filters.forEach(x=>x.classList.toggle("active",x===btn));render();}));
     search?.addEventListener("input",()=>{query=search.value;render();});
     grid.addEventListener("click",event=>{
