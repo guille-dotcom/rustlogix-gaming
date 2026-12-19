@@ -235,3 +235,26 @@ a.catalog-game-card:hover{transform:translateY(-6px);border-color:var(--accent)}
 .rust-overview-grid{margin-top:24px}
 .rust-overview-card{min-height:205px}
 @media(max-width:800px){.rust-hub-hero{height:480px;min-height:0}.rust-overview-section{padding-top:52px;padding-bottom:58px}}
+
+/* GUÍAS DE LA COMUNIDAD */
+.rust-guides-intro{max-width:700px;margin:-18px 0 38px;color:#aeb3bd;font-size:13px;line-height:1.8}
+.rust-guide-categories{display:grid;gap:32px}
+.rust-guide-category{padding:27px;background:linear-gradient(145deg,#14191e,#0d1014);border:1px solid #292f36;border-radius:9px}
+.rust-guide-category-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:22px}
+.rust-guide-category-heading .eyebrow{margin-bottom:8px}
+.rust-guide-category-heading h3{font-family:"Barlow Condensed",Impact,sans-serif;font-size:43px;line-height:1;margin:0}
+.rust-guide-category-heading p{font-size:11px;color:#a1a7b1;line-height:1.6;margin:9px 0 0}
+.guide-count{font-size:8px;letter-spacing:1.2px;color:var(--accent);white-space:nowrap}
+.rust-community-guides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.rust-community-guide{min-width:0;overflow:hidden;background:#090c10;border:1px solid #2a3038;border-radius:7px}
+.community-guide-video{position:relative;aspect-ratio:16/9;background:#050607}
+.community-guide-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.community-guide-info{padding:19px}
+.community-guide-info h4{font-family:"Barlow Condensed",Impact,sans-serif;font-size:27px;line-height:1.1;margin:10px 0}
+.community-guide-info p{color:#aeb3bd;font-size:11px;line-height:1.7;min-height:38px}
+.community-guide-by{font-size:9px;letter-spacing:1px;color:#8e949e;margin-top:16px}
+.community-guide-by strong{color:#f4f5f7}
+.community-guide-info .read-link{color:var(--accent)}
+.rust-guides-admin-link{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:25px;padding:19px 22px;border:1px solid #303640;background:#101419;font-size:9px;letter-spacing:1.2px;color:#aeb3bd}
+.rust-guides-admin-link a{color:var(--accent);font-weight:900}
+@media(max-width:800px){.rust-guide-category{padding:19px 14px}.rust-guide-category-heading{align-items:flex-start;flex-direction:column}.rust-community-guides{grid-template-columns:1fr}.rust-guides-admin-link{align-items:flex-start;flex-direction:column}}
