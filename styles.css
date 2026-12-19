@@ -372,3 +372,22 @@ body.lol-modal-open{overflow:hidden}
 .lol-matchup-disclaimer{color:#929aaa;font-size:9px;line-height:1.6}
 @media(max-width:760px){.lol-matchup-picker{grid-template-columns:1fr 1fr}.lol-matchup-vs{display:none}#lol-matchup-check{grid-column:1/-1;min-height:44px}}
 @media(max-width:480px){.lol-matchup-picker{padding:13px;gap:9px}.lol-matchup-stats{gap:5px}.lol-matchup-stats strong{font-size:16px}.lol-matchup-result{padding:15px}}
+
+
+/* RUSTLOGIX · comparador LoL: controles y resultado legibles */
+.lol-matchup-picker{grid-template-columns:minmax(115px,.8fr) minmax(150px,1.15fr) auto minmax(150px,1.15fr) auto;column-gap:16px;row-gap:14px}
+.lol-matchup-picker label{display:flex;flex-direction:column;gap:9px}
+.lol-matchup-picker label span{display:block;line-height:1.4}
+.lol-matchup-picker select{display:block;min-height:44px;padding:12px 30px 12px 12px;appearance:auto;line-height:1.3;cursor:pointer}
+.lol-matchup-result-top>div{min-width:0}
+.lol-matchup-subtitle{margin:5px 0 0;color:#d8c18b;font-size:12px;font-weight:700}
+.lol-matchup-stats{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));align-items:stretch}
+.lol-matchup-stats>div{min-height:64px;padding:12px;border:1px solid #ffffff16;border-radius:4px;background:#ffffff05}
+.lol-matchup-stats strong{font-size:clamp(18px,2.2vw,25px);overflow-wrap:anywhere}
+.lol-matchup-stats small{font-size:9px;line-height:1.5;letter-spacing:.5px}
+.lol-matchup-footnote{color:#c4c8d1}
+.lol-matchup-source{display:inline-block!important;margin-top:5px;padding:10px 13px;border:1px solid #c8ad72;border-radius:4px;color:#e2c98e!important;font-size:9px;font-weight:900;letter-spacing:.7px}
+.lol-matchup-source:hover{background:#c8ad72;color:#10131b!important}
+.lol-matchup-empty{padding:14px;border:1px solid #7d6b3d;color:#e3c77f}
+@media(max-width:900px){.lol-matchup-picker{grid-template-columns:1fr 1fr}.lol-matchup-vs{display:none}.lol-matchup-picker label{min-width:0}#lol-matchup-check{grid-column:1/-1;min-height:46px}}
+@media(max-width:480px){.lol-matchup-picker{grid-template-columns:1fr;padding:14px}.lol-matchup-stats{grid-template-columns:1fr 1fr}.lol-matchup-result-top{align-items:flex-start;gap:8px}.lol-matchup-verdict{font-size:25px}}
