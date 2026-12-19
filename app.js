@@ -146,6 +146,44 @@ function renderOtherGames(items) {
     return \`<div class="other-game-block"><div class="other-game-heading"><h4>\${game}</h4><span>\${list.length} NOTICIAS</span></div><div class="news-grid">\${list.length?list.map(card).join(""):'<p class="news-empty">No hay noticias recientes de este juego.</p>'}</div></div>\`;
   }).join("");
 }
+
+async function loadDrops() {
+  const root=document.querySelector("#rust-drops-live");
+  const updated=document.querySelector("#drops-updated");
+  if(!root) return;
+  try {
+    const response=await fetch("drops.json?ts="+Date.now(),{cache:"no-store"});
+    if(!response.ok) throw new Error("No hay datos publicados todavía");
+    const data=await response.json();
+    const platforms=Array.isArray(data.platforms)?data.platforms:[];
+    const visible=platforms.filter(platform=>platform.status==="active"||platform.status==="upcoming");
+    if(!visible.length) {
+      root.innerHTML='<p class="news-empty">No hay campañas activas ni próximas en este momento. Volveremos a comprobarlo automáticamente.</p>';
+      if(updated) updated.textContent="SIN CAMPAÑAS ACTIVAS";
+      return;
+    }
+    root.innerHTML=visible.map(platform=>{
+      const state=platform.status==="active"?"ACTIVO":"PRÓXIMAMENTE";
+      const stateClass=platform.status==="active"?"is-active":"is-upcoming";
+      const dateText=platform.startChile&&platform.endChile
+        ? escapeHTML(platform.startChile+" — "+platform.endChile+" (Chile)")
+        : "Fechas oficiales no disponibles";
+      const rewards=(platform.drops||[]).map(drop=>{
+        const image=drop.image&&/^https?:\/\//i.test(drop.image)
+          ? '<img src="'+escapeHTML(drop.image)+'" alt="" loading="lazy">'
+          : '<span class="reward-placeholder">✦</span>';
+        return '<li class="reward-tile">'+image+'<span class="reward-info"><strong>'+escapeHTML(drop.name)+'</strong><small>'+escapeHTML(drop.watch||"Tiempo no indicado")+'</small></span></li>';
+      }).join("");
+      return '<article class="drops-platform '+escapeHTML(platform.id)+'-drops"><div class="drops-platform-top"><span class="drops-platform-name">'+escapeHTML(platform.label)+'</span><span class="drops-state '+stateClass+'"><i></i>'+state+'</span></div><h5>'+escapeHTML(platform.campaign)+'</h5><p class="drops-dates">'+dateText+'</p><ul class="drops-rewards">'+rewards+'</ul><a class="drops-link" href="'+escapeHTML(platform.url)+'" target="_blank" rel="noopener noreferrer">VER CAMPAÑA Y STREAMERS ↗</a></article>';
+    }).join("");
+    if(updated) updated.textContent="VERIFICADO "+new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit"}).format(new Date(data.updatedAt||Date.now()));
+  } catch(error) {
+    console.warn("RustLogix: no se pudieron actualizar los Drops",error);
+    root.innerHTML='<p class="news-empty">No se pudo consultar Facepunch ahora. Se volverá a intentar automáticamente.</p>';
+    if(updated) updated.textContent="FUENTES NO DISPONIBLES";
+  }
+}
+
 async function loadNews() {
   if(!statusEl || !refreshButton) return;
   statusEl.textContent="ACTUALIZANDO NOTICIAS…";
@@ -175,6 +213,8 @@ async function loadNews() {
     refreshButton.disabled=false;
   }
 }
-refreshButton?.addEventListener("click",loadNews);
+refreshButton?.addEventListener("click",()=>{loadNews();loadDrops();});
 loadNews();
+loadDrops();
 window.setInterval(loadNews,30*60*1000);
+window.setInterval(loadDrops,10*60*1000);
