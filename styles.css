@@ -107,3 +107,26 @@
 
 .live-news-card .card-image.image-unavailable{background:linear-gradient(135deg,#171a20,#252a32);display:flex;align-items:center;justify-content:center}
 .live-news-card .card-image.image-unavailable::before{content:"PORTADA NO DISPONIBLE";color:#777c87;font-size:10px;font-weight:800;letter-spacing:2px}
+
+/* TIENDA SEMANAL DE RUST — ARTÍCULOS LIMITED */
+.rust-store-panel{margin:28px 0 0;padding:0 0 18px;border:1px solid #303640;border-left:3px solid var(--accent);border-radius:10px;background:radial-gradient(circle at 90% 0%,#29361b44,transparent 36%),linear-gradient(145deg,#12171a,#0d1014);overflow:hidden}
+.rust-store-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;padding:24px 25px 18px}
+.rust-store-heading .eyebrow{margin-bottom:9px}
+.rust-store-heading h4{font-size:clamp(25px,4vw,36px);margin:0 0 6px}
+.rust-store-heading h4 em{color:var(--accent);font-style:normal}
+.rust-store-heading p{margin:0;color:#a7adb7;font-size:11px;line-height:1.6}
+.rust-store-timer{font-size:9px;font-weight:900;letter-spacing:1px;color:var(--accent);text-align:right}
+.rust-store-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 18px}
+.rust-store-item{min-width:0;overflow:hidden;background:#191e24;border:1px solid #303741;border-radius:7px;transition:transform .2s,border-color .2s}
+.rust-store-item:hover{transform:translateY(-3px);border-color:#849d35}
+.rust-store-item>img,.rust-store-no-image{display:block;width:100%;aspect-ratio:1.25;object-fit:contain;background:#242a31}
+.rust-store-no-image{display:grid;place-items:center;color:#777;font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:900}
+.rust-store-item-info{padding:12px;display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.rust-store-limited{font-size:8px;font-weight:900;letter-spacing:1.2px;color:#d9ff38}
+.rust-store-item h5{font-size:12px;line-height:1.35;margin:0;min-height:32px}
+.rust-store-item-info strong{font-size:13px;color:#fff}
+.rust-store-item-info a{margin-top:4px;font-size:8px;font-weight:900;letter-spacing:.8px;color:var(--accent)}
+.rust-store-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:18px 20px 0;color:#9296a1;font-size:8px;font-weight:800;letter-spacing:.8px}
+.rust-store-footer a{color:var(--accent)}
+@media(max-width:900px){.rust-store-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.rust-store-heading{align-items:flex-start;flex-direction:column;padding:20px 16px}.rust-store-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 12px}.rust-store-footer{padding:15px 13px 0;flex-direction:column}.rust-store-item h5{font-size:11px}}
