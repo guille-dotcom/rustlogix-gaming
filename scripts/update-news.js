@@ -52,8 +52,10 @@ const googleNews = query => "https://news.google.com/rss/search?q=" + encodeURIC
 const RSS_FEEDS = [
   { url:googleNews('site:rust.facepunch.com/news Rust update OR Rustmas OR wipe'), group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
   { url:googleNews('"League of Legends" OR LoL Riot Games'), group:"lol", game:"LEAGUE OF LEGENDS", label:"MOBA / COMPETITIVO" },
+  { url:"https://data.rito.news/val/es-mx/news.rss", group:"other", game:"VALORANT", label:"FPS" },
   { url:googleNews('VALORANT Riot Games esports actualización'), group:"other", game:"VALORANT", label:"FPS" },
   { url:googleNews('Fortnite Epic Games actualización Winterfest'), group:"other", game:"FORTNITE", label:"BATTLE ROYALE" },
+  { url:"https://www.minecraft.net/en-us/feeds/community-content/rss", group:"other", game:"MINECRAFT", label:"SANDBOX" },
   { url:googleNews('Minecraft Mojang actualización'), group:"other", game:"MINECRAFT", label:"SANDBOX" },
   { url:googleNews('"GTA 6" OR "Grand Theft Auto" Rockstar'), group:"other", game:"GRAND THEFT AUTO", label:"MUNDO ABIERTO" },
   { url:"https://rust.facepunch.com/rss/blog/", group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
@@ -125,7 +127,7 @@ function rssImage(block) {
     if (/^https?:\/\//i.test(image) && !isGenericImage(image)) return image;
   }
   // Algunos feeds publican miniaturas con etiquetas no estándar.
-  const extraTags = block.match(/<(?:news:image|image|thumbnail)\b[^>]*>/gi) || [];
+  const extraTags = block.match(/<(?:news:image|image|thumbnail|imageURL|imageurl)\b[^>]*>/gi) || [];
   for (const tagText of extraTags) {
     const image = attr(tagText, "url") || attr(tagText, "href") || attr(tagText, "src");
     if (/^https?:\/\//i.test(image) && !isGenericImage(image)) return image;
@@ -262,8 +264,9 @@ async function mapLimit(list,limit,worker) {
     }));
   }
   await mapLimit(items,3,async item=>{ await Promise.all([translate(item),articleImage(item)]); });
-  const spanishItems=items.filter(item=>!item.translationPending);
-  const output={updatedAt:new Date().toISOString(),items:spanishItems,failed:results.map((r,i)=>r.status==="rejected"?ALL_FEEDS[i].game:null).filter(Boolean)};
+  // Si el traductor limita las solicitudes (HTTP 429), conservamos el titular original.
+  // Nunca eliminamos noticias válidas solo porque no se pudieron traducir.
+  const output={updatedAt:new Date().toISOString(),items,failed:results.map((r,i)=>r.status==="rejected"?ALL_FEEDS[i].game:null).filter(Boolean)};
   if(!items.length) throw new Error("Bing Noticias no devolvió titulares válidos; resultados por fuente: "+results.map((r,i)=>ALL_FEEDS[i].game+": "+(r.status==="rejected"?String(r.reason):r.value.length+" válidos")).join(" | "));
   fs.writeFileSync("news.json",JSON.stringify(output,null,2)+"\n");
   console.log("Noticias publicadas: "+items.length+"; fuentes fallidas: "+output.failed.join(", "));
