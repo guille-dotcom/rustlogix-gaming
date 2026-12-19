@@ -48,8 +48,13 @@ const FEEDS = [
 ];
 
 // Fuentes editoriales y búsquedas RSS adicionales para cubrir juegos con pocas noticias.
+const googleNews = query => "https://news.google.com/rss/search?q=" + encodeURIComponent(query) + "&hl=es-419&gl=CL&ceid=CL:es-419";
 const RSS_FEEDS = [
-  { url:"https://news.google.com/rss/search?q=League+of+Legends+Riot+Games+LoL&hl=es-419&gl=CL&ceid=CL:es-419", group:"lol", game:"LEAGUE OF LEGENDS", label:"MOBA / COMPETITIVO" },
+  { url:googleNews('"League of Legends" OR LoL Riot Games'), group:"lol", game:"LEAGUE OF LEGENDS", label:"MOBA / COMPETITIVO" },
+  { url:googleNews('VALORANT Riot Games esports actualización'), group:"other", game:"VALORANT", label:"FPS" },
+  { url:googleNews('Fortnite Epic Games actualización Winterfest'), group:"other", game:"FORTNITE", label:"BATTLE ROYALE" },
+  { url:googleNews('Minecraft Mojang actualización'), group:"other", game:"MINECRAFT", label:"SANDBOX" },
+  { url:googleNews('"GTA 6" OR "Grand Theft Auto" Rockstar'), group:"other", game:"GRAND THEFT AUTO", label:"MUNDO ABIERTO" },
   { url:"https://rust.facepunch.com/rss/blog/", group:"rust", game:"RUST", label:"SUPERVIVENCIA" },
   { url:"https://www.gamespot.com/feeds/game-news", group:"gaming", game:"GAMING", label:"INDUSTRIA" }
 ];
@@ -82,63 +87,36 @@ function isGenericImage(value) {
   return /(?:gravatar|avatar|logo|author|placeholder|default-image|captcha|challenge|cloudflare|loader\.svg|pixel\.gif|1x1\.gif)/i.test(value || "");
 }
 async function searchRelatedImage(item) {
-  const query = [item.title, item.game, "videojuego"].filter(Boolean).join(" ");
-  const headers = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" };
-
-  // 1) Bing Images RSS.
+  const query = [item.title, item.game].filter(Boolean).join(" ");
+  const headers = { "User-Agent": "Mozilla/5.0 RustLogixNews/1.0" };
+  const stop = new Set(["para","desde","despues","después","sobre","juego","juegos","noticia","nuevo","nueva","the","and","for","with","after","from","game","games","update","news"]);
+  const tokens = value => String(value || "").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").split(/[^a-z0-9]+/).filter(word=>word.length>3&&!stop.has(word));
+  const wanted = new Set([...tokens(item.title), ...tokens(item.game)]);
   try {
     const url = "https://www.bing.com/images/search?q=" + encodeURIComponent(query) + "&format=rss";
     const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
     if (response.ok) {
       const xml = await response.text();
-      const blocks = xml.match(/<item(?:\s[^>]*)?>[\s\S]*?<\/item>/gi) || [];
+      const blocks = xml.match(/<item(?:\\s[^>]*)?>[\\s\\S]*?<\\/item>/gi) || [];
       for (const block of blocks) {
-        const tags = block.match(/<(?:media:content|media:thumbnail|enclosure)\b[^>]*>/gi) || [];
+        const resultTitle = tag(block,"title");
+        const resultTokens = tokens(resultTitle);
+        const overlap = resultTokens.filter(word=>wanted.has(word)).length;
+        const minMatch = wanted.size < 4 ? 1 : 2;
+        if (overlap < minMatch) continue;
+        const tags = block.match(/<(?:media:content|media:thumbnail|enclosure)\\b[^>]*>/gi) || [];
         for (const tagText of tags) {
-          const candidate = attr(tagText, "url");
-          if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
+          const candidate = attr(tagText,"url");
+          if (/^https?:\\/\\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
         }
       }
     }
   } catch (error) {
-    console.warn("Bing RSS sin portada para " + item.title + ": " + error.message);
+    console.warn("Búsqueda de portada relacionada fallida para " + item.title + ": " + error.message);
   }
-
-  // 2) Bing HTML: imagen original o miniatura.
-  try {
-    const url = "https://www.bing.com/images/search?q=" + encodeURIComponent(query);
-    const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
-    if (response.ok) {
-      const html = await response.text();
-      for (const field of ["murl", "turl"]) {
-        const matches = [...html.matchAll(new RegExp('"' + field + '"\\s*:\\s*"(https?:[^"]+)"', "gi"))];
-        for (const match of matches) {
-          const candidate = match[1].replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
-          if (/^https?:\/\//i.test(candidate) && !isGenericImage(candidate)) return candidate;
-        }
-      }
-    }
-  } catch (error) {
-    console.warn("Bing HTML sin portada para " + item.title + ": " + error.message);
-  }
-
-  // 3) Miniaturas públicas de Google Imágenes.
-  try {
-    const url = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(query);
-    const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
-    if (response.ok) {
-      const html = await response.text();
-      const candidates = [...html.matchAll(/https?:\/\/encrypted-tbn0\.gstatic\.com\/images[^"'\s<>]+/gi)]
-        .map(match => match[0].replace(/\\u003d/g, "=").replace(/\\u0026/g, "&"));
-      const candidate = candidates.find(url => !isGenericImage(url));
-      if (candidate) return candidate;
-    }
-  } catch (error) {
-    console.warn("Google Imágenes sin portada para " + item.title + ": " + error.message);
-  }
+  // Si no hay coincidencia verificable, se deja la portada vacía en vez de mostrar una imagen ajena.
   return "";
 }
-
 function rssImage(block) {
   const tags = block.match(/<(?:enclosure|media:thumbnail|media:content)\b[^>]*>/gi) || [];
   for (const tagText of tags) {
