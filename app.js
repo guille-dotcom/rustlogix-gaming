@@ -177,26 +177,22 @@ async function loadNews() {
   statusEl.textContent="ACTUALIZANDO NOTICIAS…";
   refreshButton.disabled=true;
   try {
-    const results=await Promise.allSettled(feeds.map(fetchFeed));
-    const fetched=results.filter(result=>result.status==="fulfilled").flatMap(result=>result.value);
-    const items=recentUnique(fetched);
-
+    const response=await fetch("news.json?ts="+Date.now(),{cache:"no-store"});
+    if(!response.ok) throw new Error("El archivo de noticias todavía no está publicado");
+    const data=await response.json();
+    const items=recentUnique(Array.isArray(data.items)?data.items:[]);
     renderGrid("#news-rust",items.filter(item=>item.group==="rust"),"No encontramos noticias recientes de Rust.");
     renderGrid("#news-lol",items.filter(item=>item.group==="lol"),"No encontramos noticias recientes de League of Legends.");
     renderOtherGames(items.filter(item=>item.group==="other"));
     renderGrid("#news-gaming",items.filter(item=>item.group==="gaming"),"No encontramos noticias generales recientes.");
-
-    const failed=results.filter(result=>result.status==="rejected").length;
-    const updated=new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit"}).format(new Date());
+    const failed=Array.isArray(data.failed)?data.failed.length:0;
+    const updated=new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit"}).format(new Date(data.updatedAt||Date.now()));
     statusEl.textContent=items.length
       ? "ÚLTIMAS NOTICIAS · ACTUALIZADO "+updated+(failed?" · "+failed+" FUENTES SIN RESPUESTA":"")
-      : "NO HAY NOTICIAS RECIENTES · INTENTA ACTUALIZAR";
-    results.forEach((result,index)=>{
-      if(result.status==="rejected") console.warn("RustLogix: no se pudo cargar "+feeds[index].game,result.reason);
-    });
+      : "NO HAY NOTICIAS RECIENTES · SE ACTUALIZARÁN AUTOMÁTICAMENTE";
   } catch(error) {
     console.error("Error cargando noticias RustLogix:",error);
-    statusEl.textContent="NO SE PUDO ACTUALIZAR";
+    statusEl.textContent="NOTICIAS EN ACTUALIZACIÓN · INTENTA EN UNOS MINUTOS";
   } finally {
     refreshButton.disabled=false;
   }
