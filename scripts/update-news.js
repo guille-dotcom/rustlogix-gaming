@@ -81,7 +81,7 @@ function directArticleUrl(value) {
 }
 const googleNewsUrlCache = new Map();
 async function resolveGoogleNewsUrl(value) {
-  if (!/https?:\/\/news\\.google\\.com\/(?:rss\/)?articles\//i.test(value || "")) return value;
+  if (!/https?:\/\/news\.google\.com\/(?:rss\/)?articles\//i.test(value || "")) return value;
   if (googleNewsUrlCache.has(value)) return googleNewsUrlCache.get(value);
   try {
     const parsed = new URL(value);
@@ -233,7 +233,7 @@ async function getFeed(feed) {
   const cutoff=Date.now()-90*24*60*60*1000, rustCutoff=Date.now()-30*24*60*60*1000, seen=new Set();
   const hasOfficialRustmas = all.some(item => item.game === "RUST" && /rust\.facepunch\.com\/news\/merry-rustmas-26/i.test(item.link));
   const sortedItems=all.filter(item=>{
-    if (hasOfficialRustmas && item.game === "RUST" && /rustmas/i.test(item.title) && !/rust\\.facepunch\\.com/i.test(item.link)) return false;
+    if (hasOfficialRustmas && item.game === "RUST" && /rustmas/i.test(item.title) && !/rust\.facepunch\.com/i.test(item.link)) return false;
     // Evita que resultados de VALORANT o esports genéricos terminen en League of Legends.
     if (item.game === "LEAGUE OF LEGENDS" && /valorant|\\bvct\\b|game changers/i.test(item.title+" "+item.description)) return false;
     const date=Date.parse(item.pubDate), key=item.title.toLowerCase().replace(/[^a-z0-9]/g,"");
