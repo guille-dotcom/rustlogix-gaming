@@ -302,3 +302,33 @@ a.catalog-game-card:hover{transform:translateY(-6px);border-color:var(--accent)}
 .lol-esports-panel a{display:inline-block;margin-top:10px;color:#d8c18b;font-size:9px;font-weight:900;letter-spacing:1px}
 @media(max-width:900px){.lol-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lol-feature-grid{grid-template-columns:1fr}.lol-competitive-panel{align-items:flex-start;flex-direction:column}}
 @media(max-width:700px){.lol-hero{height:540px;min-height:0;padding:50px 7vw;background-position:58% center}.lol-hero-content h1{font-size:clamp(65px,17vw,105px)}.lol-section{padding:60px 6vw}.lol-overview-grid{grid-template-columns:1fr}.lol-overview-card{min-height:175px}.lol-esports-panel{grid-template-columns:1fr}.lol-esports-mark{max-width:125px}.lol-hero-meta{left:6vw;right:6vw;font-size:7px;letter-spacing:1px;flex-direction:column;gap:6px}}
+
+/* CATÁLOGO INTERACTIVO DE CAMPEONES LoL */
+.lol-champion-tools{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:27px 0 18px}
+.lol-lane-filters{display:flex;flex-wrap:wrap;gap:7px}
+.lol-lane-filter{padding:10px 13px;border:1px solid #393d49;border-radius:4px;background:#11151e;color:#b9bdc8;font-size:9px;font-weight:900;letter-spacing:.8px;cursor:pointer}
+.lol-lane-filter:hover,.lol-lane-filter.active{border-color:#c8ad72;background:#c8ad7217;color:#e8d5a5}
+.lol-champion-search{display:grid;gap:7px;min-width:230px}
+.lol-champion-search span{font-size:8px;font-weight:900;letter-spacing:1.2px;color:#c8ad72}
+.lol-champion-search input{width:100%;padding:11px 13px;border:1px solid #393d49;border-radius:4px;background:#11151e;color:#f1f2f5;outline:none}
+.lol-champion-search input:focus{border-color:#c8ad72}
+.lol-champion-status{margin:15px 0;color:#c8ad72;font-size:9px;font-weight:900;letter-spacing:1.3px}
+.lol-champion-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px}
+.lol-champion-card{min-width:0;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;border:1px solid #303440;border-radius:6px;background:linear-gradient(145deg,#191d28,#10131b);color:#f2f0e9;cursor:pointer;transition:transform .18s,border-color .18s}
+.lol-champion-card:hover{transform:translateY(-3px);border-color:#c8ad72}
+.lol-champion-card img{width:100%;max-width:88px;aspect-ratio:1;object-fit:cover;border:1px solid #786744;border-radius:4px}
+.lol-champion-card-name{font-family:"Barlow Condensed",Impact,sans-serif;font-size:17px;font-weight:800;text-align:center}
+.lol-champion-card small{min-height:20px;color:#a8adba;font-size:7px;line-height:1.4;text-align:center;letter-spacing:.35px}
+.lol-champion-modal[hidden]{display:none}
+.lol-champion-modal{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:20px}
+.lol-champion-modal-backdrop{position:absolute;inset:0;background:#03050be8;backdrop-filter:blur(5px)}
+.lol-champion-modal-card{position:relative;display:grid;grid-template-columns:190px 1fr;gap:25px;width:min(680px,100%);padding:28px;border:1px solid #796745;border-radius:8px;background:linear-gradient(145deg,#1b202c,#0b0e15);box-shadow:0 25px 90px #000a}
+.lol-champion-modal-card>img{width:100%;align-self:start;border:1px solid #786744;border-radius:5px}
+.lol-champion-modal-close{position:absolute;right:12px;top:8px;border:0;background:none;color:#eee;font-size:30px;cursor:pointer}
+.lol-champion-modal-content h3{margin:8px 0;font-family:"Barlow Condensed",Impact,sans-serif;font-size:40px}
+.lol-champion-modal-content p{color:#b7bdc9;font-size:12px;line-height:1.7}
+.lol-modal-note{margin:18px 0;padding:14px;border-left:2px solid #c8ad72;background:#c8ad7210;color:#d5d1c5;font-size:11px;line-height:1.7}
+.lol-champion-modal-content>a{color:#d8c18b;font-size:9px;font-weight:900;letter-spacing:1px}
+body.lol-modal-open{overflow:hidden}
+@media(max-width:900px){.lol-champion-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.lol-champion-tools{align-items:stretch;flex-direction:column}.lol-champion-search{min-width:0}}
+@media(max-width:560px){.lol-champion-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.lol-champion-card{padding:7px}.lol-champion-card-name{font-size:15px}.lol-champion-modal-card{grid-template-columns:90px 1fr;gap:15px;padding:18px}.lol-champion-modal-content h3{font-size:30px}.lol-modal-note{font-size:10px}}
