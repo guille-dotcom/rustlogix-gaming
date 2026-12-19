@@ -35,11 +35,12 @@ function directArticleUrl(value) {
     return target && /^https?:/i.test(target) ? target : value;
   } catch { return value; }
 }
+function isGenericImage(value) { return /(?:gravatar|avatar|logo|author|placeholder|default-image)/i.test(value || ""); }
 function rssImage(block) {
   const enclosure=block.match(/<enclosure\b[^>]*>/i)?.[0] || "";
   const media=block.match(/<(?:media:)?(?:thumbnail|content)\b[^>]*>/i)?.[0] || "";
   const image=attr(enclosure,"url") || attr(media,"url");
-  return /^https?:/i.test(image) ? image : "";
+  return /^https?:/i.test(image) && !isGenericImage(image) ? image : "";
 }
 async function getFeed(feed) {
   const url="https://www.bing.com/news/search?q="+encodeURIComponent(feed.query)+"&format=rss&setlang=es-cl";
@@ -99,7 +100,7 @@ async function getFeed(feed) {
       }
       if(image) {
         const absolute=new URL(image,response.url||item.link).href;
-        if(/^https?:/i.test(absolute)) item.image=absolute;
+        if(/^https?:/i.test(absolute) && !isGenericImage(absolute)) item.image=absolute;
       }
     } catch(error) {
       console.warn("Sin imagen verificable para "+item.title+": "+error.message);
