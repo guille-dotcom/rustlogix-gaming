@@ -169,6 +169,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "POST" && url.pathname === "/api/players/search") {
+    console.log("[PLAYER SEARCH] Solicitud recibida");
     if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas búsquedas. Espera un minuto e inténtalo de nuevo." });
     try {
       const body = await readBody(req);
@@ -267,11 +268,13 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && /^\/api\/players\/[^/]+\/servers$/.test(url.pathname)) {
+    const requestedPlayerId = url.pathname.split("/")[3];
+    console.log("[PLAYER SERVERS] Solicitud recibida para BattleMetrics:", requestedPlayerId);
     if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas búsquedas. Espera un minuto e inténtalo de nuevo." });
     try {
       const bmToken = process.env.BATTLEMETRICS_TOKEN;
       if (!bmToken) return send(res, 503, { error: "Falta BATTLEMETRICS_TOKEN en Render." });
-      const playerId = url.pathname.split("/")[3];
+      const playerId = requestedPlayerId;
       if (!/^\d+$/.test(playerId)) return send(res, 400, { error: "ID de BattleMetrics no válido." });
       const headers = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
 
