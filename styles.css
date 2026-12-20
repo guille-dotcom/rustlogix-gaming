@@ -614,3 +614,6 @@ body.lol-modal-open{overflow:hidden}
 .rust-server-player-match{padding-top:13px;border-top:1px solid #ffffff18}
 @media(max-width:760px){.rust-player-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.rust-player-stats-grid{grid-template-columns:1fr}.rust-player-stats-heading{align-items:flex-start;flex-direction:column}}
+
+.rust-server-player-identity{display:flex;align-items:center;gap:12px;margin:8px 0 4px}
+.rust-server-player-steam-avatar{width:48px;height:48px;border-radius:5px;object-fit:cover;border:1px solid #c8ad7255;background:#171d29}
