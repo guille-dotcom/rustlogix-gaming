@@ -324,20 +324,22 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      // Consultar la colección global de sesiones filtrada por el servidor.
-      // BattleMetrics admite filtros de servidor en /sessions; evitamos la
-      // relación /servers/{id}/relationships/sessions que estaba devolviendo 400.
-      const sessionsUrl = new URL("https://api.battlemetrics.com/sessions");
-      sessionsUrl.searchParams.set("filter[servers]", selectedServer.id);
-      sessionsUrl.searchParams.set("version", "^0.1.0");
-      sessionsUrl.searchParams.set("include", "player");
+      // Consultar el historial directamente desde el servidor seleccionado.
+      // En los recursos session, BattleMetrics expone el último nombre visto
+      // en attributes.name; no dependemos de include=player ni de una búsqueda
+      // global que pueda devolver sesiones de otros servidores.
+      const sessionsUrl = new URL(
+        "https://api.battlemetrics.com/servers/" +
+        encodeURIComponent(selectedServer.id) +
+        "/relationships/sessions"
+      );
       sessionsUrl.searchParams.set("page[size]", "100");
       const cutoff = Date.now() - 60 * 60_000;
       let nextUrl = sessionsUrl.toString();
       const sessions = [];
       const playersById = new Map();
       let pagesRead = 0;
-      while (nextUrl && pagesRead < 5) {
+      while (nextUrl && pagesRead < 10) {
         const parsedNext = new URL(nextUrl);
         if (parsedNext.origin !== "https://api.battlemetrics.com") {
           throw new Error("BattleMetrics devolvió una paginación no válida.");
@@ -366,13 +368,14 @@ const server = http.createServer(async (req, res) => {
       const seenSessions = new Set();
       for (const session of sessions) {
         const attrs = session.attributes || {};
-        const playerId = session.relationships?.player?.data?.id;
-        if (!playerId) continue;
-        const player = playersById.get(String(playerId));
-        if (!player) continue;
-        const playerName = player.attributes?.name || "Jugador sin nombre";
-        // Tanto si el usuario escribió un nombre como un SteamID64,
-        // la comparación se realiza por nombre dentro de este servidor.
+        const playerId = session.relationships?.player?.data?.id || null;
+        // La relación del servidor puede devolver sesiones sin recursos
+        // incluidos. attributes.name contiene el nombre observado en sesión.
+        const includedPlayer = playerId ? playersById.get(String(playerId)) : null;
+        const playerName = attrs.name || includedPlayer?.attributes?.name || "";
+        if (!playerName) continue;
+        // Tanto si se escribió un nombre como un SteamID64, se compara el
+        // nombre público resuelto contra el nombre observado en ESTE servidor.
         const nameMatch = normalize(playerName) === normalize(resolvedPlayerName);
         if (!nameMatch) continue;
         const start = attrs.start || attrs.firstTime || null;
