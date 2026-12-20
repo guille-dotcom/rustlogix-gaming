@@ -82,6 +82,31 @@
         '</strong><br><small>' + escapeHtml(server.ip || "IP no disponible") + (server.port ? ":" + escapeHtml(server.port) : "") +
         '</small></span><a href="' + escapeHtml(server.url) + '" target="_blank" rel="noopener noreferrer">VER EN BATTLEMETRICS ↗</a></div>').join("") + '</div>';
   }
+  const formatStat = (value, suffix = "") => value === null || value === undefined || !Number.isFinite(Number(value))
+    ? "No disponible" : Number(value).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + suffix;
+  async function loadGlobalStats(match, data, target) {
+    const endpoint = API + "/api/players/" + encodeURIComponent(match.playerId) + "/servers";
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(45000) });
+    if (!response.ok) throw new Error("No se pudieron consultar las estadísticas de BattleMetrics.");
+    const profile = await response.json();
+    const overviewResponse = await fetch(API + "/api/players/" + encodeURIComponent(match.playerId) + "/overview-playtime", {
+      signal: AbortSignal.timeout(7000)
+    });
+    const overview = overviewResponse.ok ? await overviewResponse.json() : null;
+    const bmHours = overview?.totalRustPlaytime != null ? Number(overview.totalRustPlaytime) / 60 : null;
+    const steamHours = data.steamRustHours ?? null;
+    const difference = bmHours !== null && steamHours !== null
+      ? Math.round((steamHours - bmHours) * 10) / 10 : null;
+    const firstSeen = profile?.profile?.firstSeen || null;
+    target.innerHTML = '<div class="rust-player-stats"><div class="rust-player-stats-heading"><span>ESTADÍSTICAS GENERALES DEL JUGADOR</span><small>DATOS GLOBALES · RUST</small></div><div class="rust-player-stats-grid">' +
+      '<div class="rust-player-stat"><small>SERVIDORES REGISTRADOS</small><strong>' + formatStat(profile?.rustServerCount) + '</strong></div>' +
+      '<div class="rust-player-stat"><small>HORAS TOTALES BATTLEMETRICS</small><strong>' + formatStat(bmHours, " h") + '</strong></div>' +
+      '<div class="rust-player-stat"><small>HORAS TOTALES RUST · STEAM</small><strong>' + formatStat(steamHours, " h") + '</strong></div>' +
+      '<div class="rust-player-stat"><small>DIFERENCIA STEAM / BM</small><strong>' + formatStat(difference, " h") + '</strong></div>' +
+      '<div class="rust-player-stat"><small>HORAS REGISTRADAS · ÚLTIMOS 7 DÍAS</small><strong>' + formatStat(profile?.weekRustPlaytime, " h") + '</strong></div>' +
+      '<div class="rust-player-stat"><small>PRIMERA VEZ VISTO POR BM</small><strong>' + (firstSeen ? escapeHtml(date(firstSeen)) : "No disponible") + '</strong></div>' +
+      '</div><p class="rust-player-stats-note">Las horas de Steam requieren una búsqueda mediante SteamID64 y que el perfil permita consultar sus juegos. Los datos no disponibles no se muestran como cero.</p></div>';
+  }
   function render(data) {
     const server = data.server;
     const header = '<div class="rust-server-player-server"><div><strong>' + escapeHtml(server.name) +
@@ -89,36 +114,35 @@
       ' · ' + escapeHtml(server.players ?? "—") + (server.maxPlayers ? "/" + escapeHtml(server.maxPlayers) : "") +
       ' jugadores</small></div><a href="' + escapeHtml(server.url) + '" target="_blank" rel="noopener noreferrer">BATTLEMETRICS ↗</a></div>';
     if (!data.matches?.length) {
-      const searchedPlayer = data.searchType === "steamid64_via_steam_name"
-        ? (data.resolvedPlayerName || "nombre de Steam no disponible")
-        : (data.resolvedPlayerName || data.playerQuery || "jugador");
+      const searchedPlayer = data.resolvedPlayerName || data.playerQuery || "jugador";
       const searchNote = data.searchType === "steamid64_via_steam_name"
         ? '<p class="rust-server-player-meta">SteamID64 consultado: ' + escapeHtml(data.playerQuery) +
-          '<br>Nombre público obtenido de Steam: <strong>' + escapeHtml(searchedPlayer) + '</strong></p>'
-        : "";
-      const partialNote = data.historyMayBePartial
-        ? " · El historial está incompleto: no se puede confirmar una ausencia."
-        : "";
+          '<br>Nombre público obtenido de Steam: <strong>' + escapeHtml(searchedPlayer) + '</strong></p>' : "";
       results.innerHTML = '<div class="rust-server-player-result">' + header +
         '<p class="rust-server-player-empty">No se encontró a <strong>' + escapeHtml(searchedPlayer) +
         '</strong> conectado ni en las sesiones registradas durante los últimos 60 minutos en este servidor.</p>' +
-        searchNote +
-        '<p class="rust-server-player-meta">Sesiones revisadas: ' + escapeHtml(data.sessionsChecked) +
-        partialNote + '</p></div>';
+        searchNote + '<p class="rust-server-player-meta">Sesiones revisadas: ' + escapeHtml(data.sessionsChecked) +
+        (data.historyMayBePartial ? " · Historial parcial: no se puede confirmar una ausencia." : "") + '</p></div>';
       return;
     }
     results.innerHTML = '<div class="rust-server-player-result">' + header +
-      data.matches.map(match => {
+      data.matches.map((match, index) => {
         const state = match.active
           ? '<div class="rust-server-player-state is-online"><i class="rust-player-active-dot"></i> CONECTADO AHORA</div>'
           : '<div class="rust-server-player-state is-recent">ACTIVIDAD EN LOS ÚLTIMOS 60 MINUTOS</div>';
-        return '<section style="padding-top:12px;border-top:1px solid #ffffff18">' + state +
-          '<strong>' + escapeHtml(match.playerName) + '</strong><p class="rust-server-player-meta">Inicio: ' +
-          escapeHtml(date(match.start)) + '<br>Fin: ' + escapeHtml(match.end ? date(match.end) : "Sesión sin hora de cierre") +
-          '</p><a href="' + escapeHtml(match.profileUrl) + '" target="_blank" rel="noopener noreferrer">ABRIR PERFIL DEL JUGADOR ↗</a></section>';
-      }).join("") +
-      '<p class="rust-server-player-meta">Sesiones revisadas: ' + escapeHtml(data.sessionsChecked) +
+        return '<section class="rust-server-player-match">' + state + '<strong>' + escapeHtml(match.playerName) +
+          '</strong><p class="rust-server-player-meta">Inicio: ' + escapeHtml(date(match.start)) +
+          (match.end ? '<br>Fin: ' + escapeHtml(date(match.end)) : '') +
+          '</p><a href="' + escapeHtml(match.profileUrl) + '" target="_blank" rel="noopener noreferrer">ABRIR PERFIL DEL JUGADOR ↗</a>' +
+          '<div id="rust-player-stats-' + index + '"><p class="rust-server-player-meta">Cargando estadísticas globales…</p></div></section>';
+      }).join("") + '<p class="rust-server-player-meta">Sesiones revisadas: ' + escapeHtml(data.sessionsChecked) +
       (data.historyMayBePartial ? " · Historial parcial: se alcanzó el límite de páginas consultadas." : "") + '</p></div>';
+    data.matches.forEach((match, index) => {
+      const target = document.getElementById("rust-player-stats-" + index);
+      if (target) loadGlobalStats(match, data, target).catch(error => {
+        target.innerHTML = '<p class="rust-server-player-meta">' + escapeHtml(error.message || "No se pudieron cargar las estadísticas.") + '</p>';
+      });
+    });
   }
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -135,7 +159,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ server, serverId: serverIdInput.value || null, player }),
-        signal: AbortSignal.timeout(35000)
+        signal: AbortSignal.timeout(55000)
       });
       const data = await response.json();
       if (response.status === 409 && Array.isArray(data.servers)) {
