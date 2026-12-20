@@ -62,6 +62,7 @@ const RAID_EXTRA = [
  ["oil-refinery","Refinería de petróleo pequeña","FABRICACIÓN Y OBJETOS",1500,{rocket:5,c4:3,satchel:6,ammo:159},{satchel:6}]
 ];
 for(const row of RAID_EXTRA) addRaidTarget(...row);
+addRaidTarget("armored-triangle-hatch","Trampilla triangular blindada","TRAMPILLAS",1000,{rocket:5,c4:3,satchel:15,ammo:250},{ammo:250});
 const BLOCK_ALIASES = [
  ["foundation","Cimiento cuadrado"],["triangle-foundation","Cimiento triangular"],
  ["floor","Suelo / techo"],["triangle-floor","Suelo / techo triangular"],
