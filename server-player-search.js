@@ -89,11 +89,10 @@
     const response = await fetch(endpoint, { signal: AbortSignal.timeout(45000) });
     if (!response.ok) throw new Error("No se pudieron consultar las estadísticas de BattleMetrics.");
     const profile = await response.json();
-    const overviewResponse = await fetch(API + "/api/players/" + encodeURIComponent(match.playerId) + "/overview-playtime", {
-      signal: AbortSignal.timeout(7000)
-    });
-    const overview = overviewResponse.ok ? await overviewResponse.json() : null;
-    const bmHours = overview?.totalRustPlaytime != null ? Number(overview.totalRustPlaytime) / 60 : null;
+    // La ruta /servers ya devuelve las estadísticas consultadas directamente a BattleMetrics.
+    // totalRustPlaytime viene en minutos; weekRustPlaytime ya viene en horas.
+    const bmHours = profile?.totalRustPlaytime != null
+      ? Number(profile.totalRustPlaytime) / 60 : null;
     const steamHours = data.steamRustHours ?? null;
     const difference = bmHours !== null && steamHours !== null
       ? Math.round((steamHours - bmHours) * 10) / 10 : null;
@@ -105,7 +104,7 @@
       '<div class="rust-player-stat"><small>DIFERENCIA STEAM / BM</small><strong>' + formatStat(difference, " h") + '</strong></div>' +
       '<div class="rust-player-stat"><small>HORAS REGISTRADAS · ÚLTIMOS 7 DÍAS</small><strong>' + formatStat(profile?.weekRustPlaytime, " h") + '</strong></div>' +
       '<div class="rust-player-stat"><small>PRIMERA VEZ VISTO POR BM</small><strong>' + (firstSeen ? escapeHtml(date(firstSeen)) : "No disponible") + '</strong></div>' +
-      '</div><p class="rust-player-stats-note">Las horas de Steam requieren una búsqueda mediante SteamID64 y que el perfil permita consultar sus juegos. Los datos no disponibles no se muestran como cero.</p></div>';
+      '</div><p class="rust-player-stats-note">Las horas de Steam requieren una búsqueda mediante SteamID64 y que el perfil permita consultar sus juegos. BattleMetrics puede no disponer de un total histórico consolidado; en ese caso se muestra como no disponible. La primera fecha corresponde a la sesión más antigua que devuelve su historial consultable.</p></div>';
   }
   function render(data) {
     const server = data.server;
