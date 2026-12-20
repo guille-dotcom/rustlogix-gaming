@@ -225,10 +225,16 @@ function renderTotals(){
   budgetResult.innerHTML='<div class="raid-budget-track"><i style="width:'+ratio+'%"></i></div><b>'+ (budget>=sulfur?"Te alcanza para todo el plan.":"Te faltan "+fmt(sulfur-budget)+" de azufre.")+'</b><span>Presupuesto: '+fmt(budget)+' · Plan: '+fmt(sulfur)+' · '+(sulfur?Math.floor(budget/sulfur*100):0)+'% cubierto</span>';
 }
 function render(){renderPlan();renderTotals();}
-function populateSelect(){
-  targetSelect.innerHTML=RAID_DATA.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join("");
+function populateSelect(filter=""){
+  const query=filter.trim().toLocaleLowerCase("es");
+  const filtered=RAID_DATA.filter(x=>!query||(x.name+" "+x.group).toLocaleLowerCase("es").includes(query));
+  targetSelect.innerHTML=[...new Set(filtered.map(x=>x.group))].map(group=>'<optgroup label="'+group+'">'+filtered.filter(x=>x.group===group).map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join("")+'</optgroup>').join("");
+  if(!filtered.length)targetSelect.innerHTML='<option value="">No se encontraron objetivos</option>';
   renderCompare();
 }
+const raidSearch=document.querySelector("#raid-search");
+raidSearch?.addEventListener("input",()=>populateSelect(raidSearch.value));
+
 targetSelect.addEventListener("change",renderCompare);
 document.querySelector("#raid-melee-side").addEventListener("change",renderMelee);
 addButton.addEventListener("click",()=>addTarget(targetSelect.value));
