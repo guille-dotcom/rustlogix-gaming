@@ -284,7 +284,6 @@ const server = http.createServer(async (req, res) => {
       // La ficha de BattleMetrics entrega el tiempo jugado en los metadatos
       // de la relación jugador-servidor, no necesariamente en included.server.
       playerOverviewUrl.searchParams.set("include", "server");
-       playerOverviewUrl.searchParams.set("page[size]", "100");
       const profileRequests = await Promise.allSettled([
         // Perfil base por separado: conserva los atributos First Seen / Last Seen.
         fetch(playerUrl, {
@@ -494,8 +493,8 @@ const server = http.createServer(async (req, res) => {
       }
       const playtimePartial = Boolean(nextPage);
       const profile = {
-        firstSeen: profileAttributes.createdAt || statisticsAttributes?.firstSeen || null,
-        lastSeen: profileAttributes.updatedAt || statisticsAttributes?.lastSeen || null,
+        firstSeen: profileAttributes.createdAt || null,
+        lastSeen: profileAttributes.updatedAt || null,
         private: Boolean(profileAttributes.private),
         positiveMatch: profileAttributes.positiveMatch ?? null,
         flags: profileFlags,
