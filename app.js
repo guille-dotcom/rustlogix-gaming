@@ -418,18 +418,26 @@ async function loadLolChampions(){
       const sections=Array.isArray(data?.sections)?data.sections:[];
       const entries=Array.isArray(data?.entries)?data.entries:[];
       const stats=Array.isArray(data?.stats)?data.stats:[];
+      const startingKeys=["startingItems","starting_items","startItems","start_items"];
+      const startingItems=startingKeys.map(key=>data?.[key]).find(Array.isArray)||[];
       const sectionHtml=sections.map(section=>{
-        const title=section?.title||"RECOMENDACIONES";
+        const originalTitle=String(section?.title||"RECOMENDACIONES");
+        const key=originalTitle.toLowerCase();
+        const isStarting=/starting|inicio|inicial/.test(key);
+        const isCore=/core items|core build|objetos principales/.test(key);
+        const title=isStarting?"OBJETOS INICIALES":isCore?"OBJETOS PRINCIPALES":originalTitle;
         const items=Array.isArray(section?.items)?section.items:[];
-        return '<article class="lol-matchup-build-card"><h4>'+escapeHTML(title)+'</h4>'+(items.length?'<ul>'+items.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:JSON.stringify(item))+'</li>').join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>')+'</article>';
+        const note=isStarting?"Compra estos objetos al comenzar la partida.":isCore?"Son los objetos que irás completando durante la partida.":"";
+        return '<article class="lol-matchup-build-card"><h4>'+escapeHTML(title)+'</h4>'+(note?'<p class="lol-matchup-build-muted">'+note+'</p>':"")+(items.length?'<ul>'+items.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:JSON.stringify(item))+'</li>').join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>')+'</article>';
       }).join("");
+      const startingHtml=startingItems.length?'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul>'+startingItems.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:item?.name||JSON.stringify(item))+'</li>').join("")+'</ul></article>':"";
       const entryHtml=entries.map((entry,index)=>{
         const image=typeof entry?.imageUrl==="string"&&entry.imageUrl.startsWith("https://")?'<img src="'+escapeHTML(entry.imageUrl)+'" alt="" loading="lazy">':"";
         const itemStats=Array.isArray(entry?.stats)?entry.stats:[];
         return '<article class="lol-matchup-build-item">'+image+'<div><b>'+((index+1)+'. '+escapeHTML(entry?.name||"Objeto"))+'</b>'+(entry?.subtitle?'<p>'+escapeHTML(entry.subtitle)+'</p>':"")+(entry?.tier?'<small>'+escapeHTML(entry.tier)+'</small>':"")+(itemStats.length?'<p>'+itemStats.map(x=>escapeHTML((x.label||"")+" "+(x.value||""))).join(" · ")+'</p>':"")+'</div></article>';
       }).join("");
       const statsHtml=stats.length?'<div class="lol-matchup-build-stats">'+stats.map(x=>'<div><b>'+escapeHTML(x.value??"—")+'</b><small>'+escapeHTML(x.label??"")+'</small></div>').join("")+'</div>':"";
-      const content=statsHtml+sectionHtml+entryHtml;
+      const content=statsHtml+startingHtml+sectionHtml+entryHtml;
       return content||'<p class="lol-matchup-build-muted">MetaBot no entregó una build estructurada para este campeón.</p>';
     }
     async function loadMatchupBuild(champion){
