@@ -30,7 +30,11 @@ soft:[["Motosierra",105,"21 s",3],["Motopico",167,"25 s",3],["Espada recuperada"
 hard:[["Motosierra",1042,"3 min 28 s",35],["Motopico",1667,"4 min 10 s",22],["Espada recuperada",250,"5 min 12 s",8],["Espada larga",167,"5 min 34 s",10],["Cuchillo de combate",480,"5 min 40 s",37],["Machete",358,"5 min 58 s",20],["Hoz",417,"6 min 15 s",8],["Hacha recuperada",334,"7 min 10 s",10],["Pico recuperado",417,"8 min 41 s",8],["Hacha",782,"11 min 44 s",12],["Pico",625,"15 min 38 s",11],["Hacha de piedra",1191,"17 min 52 s",46],["Pico de piedra",2193,"32 min 54 s",96],["Roca",12500,"4 h 30 min",368]]},
 "stone-wall":{
 soft:[["Motopico",667,"1 min 40 s",9],["Cuchillo de combate",409,"4 min 46 s",32],["Horca",250,"6 min 15 s",21],["Pico recuperado",358,"7 min 28 s",7],["Pico",417,"10 min 26 s",8],["Hacha recuperada",527,"10 min 59 s",10],["Espada larga",334,"11 min 8 s",23],["Machete",715,"11 min 55 s",29],["Hoz",834,"12 min 31 s",15],["Hacha",1000,"15 min",16],["Pico de piedra",782,"11 min 44 s",36],["Roca",2500,"54 min 10 s",76]],
-hard:[["Motopico",6667,"16 min 40 s",88],["Cuchillo de combate",4082,"47 min 37 s",314],["Horca",2500,"62 min 30 s",209],["Pico recuperado",3572,"1 h 14 min",65],["Pico",4167,"1 h 44 min",74],["Hacha recuperada",5264,"1 h 49 min",96],["Espada larga",3334,"1 h 51 min",223],["Machete",7143,"1 h 59 min",286],["Hoz",8334,"2 h 5 min",147],["Hacha",10000,"2 h 30 min",152],["Pico de piedra",7813,"1 h 57 min",356],["Roca",25000,"9 h 1 min",758]]}};
+hard:[["Motopico",6667,"16 min 40 s",88],["Cuchillo de combate",4082,"47 min 37 s",314],["Horca",2500,"62 min 30 s",209],["Pico recuperado",3572,"1 h 14 min",65],["Pico",4167,"1 h 44 min",74],["Hacha recuperada",5264,"1 h 49 min",96],["Espada larga",3334,"1 h 51 min",223],["Machete",7143,"1 h 59 min",286],["Hoz",8334,"2 h 5 min",147],["Hacha",10000,"2 h 30 min",152],["Pico de piedra",7813,"1 h 57 min",356],["Roca",25000,"9 h 1 min",758]]},
+"wood-door":{hard:[["Motosierra",1112,"3 min 42 s",38],["Espada de chatarra",267,"5 min 34 s",9],["Mandoble",178,"5 min 56 s",12],["Machete",381,"6 min 21 s",15],["Motopico",2667,"6 min 40 s",36]]},
+"sheet-door":{hard:[["Martillo de chatarra",1250,"20 min 50 s",23]]},
+"garage-door":{hard:[["Martillo de chatarra",3000,"50 min",54]]},
+"armored-door":{hard:[["Martillo de chatarra",5000,"83 min 20 s",90],["Lucero del alba",3334,"111 min 8 s",209],["Remo",6667,"138 min 54 s",152],["Porra de caramelo",11112,"185 min 12 s",506],["Porra de hueso",16667,"194 min 27 s",695]]}};
 const fmt = n => Math.round(n).toLocaleString("es-CL");
 const plan = [];
 const targetSelect = document.querySelector("#raid-target");
@@ -74,7 +78,7 @@ function renderPlan(){
 function renderCompare(){
  const item=RAID_DATA.find(x=>x.id===targetSelect.value)||RAID_DATA[0],extra=EXTRA_COUNTS[item.id]||{};
  const label=document.querySelector("#raid-compare-target");
- if(label)label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+fmt(item.hp)+" HP · LADO FUERTE";
+ if(label)label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+fmt(item.hp)+" HP"+(item.group==="PUERTAS"?" · SIN LADO DÉBIL":" · LADO FUERTE");
  compareBody.innerHTML=EXPLOSIVES.map(e=>{
   const count=item.counts[e.id]??extra[e.id]??null;
   let cost="—",note="";
@@ -88,10 +92,12 @@ function renderCompare(){
  renderMelee();
 }
 function renderMelee(){
- const item=RAID_DATA.find(x=>x.id===targetSelect.value)||RAID_DATA[0],side=document.querySelector("#raid-melee-side").value;
+ const item=RAID_DATA.find(x=>x.id===targetSelect.value)||RAID_DATA[0],sideControl=document.querySelector("#raid-melee-side-control"),sideSelect=document.querySelector("#raid-melee-side");
+ const isDoor=item.group==="PUERTAS",side=isDoor?"hard":sideSelect.value;
  const body=document.querySelector("#raid-melee-body"),label=document.querySelector("#raid-melee-target"),data=MELEE_DATA[item.id];
- if(!data){label.textContent="OBJETIVO: "+item.name.toUpperCase();body.innerHTML='<tr><td colspan="4">Todavía no hay datos de golpes verificados para esta estructura. No mostraremos estimaciones inventadas.</td></tr>';return;}
- label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+(side==="soft"?"LADO DÉBIL / INTERIOR":"LADO FUERTE / EXTERIOR");
+ sideControl.hidden=isDoor;
+ if(!data||!data[side]){label.textContent="OBJETIVO: "+item.name.toUpperCase()+(isDoor?" · SIN LADO DÉBIL":"");body.innerHTML='<tr><td colspan="4">Todavía no hay datos de golpes verificados para esta estructura. No mostraremos estimaciones inventadas.</td></tr>';return;}
+ label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+(isDoor?"SIN LADO DÉBIL (PROTECCIÓN EXTERIOR)":side==="soft"?"LADO DÉBIL / INTERIOR":"LADO FUERTE / EXTERIOR");
  body.innerHTML=data[side].map(([tool,hits,time,worn],i)=>'<tr><td><b>'+escapeHtml(tool)+'</b>'+(i===0?'<small>Más rápido en esta lista</small>':'')+'</td><td>'+fmt(hits)+'</td><td>'+time+'</td><td>'+fmt(worn)+'</td></tr>').join("");
 }
 function getCraftingMaterials(){
