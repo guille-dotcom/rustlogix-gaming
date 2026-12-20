@@ -363,8 +363,12 @@ const server = http.createServer(async (req, res) => {
       // Limitamos la petición inicial a los últimos 60 minutos.
       const historyStop = new Date();
       const historyStart = new Date(cutoff);
-      sessionsUrl.searchParams.set("start", historyStart.toISOString());
-      sessionsUrl.searchParams.set("stop", historyStop.toISOString());
+      // BattleMetrics espera fechas ISO 8601 en UTC sin fracciones de segundo.
+      const toBattleMetricsTime = date => date.toISOString().replace(/\.\d{3}Z$/, "Z");
+      sessionsUrl.searchParams.set("start", toBattleMetricsTime(historyStart));
+      sessionsUrl.searchParams.set("stop", toBattleMetricsTime(historyStop));
+      // Registrar la URL sin credenciales para confirmar los parámetros enviados.
+      console.log("[SERVER PLAYER SEARCH] Server session history URL", sessionsUrl.toString());
       // Seguimos page.links.next si BattleMetrics devuelve más páginas.
       let nextUrl = sessionsUrl.toString();
       while (nextUrl && pagesRead < 10) {
