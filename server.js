@@ -393,6 +393,7 @@ const server = http.createServer(async (req, res) => {
               attributesKeys: Object.keys(resource.attributes || {}),
               meta: resource.meta || null,
               attributesJson: JSON.stringify(resource.attributes || {}),
+              responseJson: JSON.stringify(body || {}).slice(0, 12000),
               firstIncluded: body?.included?.[0] ? {
                 type: body.included[0].type,
                 keys: Object.keys(body.included[0]),
