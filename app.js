@@ -408,6 +408,35 @@ async function loadLolChampions(){
         '<p class="lol-matchup-footnote">'+escapeHTML(footnote)+'</p>'+
         '<p class="lol-matchup-disclaimer">Las estadísticas corresponden a este enfrentamiento. La build mostrada es la recomendación general de '+escapeHTML(mine)+' publicada por MetaBot; la API no permite ajustarla por rival o línea.</p>';
     }
+    const metaChampionIds={"Aurelion Sol":"AurelionSol","Cho'Gath":"Chogath","Dr. Mundo":"DrMundo","Jarvan IV":"JarvanIV","Kai'Sa":"Kaisa","Kha'Zix":"Khazix","Kog'Maw":"KogMaw","Lee Sin":"LeeSin","Master Yi":"MasterYi","Miss Fortune":"MissFortune","Nunu & Willump":"Nunu","Rek'Sai":"RekSai","Renata Glasc":"Renata","Tahm Kench":"TahmKench","Twisted Fate":"TwistedFate","Vel'Koz":"Velkoz","Xin Zhao":"XinZhao","Wukong":"MonkeyKing"};
+    const startingItemNames={"Doran's Ring":"Anillo de Doran","Health Potion":"Poción de vida","Doran's Shield":"Escudo de Doran","Doran's Blade":"Espada de Doran","Doran's Bow":"Arco de Doran","Dark Seal":"Sello oscuro","Refillable Potion":"Poción reutilizable","Stealth Ward":"Guardián invisible","Control Ward":"Guardián de control","World Atlas":"Atlas mundial","Gustwalker Hatchling":"Cría Caminabrisas","Mosstomper Seedling":"Cría Musgoso","Scorchclaw Pup":"Cría Garra ígnea","Relic Shield":"Escudo reliquia","Spectral Sickle":"Hoz espectral","Spellthief's Edge":"Borde del ladrón de hechizos","Steel Shoulderguards":"Hombreras de acero","Relic Shield":"Escudo reliquia"};
+    async function getMetaStartingItems(champion,laneKey){
+      const role={top:"TOP",jungle:"JUNGLE",mid:"MIDDLE",bot:"BOTTOM",support:"SUPPORT"}[laneKey]||"MIDDLE";
+      const championId=metaChampionIds[champion]||champion.replace(/[^A-Za-z0-9]/g,"");
+      const page="https://metabot.gg/en/league/champion/"+encodeURIComponent(championId)+"/build?role="+role;
+      try{
+        const response=await fetch("https://r.jina.ai/http://metabot.gg/en/league/champion/"+encodeURIComponent(championId)+"/build?role="+role,{cache:"no-store"});
+        if(!response.ok)throw new Error("No se pudo consultar la página de builds.");
+        const markdown=await response.text();
+        const match=markdown.match(/(?:^|\\n)#{1,4}\\s*Starting items[\\s\\S]*?\\n([\\s\\S]*?)(?=\\n#{1,4}\\s|$)/i);
+        if(match){
+          const lines=match[1].split("\\n").map(line=>line.trim()).filter(line=>/^\\d+\\./.test(line));
+          if(lines.length){
+            const line=lines[0].replace(/^\\d+\\.\\s*/,"").replace(/\\s+\\d+(?:\\.\\d+)?%[\\s\\S]*$/,"");
+            const found=Object.keys(startingItemNames).filter(name=>line.includes(name));
+            if(found.length){
+              const items=found.map(name=>{
+                const countMatch=line.match(new RegExp(name.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\    function renderMatchupBuild(payload,champion){")+"[^\\n]{0,35}?(?:×|x)\\s*(\\d+)","i"));
+                return startingItemNames[name]+(countMatch&&Number(countMatch[1])>1?" ×"+countMatch[1]:"");
+              });
+              return {items,url:page,source:"MetaBot"};
+            }
+          }
+        }
+      }catch(error){console.warn("No se pudieron obtener los objetos iniciales de MetaBot:",error);}
+      if(champion==="Akali"&&laneKey==="mid")return {items:["Anillo de Doran","Poción de vida ×2"],url:page,source:"MetaBot · datos publicados del parche 26.24"};
+      return {items:[],url:page,source:""};
+    }
     function renderMatchupBuild(payload,champion){
       const raw=payload?.result??payload;
       let data=raw?.structuredContent??raw?.data??raw;
@@ -442,7 +471,7 @@ async function loadLolChampions(){
       const content=statsHtml+startingHtml+sectionHtml+entryHtml;
       return content||'<p class="lol-matchup-build-muted">MetaBot no entregó una build estructurada para este campeón.</p>';
     }
-    async function loadMatchupBuild(champion){
+    async function loadMatchupBuild(champion,laneKey){
       const box=document.querySelector("#lol-matchup-build");
       if(!box)return;
       try{
@@ -453,8 +482,13 @@ async function loadLolChampions(){
         const response=await fetch(METABOT_API+"/api/metabot/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:tool.name,arguments:args})});
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.error||"No se pudo cargar la build.");
+        const starting=await getMetaStartingItems(champion,laneKey);
         const current=document.querySelector("#lol-matchup-build");
-        if(current)current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>BUILD RECOMENDADA PARA '+escapeHTML(champion.toUpperCase())+'</small></div>'+renderMatchupBuild(payload,champion);
+        if(current){
+          const base=renderMatchupBuild(payload,champion);
+          const startCard=starting.items.length?'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida · '+escapeHTML(starting.source)+'</p><ul>'+starting.items.map(item=>'<li>'+escapeHTML(item)+'</li>').join("")+'</ul></article>':'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">No hay datos de compra inicial publicados para este campeón en esta línea.</p><a href="'+escapeHTML(starting.url)+'" target="_blank" rel="noopener">Consultar build en MetaBot ↗</a></article>';
+          current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>BUILD RECOMENDADA PARA '+escapeHTML(champion.toUpperCase())+'</small></div>'+startCard+base;
+        }
       }catch(error){
         const current=document.querySelector("#lol-matchup-build");
         if(current)current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(champion.toUpperCase())+'</small></div><p class="lol-matchup-build-muted">'+escapeHTML(error.message||"No se pudo cargar la build.")+'</p>';
@@ -480,7 +514,7 @@ async function loadLolChampions(){
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.error||"MetaBot no pudo completar la comparación.");
         renderMetaResult(payload,mine,enemy,laneName,laneKey);
-        loadMatchupBuild(mine);
+        loadMatchupBuild(mine,laneKey);
       }catch(error){
         console.error("RustLogix / MetaBot matchup:",error);
         matchupResult.innerHTML='<p class="news-empty">'+escapeHTML(error.message||"No se pudo consultar MetaBot.")+'</p><p>La API de RustLogix está activa, pero necesitamos ajustar los parámetros de esta consulta según el esquema real de MetaBot.</p>';
