@@ -324,15 +324,14 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      // Consultar el historial directamente desde el servidor seleccionado.
-      // En los recursos session, BattleMetrics expone el último nombre visto
-      // en attributes.name; no dependemos de include=player ni de una búsqueda
-      // global que pueda devolver sesiones de otros servidores.
-      const sessionsUrl = new URL(
-        "https://api.battlemetrics.com/servers/" +
-        encodeURIComponent(selectedServer.id) +
-        "/relationships/sessions"
-      );
+      // Consultar sesiones filtradas por el servidor seleccionado.
+      // La relación /servers/{id}/relationships/sessions devuelve HTTP 400
+      // en esta API; usamos el endpoint /sessions que ya acepta filter[servers]
+      // y pedimos include=player para recuperar el nombre público de BattleMetrics.
+      const sessionsUrl = new URL("https://api.battlemetrics.com/sessions");
+      sessionsUrl.searchParams.set("filter[servers]", selectedServer.id);
+      sessionsUrl.searchParams.set("include", "player");
+      sessionsUrl.searchParams.set("version", "^0.1.0");
       sessionsUrl.searchParams.set("page[size]", "100");
       const cutoff = Date.now() - 60 * 60_000;
       let nextUrl = sessionsUrl.toString();
@@ -369,10 +368,10 @@ const server = http.createServer(async (req, res) => {
       for (const session of sessions) {
         const attrs = session.attributes || {};
         const playerId = session.relationships?.player?.data?.id || null;
-        // La relación del servidor puede devolver sesiones sin recursos
-        // incluidos. attributes.name contiene el nombre observado en sesión.
+        // El nombre se obtiene del recurso player incluido por BattleMetrics.
+        // attributes.name de la sesión no es un campo garantizado.
         const includedPlayer = playerId ? playersById.get(String(playerId)) : null;
-        const playerName = attrs.name || includedPlayer?.attributes?.name || "";
+        const playerName = includedPlayer?.attributes?.name || attrs.name || "";
         if (!playerName) continue;
         // Tanto si se escribió un nombre como un SteamID64, se compara el
         // nombre público resuelto contra el nombre observado en ESTE servidor.
