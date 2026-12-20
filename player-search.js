@@ -28,10 +28,43 @@
   }
 
 
+
+  let extensionAvailabilityPromise = null;
+
+  function hasRustLogixExtension() {
+    if (extensionAvailabilityPromise) return extensionAvailabilityPromise;
+    extensionAvailabilityPromise = new Promise(resolve => {
+      const requestId = "rl-ping-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+      const onMessage = event => {
+        if (event.source !== window || event.origin !== location.origin) return;
+        const message = event.data;
+        if (message?.source === "RUSTLOGIX_EXTENSION" &&
+            message.type === "EXTENSION_READY" &&
+            message.requestId === requestId) {
+          window.removeEventListener("message", onMessage);
+          clearTimeout(timer);
+          resolve(true);
+        }
+      };
+      const timer = setTimeout(() => {
+        window.removeEventListener("message", onMessage);
+        resolve(false);
+      }, 1200);
+      window.addEventListener("message", onMessage);
+      window.postMessage({
+        source: "RUSTLOGIX_WEB",
+        type: "PING_EXTENSION",
+        requestId
+      }, location.origin);
+    });
+    return extensionAvailabilityPromise;
+  }
+
   function lookupOverviewWithExtension(player) {
-    return new Promise(resolve => {
-      if (!window.chrome?.runtime && !window.postMessage) {
-        resolve({ ok: false, error: "No se detectó la extensión RustLogix." });
+    return new Promise(async resolve => {
+      const available = await hasRustLogixExtension();
+      if (!available) {
+        resolve({ ok: false, error: "Instala y activa la extensión RustLogix en Chrome para consultar el Overview." });
         return;
       }
       const requestId = "rl-" + Date.now() + "-" + Math.random().toString(36).slice(2);
