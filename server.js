@@ -608,51 +608,9 @@ const server = http.createServer(async (req, res) => {
       }
       const profileAttributes = profileJson?.data?.attributes || {};
 
-      // El endpoint JSON de jugadores no expone First Seen global. La página
-      // pública Overview sí lo muestra; recuperar su <time datetime> oficial.
+      // First Seen se obtiene de los metadatos JSON de BattleMetrics.
+      // No descargamos la página pública: desde Render responde HTTP 403.
       let publicFirstSeen = null;
-      try {
-        const publicResponse = await fetch(
-          "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId),
-          {
-            headers: {
-              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
-              "Accept": "text/html,application/xhtml+xml"
-            },
-            signal: AbortSignal.timeout(9000)
-          }
-        );
-        console.log("[PLAYER SERVERS] BattleMetrics public profile HTTP:", playerId, {
-          status: publicResponse.status,
-          ok: publicResponse.ok,
-          contentType: publicResponse.headers.get("content-type") || null
-        });
-        if (publicResponse.ok) {
-          const publicHtml = await publicResponse.text();
-          // BattleMetrics publica First Seen en pares <dt>/<dd><time datetime>.
-          // Puede incluir dos bloques (vista clásica y componente localizado).
-          // Priorizar esa estructura exacta para no confundirlo con Last Seen.
-          const firstSeenDates = [...publicHtml.matchAll(
-            /<dt\b[^>]*>\s*First\s*Seen\s*<\/dt>\s*<dd\b[^>]*>[\s\S]{0,500}?<time\b[^>]*\bdatetime=["']([^"']+)["']/gi
-          )].map(match => match[1]);
-          const fallbackFirstSeen = publicHtml.match(
-            /First\s*Seen[\s\S]{0,1800}?<time\b[^>]*\bdatetime=["']([^"']+)["']/i
-          )?.[1];
-          const firstSeenMatch = [...firstSeenDates, fallbackFirstSeen]
-            .find(value => value && Number.isFinite(Date.parse(value)));
-          if (firstSeenMatch) {
-            publicFirstSeen = new Date(firstSeenMatch).toISOString();
-          }
-          console.log("[PLAYER SERVERS] First Seen público:", playerId, {
-            status: publicResponse.status,
-            labelFound: /First\s*Seen/i.test(publicHtml),
-            datesFound: firstSeenDates.length,
-            officialDate: publicFirstSeen
-          });
-        }
-      } catch (error) {
-        console.warn("[PLAYER SERVERS] No se pudo leer First Seen de Overview público:", playerId, error?.message || error);
-      }
 
       // BattleMetrics Overview: consulta directamente las estadísticas del perfil,
       // igual que la vista de estadísticas del jugador, sin sumar servidores.
@@ -743,6 +701,37 @@ const server = http.createServer(async (req, res) => {
         }
       }
       const aggregateHasMorePages = Boolean(nextAggregatePage);
+
+      // BattleMetrics puede exponer First Seen en los metadatos del jugador
+      // o en la relación de cada servidor. Si solo hay fechas por servidor,
+      // usamos la más antigua entre los servidores Rust recibidos.
+      const validFirstSeen = value =>
+        typeof value === "string" && Number.isFinite(Date.parse(value));
+      const directFirstSeenCandidates = [
+        profileJson?.data?.meta?.firstSeen,
+        profileJson?.data?.attributes?.firstSeen,
+        aggregateJson?.data?.meta?.firstSeen,
+        aggregateJson?.data?.attributes?.firstSeen
+      ].filter(validFirstSeen);
+      const serverFirstSeenCandidates = included
+        .filter(item => item?.type === "server")
+        .map(item => item?.meta?.firstSeen || item?.attributes?.firstSeen)
+        .filter(validFirstSeen);
+      const firstSeenCandidates = [...directFirstSeenCandidates, ...serverFirstSeenCandidates];
+      if (firstSeenCandidates.length) {
+        publicFirstSeen = new Date(
+          Math.min(...firstSeenCandidates.map(value => Date.parse(value)))
+        ).toISOString();
+      }
+      console.log("[PLAYER SERVERS] First Seen metadata diagnostic:", playerId, {
+        profileMetaFirstSeen: profileJson?.data?.meta?.firstSeen || null,
+        profileAttributeFirstSeen: profileJson?.data?.attributes?.firstSeen || null,
+        aggregateMetaFirstSeen: aggregateJson?.data?.meta?.firstSeen || null,
+        serverCount: included.filter(item => item?.type === "server").length,
+        serverFirstSeenCount: serverFirstSeenCandidates.length,
+        aggregatePagesComplete: !aggregateHasMorePages,
+        officialDate: publicFirstSeen
+      });
 
       // Obtener la relación completa de servidores del jugador. El include=server
       // puede traer una colección incompleta; la relación paginada permite comprobar
