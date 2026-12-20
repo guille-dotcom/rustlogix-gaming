@@ -369,7 +369,6 @@ const server = http.createServer(async (req, res) => {
         );
         sessionsUrl.searchParams.set("include", "server");
         sessionsUrl.searchParams.set("version", "^0.1.0");
-        sessionsUrl.searchParams.set("sort", "-start");
         sessionsUrl.searchParams.set("page[size]", "100");
         let nextUrl = sessionsUrl.toString();
         let profilePages = 0;
