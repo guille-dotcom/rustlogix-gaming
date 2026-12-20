@@ -236,13 +236,14 @@ const server = http.createServer(async (req, res) => {
 
       const filteredUrl = new URL("https://api.battlemetrics.com/sessions");
       filteredUrl.searchParams.set("filter[players]", playerId);
+      filteredUrl.searchParams.set("version", "^0.1.0");
       filteredUrl.searchParams.set("page[size]", "10");
       filteredUrl.searchParams.set("sort", "-start");
       filteredUrl.searchParams.set("include", "server");
 
       let json = null;
       let lastStatus = 502;
-      for (const sessionsUrl of [relationshipUrl, filteredUrl]) {
+      for (const sessionsUrl of [filteredUrl, relationshipUrl]) {
         const response = await fetch(sessionsUrl, { headers, signal: AbortSignal.timeout(8000) });
         if (!response.ok) {
           lastStatus = response.status;
