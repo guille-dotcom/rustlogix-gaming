@@ -138,8 +138,9 @@
         const state = match.active
           ? '<div class="rust-server-player-state is-online"><i class="rust-player-active-dot"></i> CONECTADO AHORA</div>'
           : '<div class="rust-server-player-state is-recent">ACTIVIDAD EN LOS ÚLTIMOS 60 MINUTOS</div>';
-        return '<section class="rust-server-player-match">' + state + '<strong>' + escapeHtml(match.playerName) +
-          '</strong><p class="rust-server-player-meta">Inicio: ' + escapeHtml(date(match.start)) +
+        return '<section class="rust-server-player-match">' + state +
+          (data.steamAvatar ? '<div class="rust-server-player-identity"><img class="rust-server-player-steam-avatar" src="' + escapeHtml(data.steamAvatar) + '" alt="Avatar de Steam de ' + escapeHtml(match.playerName) + '" loading="lazy" referrerpolicy="no-referrer"><strong>' + escapeHtml(match.playerName) + '</strong></div>' : '<strong>' + escapeHtml(match.playerName) + '</strong>') +
+          '<p class="rust-server-player-meta">Inicio: ' + escapeHtml(date(match.start)) +
           (match.end ? '<br>Fin: ' + escapeHtml(date(match.end)) : '') +
           '</p><a href="' + escapeHtml(match.profileUrl) + '" target="_blank" rel="noopener noreferrer">ABRIR PERFIL DEL JUGADOR ↗</a>' +
           '<div id="rust-player-stats-' + index + '"><p class="rust-server-player-meta">Cargando estadísticas globales…</p></div></section>';
