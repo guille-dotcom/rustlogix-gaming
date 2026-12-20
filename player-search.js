@@ -40,8 +40,8 @@
 
     const cards = matches.map((match, index) => {
       const state = match.active
-        ? '<div class="rust-player-online-banner"><i class="rust-player-active-dot"></i><span><strong>CONECTADO AHORA</strong><small>Sesión activa en el servidor seleccionado</small></span></div>'
-        : '<div class="rust-player-online-banner"><span><strong>SESIÓN RECIENTE</strong><small>Actividad registrada durante los últimos 60 minutos</small></span></div>';
+        ? '<div class="rust-player-online-banner is-online"><i class="rust-player-active-dot"></i><span><strong>CONECTADO AHORA</strong><small>Sesión activa en el servidor seleccionado</small></span></div>'
+        : '<div class="rust-player-online-banner is-offline"><i class="rust-player-offline-dot"></i><span><strong>OFFLINE</strong><small>Sesión finalizada durante los últimos 60 minutos</small></span></div>';
       return '<article class="rust-player-result">' +
         '<div class="rust-player-result-heading"><div><small>COINCIDENCIA #' + (index + 1) + '</small><h3>' + escapeHtml(match.playerName) + '</h3></div><span>NOMBRE IDÉNTICO</span></div>' +
         state +
