@@ -303,6 +303,12 @@ const server = http.createServer(async (req, res) => {
         try { return await result.value.json(); } catch { return null; }
       }
       const [profileJson, aggregateJson, flagsJson, notesJson] = await Promise.all(profileRequests.map(settledJson));
+      console.log("[PLAYER SERVERS] BattleMetrics response statuses:", playerId,
+        profileRequests.map((result, index) => ({
+          request: ["profile", "aggregate", "flags", "notes"][index],
+          status: result?.status === "fulfilled" ? (result.value ? result.value.status : "no-response") : "rejected",
+          ok: result?.status === "fulfilled" ? Boolean(result.value?.ok) : false
+        })));
       const profileAttributes = profileJson?.data?.attributes || {};
 
       // BattleMetrics devuelve el tiempo acumulado en meta.timePlayed
@@ -361,6 +367,15 @@ const server = http.createServer(async (req, res) => {
         })
         .map(relation => String(relation.id || ""))
         .filter(Boolean))];
+      console.log("[PLAYER SERVERS] Rust playtime diagnostics:", playerId, {
+        includedCount: included.length,
+        includedServerCount: bmServersForPlaytime.size,
+        includedGameIds: [...gameNames.keys()],
+        rustGameIds: [...rustGameIds],
+        serverRelationshipCount: serverRelations.length,
+        rustServerCount: rustServerIds.length,
+        totalRustPlaytimeFromIncluded: totalRustPlaytime
+      });
 
       if (totalRustPlaytime === null && rustServerIds.length > 0 && rustServerIds.length <= 100) {
         const perServerSeconds = [];
