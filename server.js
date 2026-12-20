@@ -358,17 +358,14 @@ const server = http.createServer(async (req, res) => {
         "https://api.battlemetrics.com/servers/" +
         encodeURIComponent(selectedServer.id) +
         "/relationships/sessions";
-      // BattleMetrics separa las sesiones de un intervalo (start/stop) de las
-      // sesiones activas en un instante concreto (timestamp). Consultamos ambas:
-      // una sesión activa puede haber empezado hace más de 60 minutos.
-      const toBattleMetricsTime = date => date.toISOString().replace(/\.\d{3}Z$/, "Z");
+      // Este endpoint de BattleMetrics solo admite el intervalo start/stop.
+      // No admite timestamp; las sesiones activas iniciadas antes del intervalo
+      // no pueden obtenerse mediante esta relación de sesiones.
       const historyStop = new Date();
       const historyStart = new Date(cutoff);
       const recentSessionsUrl = new URL(sessionsEndpoint);
-      recentSessionsUrl.searchParams.set("start", toBattleMetricsTime(historyStart));
-      recentSessionsUrl.searchParams.set("stop", toBattleMetricsTime(historyStop));
-      const activeSessionsUrl = new URL(sessionsEndpoint);
-      activeSessionsUrl.searchParams.set("timestamp", toBattleMetricsTime(historyStop));
+      recentSessionsUrl.searchParams.set("start", historyStart.toISOString());
+      recentSessionsUrl.searchParams.set("stop", historyStop.toISOString());
 
       const readSessionPages = async (initialUrl, label) => {
         let next = initialUrl.toString();
@@ -413,14 +410,7 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      // El snapshot timestamp es complementario. Algunas respuestas/API keys de
-      // BattleMetrics lo rechazan con HTTP 400; en ese caso no rompemos la búsqueda.
-      try {
-        console.log("[SERVER PLAYER SEARCH] Active session snapshot URL", activeSessionsUrl.toString());
-        await readSessionPages(activeSessionsUrl, "Active session snapshot");
-      } catch (snapshotError) {
-        console.warn("[SERVER PLAYER SEARCH] Active session snapshot omitido; se conserva el historial reciente:", snapshotError.message);
-      }
+
 
       // El snapshot y el intervalo pueden devolver la misma sesión.
       const uniqueSessions = new Map();
