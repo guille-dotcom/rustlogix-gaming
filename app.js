@@ -422,7 +422,7 @@ async function loadLolChampions(){
         const sectionMatch=markdown.match(/###\s*Starting items([\s\S]*?)(?=\n###\s|\n##\s|$)/i);
         const section=sectionMatch?.[1]||"";
         const lines=section.split("\n").map(value=>value.trim()).filter(Boolean);
-        const candidates=lines.filter(value=>/^\\d+\\./.test(value)||/^\\|/.test(value));
+        const candidates=lines.filter(value=>Object.keys(startingItemNames).some(name=>value.toLowerCase().includes(name.toLowerCase())));
         for(const line of candidates){
           const found=Object.keys(startingItemNames).filter(name=>line.includes(name));
           if(!found.length)continue;
