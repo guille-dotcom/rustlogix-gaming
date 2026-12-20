@@ -281,34 +281,26 @@ const server = http.createServer(async (req, res) => {
         });
       }
       const selectedServer = candidates[0];
-      let matchedPlayerIds = new Set();
+      // Si se introduce un SteamID64, primero obtenemos el nombre público
+      // directamente desde Steam. BattleMetrics solo se consulta después,
+      // dentro del historial del servidor seleccionado.
+      let resolvedPlayerName = playerQuery;
       if (isSteamId) {
-        const matchResponse = await fetch("https://api.battlemetrics.com/players/match", {
-          method: "POST",
-          headers: { ...headers, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            data: [{
-              type: "identifier",
-              attributes: { type: "steamID", identifier: playerQuery }
-            }]
-          }),
-          signal: AbortSignal.timeout(9000)
-        });
-        if (matchResponse.status === 403) {
-          return send(res, 403, {
-            error: "BattleMetrics restringe la búsqueda por SteamID64 a propietarios o administradores autorizados del servidor. Prueba con el nombre público del jugador."
-          });
+        const steamKey = process.env.STEAM_API_KEY;
+        if (!steamKey) {
+          return send(res, 503, { error: "Falta STEAM_API_KEY en las variables de Render para resolver el nombre del jugador en Steam." });
         }
-        if (!matchResponse.ok) {
-          return send(res, 502, { error: "BattleMetrics no pudo resolver ese SteamID64 (HTTP " + matchResponse.status + ")." });
+        const steamUrl = new URL("https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/");
+        steamUrl.searchParams.set("key", steamKey);
+        steamUrl.searchParams.set("steamids", playerQuery);
+        const steamResponse = await fetch(steamUrl, { signal: AbortSignal.timeout(7000) });
+        if (!steamResponse.ok) {
+          return send(res, 502, { error: "Steam no pudo consultar ese perfil (HTTP " + steamResponse.status + ")." });
         }
-        const matchJson = await matchResponse.json();
-        for (const item of matchJson.data || []) {
-          const id = item.relationships?.player?.data?.id || (item.type === "player" ? item.id : null);
-          if (id) matchedPlayerIds.add(String(id));
-        }
-        if (!matchedPlayerIds.size) {
-          return send(res, 404, { error: "BattleMetrics no encontró un perfil autorizado para ese SteamID64." });
+        const steamJson = await steamResponse.json();
+        resolvedPlayerName = steamJson?.response?.players?.[0]?.personaname || "";
+        if (!resolvedPlayerName) {
+          return send(res, 404, { error: "Steam no devolvió un nombre público para ese SteamID64. Comprueba que el perfil sea accesible." });
         }
       }
 
@@ -356,9 +348,10 @@ const server = http.createServer(async (req, res) => {
         const player = playersById.get(String(playerId));
         if (!player) continue;
         const playerName = player.attributes?.name || "Jugador sin nombre";
-        const steamIdMatch = isSteamId && matchedPlayerIds.has(String(playerId));
-        const nameMatch = !isSteamId && normalize(playerName) === normalize(playerQuery);
-        if (!(isSteamId ? steamIdMatch : nameMatch)) continue;
+        // Tanto si el usuario escribió un nombre como un SteamID64,
+        // la comparación se realiza por nombre dentro de este servidor.
+        const nameMatch = normalize(playerName) === normalize(resolvedPlayerName);
+        if (!nameMatch) continue;
         const start = attrs.start || attrs.firstTime || null;
         const stop = attrs.stop || attrs.lastTime || null;
         const startMs = start ? Date.parse(start) : NaN;
@@ -388,7 +381,8 @@ const server = http.createServer(async (req, res) => {
           url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(selectedServer.id)
         },
         playerQuery,
-        searchType: isSteamId ? "steamid64" : "name",
+        resolvedPlayerName,
+        searchType: isSteamId ? "steamid64_via_steam_name" : "name",
         windowMinutes: 60,
         sessionsChecked: sessions.length,
         pagesRead,
