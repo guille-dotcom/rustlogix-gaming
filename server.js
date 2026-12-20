@@ -364,7 +364,9 @@ const server = http.createServer(async (req, res) => {
         const statisticsResponse = await fetch(statisticsUrl, {
           headers: {
             "Accept": "application/json, text/plain, */*",
-            "User-Agent": "Mozilla/5.0 (compatible; RustLogix/1.0)"
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Referer": "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId),
+            "Origin": "https://www.battlemetrics.com"
           },
           signal: AbortSignal.timeout(9000)
         });
@@ -376,12 +378,16 @@ const server = http.createServer(async (req, res) => {
           const seconds = Number(statisticsAttributes?.timePlayed);
           if (Number.isFinite(seconds) && seconds >= 0) {
             totalRustPlaytime = Math.round(seconds / 60);
+            console.log("BattleMetrics lifetime Rust playtime loaded:", playerId, seconds, "seconds");
+          } else {
+            console.warn("BattleMetrics statistics response has no Rust timePlayed:", playerId, JSON.stringify(statisticsJson?.data?.map(item => ({ id: item?.id, game: item?.relationships?.game?.data?.id, timePlayed: item?.attributes?.timePlayed }))));
           }
         } else {
-          console.warn("BattleMetrics time-played-statistics HTTP:", statisticsResponse.status);
+          const detail = (await statisticsResponse.text()).slice(0, 300);
+          console.warn("BattleMetrics time-played-statistics HTTP:", statisticsResponse.status, playerId, detail);
         }
       } catch (statisticsError) {
-        console.warn("BattleMetrics time-played-statistics unavailable:", statisticsError?.message || statisticsError);
+        console.warn("BattleMetrics time-played-statistics unavailable:", playerId, statisticsError?.message || statisticsError);
       }
 
       // Si la API no entrega el acumulado, leer el elemento <time datetime="PT...">
