@@ -410,16 +410,16 @@ const server = http.createServer(async (req, res) => {
         if (playerId && !profileIds.has(String(playerId))) continue;
         const start = attrs.start || attrs.firstTime || null;
         const stop = attrs.stop ?? null;
-        const lastActivity = stop || attrs.lastTime || null;
         const startMs = start ? Date.parse(start) : NaN;
-        const stopMs = lastActivity ? Date.parse(lastActivity) : NaN;
+        const stopMs = stop ? Date.parse(stop) : NaN;
+        const lastActivityMs = attrs.lastTime ? Date.parse(attrs.lastTime) : NaN;
         // BattleMetrics marca una sesión activa cuando attributes.stop es null/vacío.
         // lastTime puede existir durante una sesión activa y no debe convertirla en offline.
         const active = (stop === null || stop === "") &&
           Number.isFinite(startMs) && startMs <= Date.now() + 5 * 60_000;
         const activityMs = active
           ? Date.now()
-          : (Number.isFinite(stopMs) ? stopMs : Number.isFinite(startMs) ? startMs : NaN);
+          : (Number.isFinite(stopMs) ? stopMs : Number.isFinite(lastActivityMs) ? lastActivityMs : Number.isFinite(startMs) ? startMs : NaN);
         if (!active && (!Number.isFinite(activityMs) || activityMs < cutoff ||
             activityMs > Date.now() + 5 * 60_000)) continue;
         const key = String(session.id);
