@@ -284,6 +284,7 @@ const server = http.createServer(async (req, res) => {
       // La ficha de BattleMetrics entrega el tiempo jugado en los metadatos
       // de la relación jugador-servidor, no necesariamente en included.server.
       playerOverviewUrl.searchParams.set("include", "server");
+       playerOverviewUrl.searchParams.set("page[size]", "100");
       const profileRequests = await Promise.allSettled([
         // Perfil base por separado: conserva los atributos First Seen / Last Seen.
         fetch(playerUrl, {
@@ -316,62 +317,45 @@ const server = http.createServer(async (req, res) => {
       }
       const profileAttributes = profileJson?.data?.attributes || {};
 
-      // BattleMetrics devuelve el tiempo acumulado en meta.timePlayed
-      // de cada relación jugador-servidor. Se filtran solo servidores de Rust.
-      const included = aggregateJson?.included || [];
+      // BattleMetrics incluye cada servidor con la relación game y el tiempo del jugador en meta.timePlayed.
+      // El game ID "rust" viene directamente en server.relationships.game.data.id.
+      let included = [...(aggregateJson?.included || [])];
+      let nextAggregatePage = aggregateJson?.links?.next || null;
+      let aggregatePagesRead = 1;
+      while (nextAggregatePage && aggregatePagesRead < 10) {
+        const nextUrl = typeof nextAggregatePage === "string" ? nextAggregatePage : nextAggregatePage.href;
+        if (!nextUrl) break;
+        try {
+          const pageResponse = await fetch(nextUrl, { headers, signal: AbortSignal.timeout(7000) });
+          if (!pageResponse.ok) break;
+          const pageJson = await pageResponse.json();
+          included.push(...(pageJson?.included || []));
+          nextAggregatePage = pageJson?.links?.next || null;
+          aggregatePagesRead += 1;
+        } catch (pageError) {
+          console.warn("BattleMetrics server page unavailable:", playerId, pageError?.message || pageError);
+          break;
+        }
+      }
+      const aggregateHasMorePages = Boolean(nextAggregatePage);
       const bmServersForPlaytime = new Map(included
         .filter(item => item.type === "server")
         .map(item => [String(item.id), item]));
-      const gameNames = new Map(included
-        .filter(item => item.type === "game")
-        .map(item => [String(item.id), String(item.attributes?.name || "").toLowerCase()]));
-      const rustGameIds = new Set([...gameNames.entries()]
-        .filter(([, name]) => name === "rust")
-        .map(([id]) => id));
-      const serverRelations =
-        aggregateJson?.data?.relationships?.servers?.data ||
-        aggregateJson?.data?.relationships?.server?.data ||
-        [];
-      let rustSeconds = 0;
-      let rustServerRecords = 0;
-      const countedServerIds = new Set();
-      for (const relation of serverRelations) {
-        const serverId = String(relation.id || "");
-        const server = bmServersForPlaytime.get(serverId);
-        const gameId = String(server?.relationships?.game?.data?.id || "");
-        const seconds = Number(relation.meta?.timePlayed ?? server?.meta?.timePlayed);
-        if (serverId && rustGameIds.has(gameId) && Number.isFinite(seconds) && seconds >= 0 && !countedServerIds.has(serverId)) {
-          rustSeconds += seconds;
-          rustServerRecords += 1;
-          countedServerIds.add(serverId);
-        }
-      }
-      // Compatibilidad con respuestas que incluyan el tiempo directamente
-      // en el recurso server, evitando duplicar servidores ya contabilizados.
-      if (rustServerRecords === 0) {
-        for (const [serverId, server] of bmServersForPlaytime) {
-          const gameId = String(server.relationships?.game?.data?.id || "");
-          const seconds = Number(server.meta?.timePlayed);
-          if (rustGameIds.has(gameId) && Number.isFinite(seconds) && seconds >= 0) {
-            rustSeconds += seconds;
-            rustServerRecords += 1;
-          }
-        }
-      }
-      let totalRustPlaytime = rustServerRecords > 0
-        ? Math.floor(rustSeconds / 60)
+      const rustServers = [...bmServersForPlaytime.entries()]
+        .filter(([, server]) => String(server.relationships?.game?.data?.id || "").toLowerCase() === "rust");
+      const rustServerIds = rustServers.map(([serverId]) => serverId);
+      const validRustTimes = rustServers
+        .map(([, server]) => Number(server.meta?.timePlayed))
+        .filter(seconds => Number.isFinite(seconds) && seconds >= 0);
+      const allRustTimesAvailable = rustServers.length > 0 &&
+        validRustTimes.length === rustServers.length &&
+        !aggregateHasMorePages;
+      let totalRustPlaytime = allRustTimesAvailable
+        ? Math.floor(validRustTimes.reduce((sum, seconds) => sum + seconds, 0) / 60)
         : null;
-
-      // Recuperar el tiempo por servidor mediante la API oficial autenticada.
-      // El endpoint interno de la web queda fuera: Cloudflare responde 403 desde Render.
-      const rustServerIds = [...new Set(serverRelations
-        .filter(relation => {
-          const server = bmServersForPlaytime.get(String(relation.id || ""));
-          const gameId = String(server?.relationships?.game?.data?.id || "");
-          return rustGameIds.has(gameId);
-        })
-        .map(relation => String(relation.id || ""))
-        .filter(Boolean))];
+      const serverRelations = [];
+      const rustSeconds = validRustTimes.reduce((sum, seconds) => sum + seconds, 0);
+      const rustServerRecords = validRustTimes.length;
       console.log("[PLAYER SERVERS] Rust playtime diagnostics:", playerId, {
         dataRelationshipKeys: Object.keys(aggregateJson?.data?.relationships || {}),
         dataRelationshipPreview: aggregateJson?.data?.relationships || {},
@@ -381,10 +365,13 @@ const server = http.createServer(async (req, res) => {
         firstIncludedServer: included.find(item => item.type === "server") || null,
         firstServerGameRelationship: JSON.stringify(included.find(item => item.type === "server")?.relationships?.game || null),
         includedServerGameRelationships: included.filter(item => item.type === "server").slice(0, 10).map(item => ({ id: item.id, game: item.relationships?.game || null, meta: item.meta || null })),
-        includedGameIds: [...gameNames.keys()],
-        rustGameIds: [...rustGameIds],
-        serverRelationshipCount: serverRelations.length,
+        includedGameIds: [...new Set(included.filter(item => item.type === "server").map(item => String(item.relationships?.game?.data?.id || "")))],
+        rustGameIds: ["rust"],
+        serverRelationshipCount: 0,
         rustServerCount: rustServerIds.length,
+        aggregatePagesRead,
+        aggregateHasMorePages,
+        rustServerTimesAvailable: validRustTimes.length,
         totalRustPlaytimeFromIncluded: totalRustPlaytime
       });
 
