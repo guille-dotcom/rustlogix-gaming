@@ -20,7 +20,8 @@ const EXPLOSIVES = [
   {id:"homing",name:"Misil teledirigido",sulfur:100},{id:"cannonball",name:"Bala de cañón",sulfur:15},
   {id:"torpedo",name:"Torpedo",sulfur:12},{id:"survey",name:"Carga de prospección",sulfur:60,ineffective:true},
   {id:"firebomb",name:"Bomba incendiaria",sulfur:300,ineffective:true},{id:"flashbang",name:"Granada cegadora",sulfur:50,ineffective:true},
-  {id:"smoke",name:"Cohete de humo",sulfur:null,ineffective:true},{id:"scattershot",name:"Munición scattershot",sulfur:null,ineffective:true},\n  {id:"firearrow",name:"Flecha incendiaria",sulfur:null},{id:"incammo",name:"Munición incendiaria 5.56",sulfur:12.5,ineffective:true},{id:"incpistol",name:"Munición incendiaria de pistola",sulfur:8.33,ineffective:true},{id:"incshell",name:"Cartucho incendiario 12G",sulfur:20,ineffective:true},{id:"bee",name:"Granada de abejas",sulfur:null,ineffective:true}
+  {id:"smoke",name:"Cohete de humo",sulfur:null,ineffective:true},{id:"scattershot",name:"Munición scattershot",sulfur:null,ineffective:true},
+  {id:"firearrow",name:"Flecha incendiaria",sulfur:null},{id:"incammo",name:"Munición incendiaria 5.56",sulfur:12.5,ineffective:true},{id:"incpistol",name:"Munición incendiaria de pistola",sulfur:8.33,ineffective:true},{id:"incshell",name:"Cartucho incendiario 12G",sulfur:20,ineffective:true},{id:"bee",name:"Granada de abejas",sulfur:null,ineffective:true}
 ];
 const EXTRA_COUNTS={"wood-wall":{hv:9,f1:189,he40:8,mlrs:1,propane:2},"stone-wall":{hv:32,f1:870,he40:29,mlrs:3,propane:4},"metal-wall":{hv:67,f1:9639,he40:57,mlrs:6,propane:8},"armored-wall":{hv:134,f1:19278,he40:114,mlrs:12,propane:15},"high-stone":{hv:32,f1:870,he40:29,mlrs:3,propane:4}};
 const MELEE_DATA={
@@ -77,7 +78,8 @@ function renderCompare(){
  compareBody.innerHTML=EXPLOSIVES.map(e=>{
   const count=item.counts[e.id]??extra[e.id]??null;
   let cost="—",note="";
-  if(e.ineffective)note="No es un método efectivo para raidear";\n  else if(e.id==="molotov")note=item.id==="wood-wall"?"Solo madera; 4+ en lado débil, cantidad variable":"Solo daña estructuras de madera";
+  if(e.ineffective)note="No es un método efectivo para raidear";
+  else if(e.id==="molotov")note=item.id==="wood-wall"?"Solo madera; 4+ en lado débil, cantidad variable":"Solo daña estructuras de madera";
   else if(count===null)note="Sin cantidad verificada para esta estructura";
   else if(e.sulfur===null)note="Botín / munición especial; sin coste de fabricación";
   else{cost=fmt(e.id==="ammo"?Math.ceil(count/2)*50:count*e.sulfur)+" azufre";note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"?"Puede fallar (dud)":e.id==="beancan"?"Puede fallar (dud)":"";}
@@ -143,7 +145,8 @@ clearButton.addEventListener("click",()=>{plan.splice(0,plan.length);render();})
 copyButton.addEventListener("click",async()=>{
   const sulfur=getCraftingMaterials().sulfur;
   const lines=["PLAN DE RAID · RUSTLOGIX",...plan.map(entry=>{const item=RAID_DATA.find(x=>x.id===entry.id);return entry.amount+" × "+item.name+" — "+item.plan+" — "+fmt(item.sulfur*entry.amount)+" azufre";}),"TOTAL: "+fmt(sulfur)+" azufre"];
-  try{await navigator.clipboard.writeText(lines.join("\n"));copyButton.textContent="COPIADO ✓";setTimeout(()=>copyButton.textContent="COPIAR PLAN",1800);}catch{copyButton.textContent="NO SE PUDO COPIAR";}
+  try{await navigator.clipboard.writeText(lines.join("
+"));copyButton.textContent="COPIADO ✓";setTimeout(()=>copyButton.textContent="COPIAR PLAN",1800);}catch{copyButton.textContent="NO SE PUDO COPIAR";}
 });
 populateSelect();
 renderCompare();
