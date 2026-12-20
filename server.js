@@ -270,19 +270,32 @@ const server = http.createServer(async (req, res) => {
       const names = new Map((json?.included || [])
         .filter(item => item.type === "server")
         .map(item => [String(item.id), item.attributes?.name || "Servidor sin nombre"]));
-      const seen = new Set();
-      const servers = [];
+      // Ordena las sesiones por la última fecha conocida y conserva la más reciente por servidor.
+      const latestByServer = new Map();
       for (const session of json?.data || []) {
         const serverId = session?.relationships?.server?.data?.id;
-        if (!serverId || seen.has(String(serverId))) continue;
-        seen.add(String(serverId));
-        servers.push({
-          id: String(serverId),
-          name: names.get(String(serverId)) || "Servidor " + serverId,
-          url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(serverId)
-        });
-        if (servers.length === 3) break;
+        if (!serverId) continue;
+        const attributes = session?.attributes || {};
+        const stop = attributes.stop || attributes.lastTime || null;
+        const start = attributes.start || attributes.firstTime || null;
+        const lastSeen = stop || start;
+        const parsedTime = lastSeen ? Date.parse(lastSeen) : 0;
+        const previous = latestByServer.get(String(serverId));
+        if (!previous || parsedTime > previous.sortTime) {
+          latestByServer.set(String(serverId), {
+            id: String(serverId),
+            name: names.get(String(serverId)) || "Servidor " + serverId,
+            url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(serverId),
+            lastSeen: lastSeen && !Number.isNaN(parsedTime) ? new Date(parsedTime).toISOString() : null,
+            active: !stop && Boolean(start),
+            sortTime: Number.isNaN(parsedTime) ? 0 : parsedTime
+          });
+        }
       }
+      const servers = [...latestByServer.values()]
+        .sort((a, b) => b.sortTime - a.sortTime)
+        .slice(0, 3)
+        .map(({ sortTime, ...server }) => server);
       return send(res, 200, { servers });
     } catch (error) {
       return send(res, 502, { error: error?.name === "TimeoutError" ? "La consulta de servidores tardó demasiado." : (error.message || "Error al consultar servidores.") });
