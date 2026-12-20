@@ -1,11 +1,11 @@
 (() => {
   "use strict";
 
-  const normalize = value => String(value || "").replace(/\\s+/g, " ").trim().toLowerCase();
+  const normalize = value => String(value || "").replace(/\s+/g, " ").trim().toLowerCase();
 
   function secondsFromDuration(value) {
     if (!value) return null;
-    const match = value.match(/^P(?:(\\d+(?:\\.\\d+)?)D)?T?(?:(\\d+(?:\\.\\d+)?)H)?(?:(\\d+(?:\\.\\d+)?)M)?(?:(\\d+(?:\\.\\d+)?)S)?$/i);
+    const match = value.match(/^P(?:(\d+(?:\.\d+)?)D)?T?(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
     if (!match) return null;
     const seconds = Number(match[1] || 0) * 86400 +
       Number(match[2] || 0) * 3600 +
@@ -19,29 +19,25 @@
       String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
   }
 
-  // En BattleMetrics solo aceptamos el <time> asociado a la etiqueta exacta
-  // "Rust Total Time Played". No usamos otros tiempos del perfil.
+  // Vincula el tiempo únicamente al bloque que contiene tanto "Rust"
+  // como "Total Time Played"; nunca toma fechas u otros contadores del perfil.
   function findRustOverview() {
-    const candidates = [...document.querySelectorAll("body *")].filter(element => {
-      if (element.children.length > 5) return false;
-      const text = normalize(element.textContent);
-      return text === "rust total time played" ||
-        text === "rust total time played:" ||
-        text === "rust total time played time";
-    });
-
-    for (const label of candidates) {
-      let container = label;
-      for (let depth = 0; container && depth < 6; depth++, container = container.parentElement) {
-        const time = container.querySelector("time[datetime]");
-        const seconds = secondsFromDuration(time?.getAttribute("datetime"));
-        if (seconds) return { seconds, formatted: formatTime(seconds) };
+    for (const time of document.querySelectorAll("time[datetime]")) {
+      const seconds = secondsFromDuration(time.getAttribute("datetime"));
+      if (!seconds) continue;
+      let container = time.parentElement;
+      for (let depth = 0; container && depth < 8; depth++, container = container.parentElement) {
+        const text = normalize(container.innerText || container.textContent);
+        if (text.length <= 500 &&
+            /rust[\s\S]{0,120}total time played|total time played[\s\S]{0,120}rust/i.test(text)) {
+          return { seconds, formatted: formatTime(seconds) };
+        }
       }
     }
     return null;
   }
 
-  // Puente RustLogix -> extensión. La web nunca necesita conocer el ID de Chrome.
+  // Puente RustLogix -> extensión. No requiere conocer el ID de la extensión.
   if (location.hostname === "guille-dotcom.github.io") {
     window.addEventListener("message", event => {
       if (event.source !== window || event.origin !== location.origin) return;
@@ -65,8 +61,8 @@
     return;
   }
 
-  // En la pestaña de BattleMetrics, leer únicamente el dato visible del Overview.
-  const match = location.pathname.match(/^\\/players\\/(\\d+)/);
+  // En la pestaña temporal de BattleMetrics, leer el dato visible del Overview.
+  const match = location.pathname.match(/^\/players\/(\d+)/);
   if (!match) return;
   const playerId = match[1];
   let sent = false;
