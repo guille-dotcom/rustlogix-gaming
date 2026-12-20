@@ -52,7 +52,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!pending) return false;
     const playerId = String(message.playerId || "");
     const totalSeconds = Number(message.totalSeconds);
-    if (!/^\\d+$/.test(playerId) || !Number.isSafeInteger(totalSeconds) || totalSeconds <= 0) {
+    if (!/^\d+$/.test(playerId) || !Number.isSafeInteger(totalSeconds) || totalSeconds <= 0) {
       pending.finish({ ok: false, error: "BattleMetrics devolvió un tiempo no válido." });
     } else {
       pending.finish({
