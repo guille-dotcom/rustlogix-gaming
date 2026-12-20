@@ -102,24 +102,23 @@ function renderMelee(){
  body.innerHTML=data[side].map(([tool,hits,time,worn],i)=>'<tr><td><b>'+escapeHtml(tool)+'</b>'+(i===0?'<small>Más rápido en esta lista</small>':'')+'</td><td>'+fmt(hits)+'</td><td>'+time+'</td><td>'+fmt(worn)+'</td></tr>').join("");
 }
 function getCraftingMaterials(){
-  const totals={sulfur:0,charcoal:0,fragments:0,gunpowder:0,lowGrade:0,animalFat:0,cloth:0,techTrash:0,metalPipes:0,rope:0,stash:0,propaneTanks:0};
+  const totals={sulfur:0,charcoal:0,gunpowder:0,lowGrade:0,propaneTanks:0};
   for(const entry of plan){
     const best=RAID_DATA.find(x=>x.id===entry.id).best;
     const c4=(best.c4||0)*entry.amount, rockets=(best.rocket||0)*entry.amount, satchels=(best.satchel||0)*entry.amount, ammo=(best.ammo||0)*entry.amount, beans=(best.beancan||0)*entry.amount, propane=(best.propane||0)*entry.amount;
     totals.sulfur+=c4*2200+rockets*1400+satchels*480+Math.ceil(ammo/2)*50+beans*120+propane*900;
-    totals.charcoal+=c4*3000+rockets*1950+satchels*720+Math.ceil(ammo/2)*60+beans*180+propane*1350;
-    totals.fragments+=c4*200+rockets*100+satchels*80+Math.ceil(ammo/2)*10+beans*20;
     totals.gunpowder+=c4*1000+rockets*650+satchels*240+Math.ceil(ammo/2)*20+beans*60+propane*450;
     totals.lowGrade+=c4*60+rockets*30+propane*20;
-    totals.animalFat+=Math.ceil((c4*60+rockets*30)/4)*3+propane*15;
-    totals.cloth+=c4*20+rockets*8+satchels*10+propane*5;
-    totals.techTrash+=c4*2;totals.metalPipes+=rockets*2;totals.rope+=satchels;totals.stash+=satchels;totals.propaneTanks+=propane;
+    totals.propaneTanks+=propane;
   }
+  // Mesa de mezclas: 20 azufre + 20 carbón producen 10 de pólvora.
+  // El carbón necesario equivale a 2 por cada unidad de pólvora.
+  totals.charcoal=totals.gunpowder*2;
   return totals;
 }
 function renderMaterials(){
   const m=getCraftingMaterials();
-  const rows=[["Azufre",m.sulfur],["Carbón",m.charcoal],["Fragmentos de metal",m.fragments],["Pólvora (intermedio)",m.gunpowder],["Combustible de baja calidad",m.lowGrade],["Grasa animal",m.animalFat],["Tela",m.cloth],["Chatarra tecnológica",m.techTrash],["Tuberías metálicas",m.metalPipes],["Cuerda",m.rope],["Alijo pequeño",m.stash],["Bombona de propano vacía",m.propaneTanks]].filter(([,v])=>v>0);
+  const rows=[["Azufre",m.sulfur],["Carbón (mesa de mezclas)",m.charcoal],["Pólvora resultante (intermedio; no sumar)",m.gunpowder],["Combustible de baja calidad",m.lowGrade],["Bombona de propano vacía",m.propaneTanks]].filter(([,v])=>v>0);
   document.querySelector("#raid-materials").innerHTML=rows.map(([name,value])=>'<div><span>'+name+'</span><b>'+fmt(value)+'</b></div>').join("")||'<span class="raid-materials-empty">Añade estructuras para calcular los materiales.</span>';
 }
 function renderTotals(){
@@ -136,7 +135,7 @@ function renderTotals(){
   }
   const explosiveNames=Object.entries(explosiveTotals).map(([id,count])=>'<div><span>'+(EXPLOSIVES.find(x=>x.id===id)?.name||id)+'</span><b>'+fmt(count)+'</b></div>');
   const breakdown=document.querySelector("#raid-cost-breakdown");
-  if(breakdown)breakdown.innerHTML='<div><span>Azufre (materia prima)</span><b>'+fmt(materials.sulfur)+'</b></div><div><span>Pólvora total necesaria</span><b>'+fmt(materials.gunpowder)+'</b></div><div class="raid-breakdown-heading">EXPLOSIVOS A FABRICAR</div>'+(explosiveNames.join("")||'<span class="raid-materials-empty">Sin explosivos todavía.</span>');
+  if(breakdown)breakdown.innerHTML='<div><span>Azufre necesario</span><b>'+fmt(materials.sulfur)+'</b></div><div><span>Carbón (mesa de mezclas)</span><b>'+fmt(materials.charcoal)+'</b></div><div><span>Pólvora resultante (intermedio)</span><b>'+fmt(materials.gunpowder)+'</b></div><div><span>Combustible de baja calidad</span><b>'+fmt(materials.lowGrade)+'</b></div><div><span>Bombonas de propano vacías</span><b>'+fmt(materials.propaneTanks)+'</b></div><div class="raid-breakdown-heading">EXPLOSIVOS A FABRICAR</div>'+(explosiveNames.join("")||'<span class="raid-materials-empty">Sin explosivos todavía.</span>');
   renderMaterials();
   const budget=Math.max(0,Number(budgetInput.value)||0);
   if(!budget){budgetResult.innerHTML='<span>Introduce tu azufre disponible para saber hasta dónde te alcanza.</span>';return;}
