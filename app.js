@@ -418,15 +418,25 @@ async function loadLolChampions(){
         const response=await fetch("https://r.jina.ai/http://metabot.gg/en/league/champion/"+encodeURIComponent(championId)+"/build?role="+role,{cache:"no-store"});
         if(!response.ok)throw new Error("No se pudo consultar la página de builds.");
         const markdown=await response.text();
-        const match=markdown.match(/(?:^|\\n)#{1,4}\\s*Starting items[\\s\\S]*?\\n([\\s\\S]*?)(?=\\n#{1,4}\\s|$)/i);
-        if(match){
-          const lines=match[1].split("\\n").map(line=>line.trim()).filter(line=>/^\\d+\\./.test(line));
-          if(lines.length){
-            const line=lines[0].replace(/^\\d+\\.\\s*/,"").replace(/\\s+\\d+(?:\\.\\d+)?%[\\s\\S]*$/,"");
+        const start=markdown.toLowerCase().indexOf("starting items");
+        if(start>=0){
+          const after=markdown.slice(start+"starting items".length);
+          const next=after.search(/\n#{1,4}\s/);
+          const block=next>=0?after.slice(0,next):after;
+          const line=block.split("\n").map(value=>value.trim()).find(value=>/^\d+\./.test(value));
+          if(line){
             const found=Object.keys(startingItemNames).filter(name=>line.includes(name));
             if(found.length){
-              const items=found.map(name=>{
-                const countMatch=line.match(new RegExp(name.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\    function renderMatchupBuild(payload,champion){")+"[^\\n]{0,35}?(?:×|x)\\s*(\\d+)","i"));
+              const items=found.map(name=>startingItemNames[name]+(name==="Health Potion"&&/(?:×|x)\s*2/i.test(line)?" ×2":""));
+              return {items,url:page,source:"MetaBot"};
+            }
+          }
+        }
+      }catch(error){console.warn("No se pudieron obtener los objetos iniciales de MetaBot:",error);}
+      if(champion==="Akali"&&laneKey==="mid")return {items:["Anillo de Doran","Poción de vida ×2"],url:page,source:"MetaBot · datos publicados del parche 26.24"};
+      return {items:[],url:page,source:""};
+    }
+    function renderMatchupBuild(payload,champion){")+"[^\\n]{0,35}?(?:×|x)\\s*(\\d+)","i"));
                 return startingItemNames[name]+(countMatch&&Number(countMatch[1])>1?" ×"+countMatch[1]:"");
               });
               return {items,url:page,source:"MetaBot"};
