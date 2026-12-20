@@ -502,3 +502,24 @@ body.lol-modal-open{overflow:hidden}
 .rust-player-playtime strong{color:#f2f0e9;font-size:20px;line-height:1.2;overflow-wrap:anywhere}
 .rust-player-playtime em{color:#929baa;font-size:9px;font-style:normal;line-height:1.4}
 @media(max-width:420px){.rust-player-playtime{grid-template-columns:1fr}}
+
+
+/* FICHA OVERVIEW DE BATTLEMETRICS */
+.rust-player-overview{margin:14px 0;padding:16px;border:1px solid #ffffff20;border-radius:4px;background:#090d16a8}
+.rust-player-overview>h4{margin:0 0 15px;color:#f2f0e9;font-size:17px}
+.rust-player-overview section{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff16}
+.rust-player-overview h5{margin:0 0 10px;color:#e2c98e;font-size:11px;font-weight:900;letter-spacing:.5px}
+.rust-player-overview dl{display:grid;gap:8px;margin:0}
+.rust-player-overview dl>div{display:flex;justify-content:space-between;gap:12px}
+.rust-player-overview dt{color:#aeb5c2;font-size:10px}
+.rust-player-overview dd{margin:0;color:#f2f0e9;font-size:10px;font-weight:700;text-align:right}
+.rust-player-flags{display:flex;flex-wrap:wrap;gap:7px;margin:0;padding:0;list-style:none}
+.rust-player-flags li{padding:5px 9px;border:1px solid #c8ad7040;border-radius:3px;color:#e2c98e;font-size:9px}
+.rust-player-notes{color:#c4c8d1;font-size:10px;line-height:1.6}
+.rust-player-game-card{display:grid;gap:8px;padding:12px;border:1px solid #c8ad7040;border-radius:4px;background:linear-gradient(120deg,#c8ad7210,#ffffff04)}
+.rust-player-game-card>b{color:#f2f0e9;font-size:13px}
+.rust-player-game-card>small{color:#c8ad72;font-size:9px;font-weight:900;letter-spacing:.6px}
+.rust-player-game-card>strong{color:#e2c98e;font-size:23px;line-height:1.2}
+.rust-player-game-card dl{margin-top:5px}
+.rust-player-game-card dt,.rust-player-game-card dd{font-size:9px}
+@media(max-width:420px){.rust-player-overview{padding:12px}.rust-player-overview dl>div{gap:8px}}
