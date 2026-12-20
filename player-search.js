@@ -59,7 +59,7 @@
       '<div><small>PERFIL DE STEAM · NOMBRE PÚBLICO</small><h3>' + escapeHtml(data.resolvedPlayerName || "Jugador") + '</h3>' +
       (data.steamId ? '<a href="https://steamcommunity.com/profiles/' + encodeURIComponent(data.steamId) + '/" target="_blank" rel="noopener noreferrer">VER PERFIL DE STEAM ↗</a>' : '') +
       '</div></div>' +
-      '<div class="rust-player-matches-heading"><b>' + matches.length + '</b> PERFILES CON SESIÓN EN LOS ÚLTIMOS 60 MINUTOS</div>' +
+      '<div class="rust-player-matches-heading"><b>' + matches.length + '</b> PERFILES CON ACTIVIDAD EN EL SERVIDOR · ÚLTIMOS 60 MINUTOS</div>' +
       (cards || '<p class="rust-player-empty">No se encontraron perfiles con el nombre idéntico que tengan una sesión en este servidor durante los últimos 60 minutos.</p>') +
       '<p class="rust-player-disclaimer">Steam resuelve el nombre público. BattleMetrics busca perfiles con ese nombre idéntico y solo muestra aquellos con una sesión activa o registrada en los últimos 60 minutos en el servidor seleccionado. Un nombre compartido no confirma que sea la misma cuenta de Steam.</p>';
   }
