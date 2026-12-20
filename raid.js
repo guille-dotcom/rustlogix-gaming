@@ -88,7 +88,7 @@ function renderCompare(){
   return {e,count,cost,note,mats};
  }).filter(Boolean).sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name)).slice(0,5);
  compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note,mats})=>
-  '<tr><td><b>'+escapeHtml(e.name)+'</b></td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+fmt(mats.gunpowder)+'</td><td>'+fmt(mats.charcoal)+'</td><td>'+fmt(mats.lowGrade)+'</td><td>'+fmt(mats.propaneTanks)+'</td><td>'+note+'</td></tr>'
+  '<tr><td><b>'+escapeHtml(e.name)+'</b></td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+fmt(mats.gunpowder)+'</td><td>'+fmt(mats.charcoal)+'</td><td>'+fmt(mats.lowGrade)+'</td><td>'+((mats.components||[]).map(([name,amount])=>escapeHtml(name)+": "+fmt(amount)).join(" · ")||"—")+'</td><td>'+note+'</td></tr>'
  ).join(""):'<tr><td colspan="8">No hay cinco métodos con cantidades y costes verificados para esta estructura.</td></tr>';
  renderMelee();
 }
@@ -103,18 +103,18 @@ function renderMelee(){
 }
 function getExplosiveMaterials(id,count){
   const recipes={
-    c4:{sulfur:2200,gunpowder:1000,lowGrade:60},
-    rocket:{sulfur:1400,gunpowder:650,lowGrade:30},
-    satchel:{sulfur:480,gunpowder:240},
-    ammo:{sulfur:50,gunpowder:20,batch:2},
-    beancan:{sulfur:120,gunpowder:60},
-    propane:{sulfur:900,gunpowder:450,lowGrade:20,propaneTanks:1}
+    c4:{sulfur:2200,gunpowder:1000,lowGrade:60,components:[["Fragmentos metálicos",200],["Tela",5],["Chatarra tecnológica",2]]},
+    rocket:{sulfur:1400,gunpowder:650,lowGrade:30,components:[["Fragmentos metálicos",100],["Tubo metálico",2]]},
+    satchel:{sulfur:480,gunpowder:240,components:[["Fragmentos metálicos",80],["Tela",10],["Cuerda",1]]},
+    ammo:{sulfur:50,gunpowder:20,batch:2,components:[["Fragmentos metálicos",10]]},
+    beancan:{sulfur:120,gunpowder:60,components:[["Fragmentos metálicos",20]]},
+    propane:{sulfur:900,gunpowder:450,lowGrade:20,components:[["Bombona de propano vacía",1]]}
   };
   const recipe=recipes[id];
-  if(!recipe)return {sulfur:count*(EXPLOSIVES.find(x=>x.id===id)?.sulfur||0),gunpowder:0,charcoal:0,lowGrade:0,propaneTanks:0};
+  if(!recipe)return {sulfur:count*(EXPLOSIVES.find(x=>x.id===id)?.sulfur||0),gunpowder:0,charcoal:0,lowGrade:0,components:[]};
   const units=recipe.batch?Math.ceil(count/recipe.batch):count;
   const gunpowder=units*recipe.gunpowder;
-  return {sulfur:units*recipe.sulfur,gunpowder,charcoal:gunpowder*2,lowGrade:units*(recipe.lowGrade||0),propaneTanks:units*(recipe.propaneTanks||0)};
+  return {sulfur:units*recipe.sulfur,gunpowder,charcoal:gunpowder*2,lowGrade:units*(recipe.lowGrade||0),components:(recipe.components||[]).map(([name,amount])=>[name,amount*units])};
 }
 function getCraftingMaterials(){
   const totals={sulfur:0,charcoal:0,gunpowder:0,lowGrade:0,propaneTanks:0};
