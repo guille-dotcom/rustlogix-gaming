@@ -89,6 +89,7 @@
     if (!choice) return;
     serverInput.value = choice.dataset.serverName;
     serverIdInput.value = choice.dataset.serverId;
+    saveServerSelection(choice.dataset.serverName, choice.dataset.serverId);
     hideSuggestions();
     status.textContent = "Servidor seleccionado: " + choice.dataset.serverName + ".";
   });
