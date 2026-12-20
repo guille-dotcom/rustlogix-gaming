@@ -318,39 +318,37 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      // Resolver primero el perfil de BattleMetrics por nombre exacto.
-      const playerSearchUrl = new URL("https://api.battlemetrics.com/players");
-      playerSearchUrl.searchParams.set("filter[search]", resolvedPlayerName);
-      playerSearchUrl.searchParams.set("page[size]", "100");
-      const playerSearchResponse = await fetch(playerSearchUrl, { headers, signal: AbortSignal.timeout(9000) });
-      if (!playerSearchResponse.ok) {
-        const detail = (await playerSearchResponse.text()).slice(0, 500);
-        return send(res, playerSearchResponse.status === 403 ? 503 : 502, {
-          error: playerSearchResponse.status === 403
-            ? "BattleMetrics denegó la búsqueda del perfil del jugador (403)."
-            : "No se pudo localizar el perfil del jugador en BattleMetrics (HTTP " + playerSearchResponse.status + ").",
-          detail
-        });
-      }
-      const playerSearchJson = await playerSearchResponse.json();
-      const playerProfiles = (playerSearchJson?.data || []).filter(profile =>
-        normalize(profile?.attributes?.name) === normalize(resolvedPlayerName)
-      );
-      if (!playerProfiles.length) {
-        return send(res, 200, {
-          server: { ...selectedServer, url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(selectedServer.id) },
-          playerQuery, resolvedPlayerName,
-          searchType: isSteamId ? "steamid64_via_steam_name" : "name",
-          windowMinutes: 60, sessionsChecked: 0, pagesRead: 0,
-          historyMayBePartial: false, matches: [], playerProfileNotFound: true
-        });
+      // No consultar la base global de perfiles de BattleMetrics.
+      // La búsqueda se limita al servidor seleccionado y a sus sesiones.
+      let steamRustHours = null;
+      let steamPlaytimeStatus = "unavailable";
+      if (isSteamId) {
+        try {
+          const gamesUrl = new URL("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/");
+          gamesUrl.searchParams.set("key", process.env.STEAM_API_KEY);
+          gamesUrl.searchParams.set("steamid", playerQuery);
+          gamesUrl.searchParams.set("include_appinfo", "false");
+          gamesUrl.searchParams.set("include_played_free_games", "true");
+          const gamesResponse = await fetch(gamesUrl, { signal: AbortSignal.timeout(7000) });
+          if (gamesResponse.ok) {
+            const gamesJson = await gamesResponse.json();
+            const rustGame = (gamesJson?.response?.games || []).find(game => Number(game.appid) === 252490);
+            if (rustGame && Number.isFinite(Number(rustGame.playtime_forever))) {
+              steamRustHours = Math.round(Number(rustGame.playtime_forever) / 60 * 10) / 10;
+              steamPlaytimeStatus = "available";
+            } else if (gamesJson?.response?.game_count !== undefined) {
+              steamPlaytimeStatus = "hidden_or_not_listed";
+            }
+          }
+        } catch (error) {
+          console.warn("[SERVER PLAYER SEARCH] Steam Rust hours unavailable:", error?.message || error);
+        }
       }
 
       // Consultar las sesiones DESDE el servidor seleccionado. Así el propio
       // endpoint garantiza que cada sesión pertenece a ese servidor.
-      // Después cruzamos esas sesiones con los perfiles globales de nombre exacto.
+      // Filtramos las sesiones del propio servidor por nombre exacto o SteamID64.
       const cutoff = Date.now() - 60 * 60_000;
-      const profileIds = new Set(playerProfiles.slice(0, 100).map(profile => String(profile.id)));
       const sessions = [];
       let pagesRead = 0;
       let historyMayBePartial = false;
@@ -424,10 +422,11 @@ const server = http.createServer(async (req, res) => {
         const attrs = session.attributes || {};
         const playerId = session.relationships?.player?.data?.id || null;
         const sessionName = String(attrs.name || "").trim();
-        // La sesión debe corresponder a un perfil global encontrado por nombre
-        // exacto. Si BattleMetrics incluye el ID, exigimos que también coincida.
-        if (normalize(sessionName) !== normalize(resolvedPlayerName)) continue;
-        if (playerId && !profileIds.has(String(playerId))) continue;
+        // La coincidencia se decide con los datos de la sesión de ESTE servidor.
+        // Si se proporcionó SteamID64, también se compara con el ID de jugador BM.
+        const nameMatches = normalize(sessionName) === normalize(resolvedPlayerName);
+        const steamIdMatches = isSteamId && playerId && String(playerId) === playerQuery;
+        if (!nameMatches && !steamIdMatches) continue;
         const start = attrs.start || attrs.firstTime || null;
         const stop = attrs.stop ?? null;
         const startMs = start ? Date.parse(start) : NaN;
@@ -484,8 +483,10 @@ const server = http.createServer(async (req, res) => {
           for (const player of livePlayers) {
             const livePlayerId = String(player?.id || "");
             const livePlayerName = String(player?.attributes?.name || "").trim();
-            if (!livePlayerId || !profileIds.has(livePlayerId)) continue;
-            if (normalize(livePlayerName) !== normalize(resolvedPlayerName)) continue;
+            if (!livePlayerId) continue;
+            const liveNameMatches = normalize(livePlayerName) === normalize(resolvedPlayerName);
+            const liveSteamIdMatches = isSteamId && livePlayerId === playerQuery;
+            if (!liveNameMatches && !liveSteamIdMatches) continue;
             if (matchedPlayerIds.has(livePlayerId)) continue;
             matches.push({
               sessionId: "live-" + livePlayerId,
@@ -513,7 +514,7 @@ const server = http.createServer(async (req, res) => {
         },
         playerQuery,
         resolvedPlayerName,
-        searchType: isSteamId ? "steamid64_via_steam_name" : "name",
+        searchType: isSteamId ? "steamid64_in_server_sessions" : "name_in_server_sessions",
         steamId: isSteamId ? playerQuery : null,
         steamAvatar,
         steamRustHours,
