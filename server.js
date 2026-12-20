@@ -234,11 +234,25 @@ const server = http.createServer(async (req, res) => {
       const bmToken = process.env.BATTLEMETRICS_TOKEN;
       if (!bmToken) return send(res, 503, { error: "Falta BATTLEMETRICS_TOKEN en Render." });
       const headers = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
-      const serverUrl = new URL("https://api.battlemetrics.com/servers");
-      serverUrl.searchParams.set("filter[search]", serverQuery);
-      serverUrl.searchParams.set("filter[game]", "rust");
-      serverUrl.searchParams.set("page[size]", "30");
-      const serverResponse = await fetch(serverUrl, { headers, signal: AbortSignal.timeout(9000) });
+      // Aceptar URL de BattleMetrics (/servers/rust/ID), URL corta
+      // (/servers/ID) o ID numérico; si hay ID consultamos directamente.
+      const battleMetricsUrlMatch = serverQuery.match(/^https?:\\/\\/(?:www\\.)?battlemetrics\\.com\\/servers\\/(?:rust\\/)?(\\d+)\\/?(?:[?#].*)?$/i);
+      const directServerId = battleMetricsUrlMatch?.[1] ||
+        (/^\\d+$/.test(serverQuery) ? serverQuery : null);
+      let serverJson;
+      let serverResponse;
+      if (directServerId) {
+        serverResponse = await fetch(
+          "https://api.battlemetrics.com/servers/" + encodeURIComponent(directServerId),
+          { headers, signal: AbortSignal.timeout(9000) }
+        );
+      } else {
+        const serverUrl = new URL("https://api.battlemetrics.com/servers");
+        serverUrl.searchParams.set("filter[search]", serverQuery);
+        serverUrl.searchParams.set("filter[game]", "rust");
+        serverUrl.searchParams.set("page[size]", "30");
+        serverResponse = await fetch(serverUrl, { headers, signal: AbortSignal.timeout(9000) });
+      }
       if (!serverResponse.ok) {
         const detail = (await serverResponse.text()).slice(0, 350);
         return send(res, serverResponse.status === 403 ? 503 : 502, {
@@ -248,8 +262,11 @@ const server = http.createServer(async (req, res) => {
           detail
         });
       }
-      const serverJson = await serverResponse.json();
-      const serverRows = (serverJson.data || []).map(item => {
+      serverJson = await serverResponse.json();
+      const serverResources = directServerId
+        ? (serverJson.data ? [serverJson.data] : [])
+        : (serverJson.data || []);
+      const serverRows = serverResources.map(item => {
         const a = item.attributes || {};
         return {
           id: String(item.id),
@@ -257,9 +274,10 @@ const server = http.createServer(async (req, res) => {
           ip: a.ip || a.address || "",
           port: a.port || null,
           players: a.players ?? null,
-          maxPlayers: a.maxPlayers ?? null
+          maxPlayers: a.maxPlayers ?? null,
+          game: item.relationships?.game?.data?.id || null
         };
-      });
+      }).filter(item => !item.game || String(item.game).toLowerCase() === "rust");
       const normalize = value => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
       const queryNorm = normalize(serverQuery);
       const exactServers = serverRows.filter(item =>
@@ -267,7 +285,9 @@ const server = http.createServer(async (req, res) => {
         normalize(item.ip) === queryNorm ||
         normalize(item.ip + (item.port ? ":" + item.port : "")) === queryNorm
       );
-      const candidates = exactServers.length ? exactServers : serverRows;
+      const candidates = directServerId
+        ? serverRows
+        : (exactServers.length ? exactServers : serverRows);
       if (!candidates.length) {
         return send(res, 404, { error: "No se encontró ningún servidor Rust que coincida con ese nombre o IP." });
       }
