@@ -79,17 +79,14 @@ function renderCompare(){
  const item=RAID_DATA.find(x=>x.id===targetSelect.value)||RAID_DATA[0],extra=EXTRA_COUNTS[item.id]||{};
  const label=document.querySelector("#raid-compare-target");
  if(label)label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+fmt(item.hp)+" HP"+(item.group==="PUERTAS"?" · SIN LADO DÉBIL":" · LADO FUERTE");
- compareBody.innerHTML=EXPLOSIVES.map(e=>{
+ const methods=EXPLOSIVES.map(e=>{
   const count=item.counts[e.id]??extra[e.id]??null;
-  let cost="—",note="";
-  if(e.ineffective)note="No es un método efectivo para raidear";
-  else if(e.id==="molotov")note=item.id==="wood-wall"?"Solo madera; 4+ en lado débil, cantidad variable":"Solo daña estructuras de madera";
-  else if(e.id==="propane"&&count!==null)note="Requiere bombona vacía y banco de trabajo nivel 2";
-  else if(count===null)note="Sin cantidad verificada para esta estructura";
-  else if(e.sulfur===null)note="Botín / munición especial; sin coste de fabricación";
-  else{cost=fmt(e.id==="ammo"?Math.ceil(count/2)*50:count*e.sulfur)+" azufre";note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"?"Puede fallar (dud)":e.id==="beancan"?"Puede fallar (dud)":"";}
-  return '<tr><td><b>'+escapeHtml(e.name)+'</b><small>'+(e.sulfur===null?"Sin receta de azufre":fmt(e.sulfur)+" azufre por unidad")+'</small></td><td>'+(count===null?"—":fmt(count))+'</td><td class="raid-cost">'+cost+'</td><td>'+note+'</td></tr>';
- }).join("");
+  if(count===null||e.sulfur===null||e.ineffective||e.id==="molotov")return null;
+  const cost=e.id==="ammo"?Math.ceil(count/2)*50:count*e.sulfur;
+  let note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"||e.id==="beancan"?"Puede fallar (dud)":e.id==="propane"?"Requiere bombona vacía y banco de trabajo nivel 2":"";
+  return {e,count,cost,note};
+ }).filter(Boolean).sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name)).slice(0,5);
+ compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note})=>'<tr><td><b>'+escapeHtml(e.name)+'</b><small>'+fmt(e.sulfur)+" azufre por unidad"+(e.id==="ammo"?" · coste por lote de 2":"")+'</small></td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+note+'</td></tr>').join(""):'<tr><td colspan="4">No hay cinco métodos con cantidades y costes verificados para esta estructura.</td></tr>';
  renderMelee();
 }
 function renderMelee(){
