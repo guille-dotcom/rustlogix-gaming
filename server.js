@@ -359,8 +359,13 @@ const server = http.createServer(async (req, res) => {
         encodeURIComponent(selectedServer.id) +
         "/relationships/sessions"
       );
-      // El esquema de este enlace rechaza parámetros de consulta adicionales.
-      // Usamos la paginación predeterminada y seguimos page.links.next si existe.
+      // BattleMetrics exige un intervalo temporal para consultar sesiones.
+      // Limitamos la petición inicial a los últimos 60 minutos.
+      const historyStop = new Date();
+      const historyStart = new Date(cutoff);
+      sessionsUrl.searchParams.set("start", historyStart.toISOString());
+      sessionsUrl.searchParams.set("stop", historyStop.toISOString());
+      // Seguimos page.links.next si BattleMetrics devuelve más páginas.
       let nextUrl = sessionsUrl.toString();
       while (nextUrl && pagesRead < 10) {
         const parsedNext = new URL(nextUrl);
