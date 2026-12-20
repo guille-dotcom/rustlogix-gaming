@@ -27,6 +27,65 @@
     return "ahora";
   }
 
+
+  function lookupOverviewWithExtension(player) {
+    return new Promise(resolve => {
+      if (!window.chrome?.runtime && !window.postMessage) {
+        resolve({ ok: false, error: "No se detectó la extensión RustLogix." });
+        return;
+      }
+      const requestId = "rl-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+      const profileUrl = "https://www.battlemetrics.com/players/" + encodeURIComponent(player.id);
+      let settled = false;
+      const finish = result => {
+        if (settled) return;
+        settled = true;
+        window.removeEventListener("message", onMessage);
+        clearTimeout(timer);
+        resolve(result);
+      };
+      const onMessage = event => {
+        if (event.source !== window || event.origin !== location.origin) return;
+        const message = event.data;
+        if (message?.source !== "RUSTLOGIX_EXTENSION" ||
+            message.type !== "BATTLEMETRICS_RESULT" ||
+            message.requestId !== requestId) return;
+        finish(message.result || { ok: false, error: "Respuesta vacía de la extensión." });
+      };
+      const timer = setTimeout(() => finish({
+        ok: false,
+        error: "La extensión no respondió. Comprueba que esté instalada y activada."
+      }), 32000);
+      window.addEventListener("message", onMessage);
+      window.postMessage({
+        source: "RUSTLOGIX_WEB",
+        type: "LOOKUP_BATTLEMETRICS",
+        requestId,
+        profileUrl
+      }, location.origin);
+    });
+  }
+
+  async function loadRustOverview(player) {
+    const card = [...results.querySelectorAll(".rust-player-result")].find(el =>
+      el.querySelector(".rust-player-profile-link")?.href === player.profileUrl
+    );
+    const total = card?.querySelector(".rust-player-rust-total");
+    if (!total) return;
+    total.textContent = "Consultando BattleMetrics…";
+    const result = await lookupOverviewWithExtension(player);
+    if (result?.ok && Number.isFinite(Number(result.totalSeconds))) {
+      const seconds = Number(result.totalSeconds);
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      total.textContent = hours.toLocaleString("es-CL") + ":" + String(minutes).padStart(2, "0");
+      total.title = "Total Rust leído del Overview de BattleMetrics";
+    } else {
+      total.textContent = "No disponible";
+      total.title = result?.error || "No se pudo obtener el total desde BattleMetrics.";
+    }
+  }
+
   function render(data) {
     const steam = data.steam;
     const cards = (data.matches || []).map((player, index) => {
@@ -41,7 +100,7 @@
           <div class="rust-player-overview" aria-label="BattleMetrics player overview">
             <h4>Resumen de ${escapeHtml(player.name)}</h4>
             <section><h5>Detalles</h5><dl><div><dt>Primera vez visto</dt><dd class="rust-player-first-seen">Consultando…</dd></div><div><dt>Última vez visto</dt><dd class="rust-player-last-seen">Consultando…</dd></div></dl></section>
-            <section class="rust-player-game-section"><h5>Tiempo jugado por juego</h5><div class="rust-player-game-card"><b>Rust</b><small>Tiempo total jugado</small><strong class="rust-player-rust-total">No disponible</strong><dl><div><dt>Primera vez visto</dt><dd class="rust-player-rust-first">No disponible</dd></div><div><dt>Última vez visto</dt><dd class="rust-player-rust-last">No disponible</dd></div></dl></div></section>
+            <section class="rust-player-game-section"><h5>Tiempo jugado por juego</h5><div class="rust-player-game-card"><b>Rust</b><small>Tiempo total jugado</small><strong class="rust-player-rust-total">Esperando extensión…</strong><dl><div><dt>Primera vez visto</dt><dd class="rust-player-rust-first">No disponible</dd></div><div><dt>Última vez visto</dt><dd class="rust-player-rust-last">No disponible</dd></div></dl></div></section>
           </div>
           <div class="rust-player-server-heading">ÚLTIMOS 3 SERVIDORES REGISTRADOS</div>
           <ol>${servers}</ol>
@@ -59,6 +118,7 @@
     (async () => {
       for (const player of (data.matches || [])) {
         await loadServers(player);
+        await loadRustOverview(player);
         // Evita superar el límite de solicitudes de BattleMetrics al consultar
         // muchos perfiles idénticos en una sola búsqueda.
         await new Promise(resolve => setTimeout(resolve, 350));
