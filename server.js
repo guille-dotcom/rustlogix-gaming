@@ -608,6 +608,33 @@ const server = http.createServer(async (req, res) => {
       }
       const profileAttributes = profileJson?.data?.attributes || {};
 
+      // El endpoint JSON de jugadores no expone First Seen global. La página
+      // pública Overview sí lo muestra; recuperar su <time datetime> oficial.
+      let publicFirstSeen = null;
+      try {
+        const publicResponse = await fetch(
+          "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId),
+          {
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36",
+              "Accept": "text/html,application/xhtml+xml"
+            },
+            signal: AbortSignal.timeout(9000)
+          }
+        );
+        if (publicResponse.ok) {
+          const publicHtml = await publicResponse.text();
+          const firstSeenSection = publicHtml.match(/First\\s*Seen[\\s\\S]{0,1800}?<time\\b[^>]*datetime=["']([^"']+)["']/i);
+          const firstSeenMatch = firstSeenSection?.[1] ||
+            publicHtml.match(/First\\s*Seen[\\s\\S]{0,1200}?datetime=["']([^"']+)["']/i)?.[1];
+          if (firstSeenMatch && Number.isFinite(Date.parse(firstSeenMatch))) {
+            publicFirstSeen = new Date(firstSeenMatch).toISOString();
+          }
+        }
+      } catch (error) {
+        console.warn("[PLAYER SERVERS] No se pudo leer First Seen de Overview público:", playerId, error?.message || error);
+      }
+
       // BattleMetrics Overview: consulta directamente las estadísticas del perfil,
       // igual que la vista de estadísticas del jugador, sin sumar servidores.
       let totalRustPlaytime = null;
@@ -971,12 +998,13 @@ const server = http.createServer(async (req, res) => {
       const playtimePartial = Boolean(nextPage);
       // BattleMetrics Overview muestra First Seen / Last Seen en los metadatos
       // del perfil. Esos valores tienen prioridad sobre las sesiones paginadas.
-      const officialFirstSeen = profileJson?.data?.meta?.firstSeen ||
-        profileAttributes.firstSeen || null;
+      const officialFirstSeen = publicFirstSeen ||
+        profileJson?.data?.meta?.firstSeen || profileAttributes.firstSeen || null;
       const officialLastSeen = profileJson?.data?.meta?.lastSeen ||
         profileAttributes.lastSeen || null;
       const profile = {
         firstSeen: officialFirstSeen,
+        firstSeenSource: officialFirstSeen ? "battlemetrics_overview" : "session_history",
         firstSeenPartial: !officialFirstSeen && Boolean(nextPage),
         lastSeen: officialLastSeen || profileAttributes.updatedAt || null,
         private: Boolean(profileAttributes.private),
