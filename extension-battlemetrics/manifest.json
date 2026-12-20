@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "RustLogix – BattleMetrics Overview",
+  "version": "1.0.0",
+  "description": "Lee el tiempo total de Rust visible en el Overview de BattleMetrics y lo envía a RustLogix.",
+  "permissions": [],
+  "host_permissions": [
+    "https://www.battlemetrics.com/*",
+    "https://rustlogix-metabot-api.onrender.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.battlemetrics.com/players/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
