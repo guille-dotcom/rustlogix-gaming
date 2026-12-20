@@ -58,7 +58,8 @@
             : server.lastSeen
               ? "Última vez visto: " + new Date(server.lastSeen).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })
               : "Última actividad: fecha no disponible";
-          return `<li><span>${i + 1}</span><div class="rust-player-server-info"><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a><small>${escapeHtml(lastSeen)}</small></div></li>`;
+          const activeIndicator = server.active ? '<i class="rust-player-active-dot" aria-label="Sesión activa"></i>' : "";
+          return `<li><span>${i + 1}</span><div class="rust-player-server-info"><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a><small class="${server.active ? "is-active" : ""}">${activeIndicator}${escapeHtml(lastSeen)}</small></div></li>`;
         }).join("")
         : '<li class="rust-player-no-server">No hay sesiones recientes disponibles.</li>';
     } catch (error) {
