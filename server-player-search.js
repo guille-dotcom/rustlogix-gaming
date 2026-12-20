@@ -29,7 +29,9 @@
       ' · ' + escapeHtml(server.players ?? "—") + (server.maxPlayers ? "/" + escapeHtml(server.maxPlayers) : "") +
       ' jugadores</small></div><a href="' + escapeHtml(server.url) + '" target="_blank" rel="noopener noreferrer">BATTLEMETRICS ↗</a></div>';
     if (!data.matches?.length) {
-      const searchedPlayer = data.resolvedPlayerName || data.playerQuery || "jugador";
+      const searchedPlayer = data.searchType === "steamid64_via_steam_name"
+        ? (data.resolvedPlayerName || "nombre de Steam no disponible")
+        : (data.resolvedPlayerName || data.playerQuery || "jugador");
       const searchNote = data.searchType === "steamid64_via_steam_name"
         ? '<p class="rust-server-player-meta">SteamID64 consultado: ' + escapeHtml(data.playerQuery) +
           '<br>Nombre público obtenido de Steam: <strong>' + escapeHtml(searchedPlayer) + '</strong></p>'
