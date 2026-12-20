@@ -396,11 +396,14 @@ const server = http.createServer(async (req, res) => {
           "/time-played-history/" +
           encodeURIComponent(probeServerId)
         );
-        // BattleMetrics exige start para el historial de tiempo jugado.
-        // Consultamos desde el inicio de la ficha hasta ahora para comprobar
-        // qué granularidad y total devuelve el endpoint oficial.
-        historyUrl.searchParams.set("start", "2015-01-01T00:00:00.000Z");
-        historyUrl.searchParams.set("stop", new Date().toISOString());
+        // BattleMetrics solo acepta fechas de inicio dentro de los últimos 90 días.
+        // Usamos 89 días para evitar rechazos por desfase horario o límites exactos.
+        // Este endpoint permite validar el historial reciente, pero no se asume que
+        // represente por sí solo el tiempo de juego acumulado de toda la vida.
+        const historyStop = new Date();
+        const historyStart = new Date(historyStop.getTime() - 89 * 24 * 60 * 60 * 1000);
+        historyUrl.searchParams.set("start", historyStart.toISOString());
+        historyUrl.searchParams.set("stop", historyStop.toISOString());
         const probePaths = [
           "/players/" + encodeURIComponent(playerId) + "/servers/" + encodeURIComponent(probeServerId),
           historyUrl.pathname + historyUrl.search
