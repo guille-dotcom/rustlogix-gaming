@@ -87,12 +87,9 @@ function renderCompare(){
   let note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"||e.id==="beancan"?"Puede fallar (dud)":e.id==="propane"?"Requiere bombona vacía y banco de trabajo nivel 2":"";
   return {e,count,cost,note,mats};
  }).filter(Boolean).sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name)).slice(0,5);
- compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note,mats})=>{
-  const details=["Pólvora: "+fmt(mats.gunpowder),"Carbón: "+fmt(mats.charcoal)];
-  if(mats.lowGrade)details.push("Comb. baja calidad: "+fmt(mats.lowGrade));
-  if(mats.propaneTanks)details.push("Bombonas vacías: "+fmt(mats.propaneTanks));
-  return '<tr><td><b>'+escapeHtml(e.name)+'</b><small>'+fmt(cost)+" azufre total"+(e.id==="ammo"?" · coste por lote de 2":"")+'</small><small class="raid-material-detail">'+details.join(" · ")+'</small></td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+note+'</td></tr>';
- }).join(""):'<tr><td colspan="4">No hay cinco métodos con cantidades y costes verificados para esta estructura.</td></tr>';
+ compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note,mats})=>
+  '<tr><td><b>'+escapeHtml(e.name)+'</b></td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+fmt(mats.gunpowder)+'</td><td>'+fmt(mats.charcoal)+'</td><td>'+fmt(mats.lowGrade)+'</td><td>'+fmt(mats.propaneTanks)+'</td><td>'+note+'</td></tr>'
+ ).join(""):'<tr><td colspan="8">No hay cinco métodos con cantidades y costes verificados para esta estructura.</td></tr>';
  renderMelee();
 }
 function renderMelee(){
