@@ -550,6 +550,10 @@ body.lol-modal-open{overflow:hidden}
   background:linear-gradient(90deg,#1a5836aa,#12332166);
 }
 .rust-player-result.is-online .rust-player-online-banner{display:flex}
+.rust-player-result.is-offline .rust-player-online-banner{display:flex;border-color:#ff414155;background:linear-gradient(90deg,#5a1b1baa,#32121266)}
+.rust-player-result.is-offline .rust-player-online-banner strong{color:#ff9292}
+.rust-player-result.is-offline .rust-player-online-banner small{color:#e4bcbc}
+.rust-player-result.is-offline .rust-player-online-banner .rust-player-offline-dot{width:10px;height:10px;flex-basis:10px}
 .rust-player-online-banner .rust-player-active-dot{width:10px;height:10px;flex-basis:10px}
 .rust-player-online-banner span{display:grid;gap:3px}
 .rust-player-online-banner strong{color:#9af5bd;font-size:11px;letter-spacing:1.1px}
