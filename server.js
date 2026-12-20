@@ -375,7 +375,7 @@ const server = http.createServer(async (req, res) => {
               String(item?.id || "").endsWith(":rust"))?.attributes || null;
           const seconds = Number(statisticsAttributes?.timePlayed);
           if (Number.isFinite(seconds) && seconds >= 0) {
-            totalRustPlaytime = Math.floor(seconds / 60);
+            totalRustPlaytime = Math.round(seconds / 60);
           }
         } else {
           console.warn("BattleMetrics time-played-statistics HTTP:", statisticsResponse.status);
