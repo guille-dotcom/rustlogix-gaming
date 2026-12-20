@@ -39,11 +39,9 @@
         <article class="rust-player-result">
           <div class="rust-player-result-heading"><div><small>COINCIDENCIA #${index + 1}</small><h3>${escapeHtml(player.name)}</h3></div><span> NOMBRE IDÉNTICO </span></div>
           <div class="rust-player-overview" aria-label="BattleMetrics player overview">
-            <h4>${escapeHtml(player.name)} Overview</h4>
-            <section><h5>Details</h5><dl><div><dt>First Seen</dt><dd class="rust-player-first-seen">Consultando…</dd></div><div><dt>Last Seen</dt><dd class="rust-player-last-seen">Consultando…</dd></div></dl></section>
-            <section><h5>Flags</h5><ul class="rust-player-flags"><li>Consultando…</li></ul></section>
-            <section><h5>Notes</h5><div class="rust-player-notes">Consultando…</div></section>
-            <section class="rust-player-game-section"><h5>Time played by game</h5><div class="rust-player-game-card"><b>Rust</b><small>Total Time Played</small><strong class="rust-player-rust-total">No disponible</strong><dl><div><dt>First Seen</dt><dd class="rust-player-rust-first">No disponible</dd></div><div><dt>Last Seen</dt><dd class="rust-player-rust-last">No disponible</dd></div></dl></div></section>
+            <h4>Resumen de ${escapeHtml(player.name)}</h4>
+            <section><h5>Detalles</h5><dl><div><dt>Primera vez visto</dt><dd class="rust-player-first-seen">Consultando…</dd></div><div><dt>Última vez visto</dt><dd class="rust-player-last-seen">Consultando…</dd></div></dl></section>
+            <section class="rust-player-game-section"><h5>Tiempo jugado por juego</h5><div class="rust-player-game-card"><b>Rust</b><small>Tiempo total jugado</small><strong class="rust-player-rust-total">No disponible</strong><dl><div><dt>Primera vez visto</dt><dd class="rust-player-rust-first">No disponible</dd></div><div><dt>Última vez visto</dt><dd class="rust-player-rust-last">No disponible</dd></div></dl></div></section>
           </div>
           <div class="rust-player-server-heading">ÚLTIMOS 3 SERVIDORES REGISTRADOS</div>
           <ol>${servers}</ol>
@@ -83,15 +81,7 @@
       if (lastSeen) lastSeen.textContent = relativeDate(profile.lastSeen);
       if (rustFirst) rustFirst.textContent = relativeDate(profile.firstSeen);
       if (rustLast) rustLast.textContent = relativeDate(profile.lastSeen);
-      const flags = card.querySelector(".rust-player-flags");
-      if (flags) flags.innerHTML = (profile.flags || []).length
-        ? profile.flags.map(flag => "<li>" + escapeHtml(flag.name) + "</li>").join("")
-        : "<li>—</li>";
-      const notes = card.querySelector(".rust-player-notes");
-      if (notes) notes.textContent = (profile.notes || []).length
-        ? profile.notes.map(note => note.text).join(" · ")
-        : "—";
-      const total = card.querySelector(".rust-player-rust-total");
+            const total = card.querySelector(".rust-player-rust-total");
       if (total) total.textContent = "No disponible";
       list.innerHTML = (data.servers || []).length
         ? data.servers.map((server, i) => {
