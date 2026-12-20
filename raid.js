@@ -127,7 +127,8 @@ const MELEE_EXTRA={
  "chainlink-gate":{hard:[["Martillo de chatarra",375,"6 min 15 s",7]]},
  "netting":{hard:[["Motopico",334,"50 s",5],["Cuchillo de combate",143,"1 min 40 s",11]]},
  "floor-grill":{hard:[["Martillo de chatarra",125,"2 min 5 s",3]]},
- "tool-cupboard":{hard:[["Motosierra",556,"1 min 51 s",19],["Espada recuperada",134,"2 min 48 s",5]]}
+ "tool-cupboard":{hard:[["Motosierra",556,"1 min 51 s",19],["Espada recuperada",134,"2 min 48 s",5]]},
+ "auto-turret":{hard:[["Martillo de chatarra",34,"34 s",1],["Hacha recuperada",50,"1 min 2 s",1],["Motopico",134,"20 s",2]]}
 };
 const MELEE_NO_SOFT=new Set([
  "wood-door","sheet-door","garage-door","armored-door","factory-door","wood-double","sheet-double","armored-double","industrial-garage",
