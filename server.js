@@ -360,6 +360,26 @@ const server = http.createServer(async (req, res) => {
         if (!(pageJson?.data || []).length) break;
       }
       const playtimePartial = Boolean(nextPage);
+      // Si BattleMetrics no incluye createdAt/updatedAt en la ficha,
+      // reconstruimos las fechas observadas desde el historial de sesiones.
+      const observedStarts = allSessions
+        .map(session => session?.attributes?.start || session?.attributes?.firstTime)
+        .filter(value => value && Number.isFinite(Date.parse(value)))
+        .map(value => Date.parse(value));
+      if (!profile.firstSeen && observedStarts.length) {
+        profile.firstSeen = new Date(Math.min(...observedStarts)).toISOString();
+      }
+      const observedLasts = allSessions
+        .flatMap(session => {
+          const a = session?.attributes || {};
+          return [a.stop, a.lastTime, a.start, a.firstTime];
+        })
+        .filter(value => value && Number.isFinite(Date.parse(value)))
+        .map(value => Date.parse(value));
+      if (!profile.lastSeen && observedLasts.length) {
+        profile.lastSeen = new Date(Math.max(...observedLasts)).toISOString();
+      }
+
       const sessionSeconds = allSessions.reduce((total, session) => {
         const attributes = session?.attributes || {};
         const start = attributes.start || attributes.firstTime;
