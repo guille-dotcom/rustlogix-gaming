@@ -565,7 +565,7 @@ const server = http.createServer(async (req, res) => {
       const normalizeExactName = value => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
       const exactProfiles = (profileJson?.data || []).filter(profile =>
         normalizeExactName(profile?.attributes?.name) === normalizeExactName(steamPlayer.personaname)
-      ).slice(0, 20);
+      ).slice(0, 10);
       console.log("[PLAYER SEARCH SERVER RECENT] Exact profiles", exactProfiles.length);
 
       const cutoff = Date.now() - 60 * 60_000;
