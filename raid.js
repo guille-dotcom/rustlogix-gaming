@@ -57,10 +57,13 @@ function renderPlan(){
   }).join("");
 }
 function renderCompare(){
-  compareBody.innerHTML=RAID_DATA.map(item=>{
-    const options=Object.entries(item.counts).map(([id,count])=>({id,count,cost:(id==="ammo"?Math.ceil(count/2)*50:count*EXPLOSIVES.find(x=>x.id===id).sulfur)})).sort((a,b)=>a.cost-b.cost);
-    const best=options[0];
-    return '<tr><td><b>'+escapeHtml(item.name)+'</b><small>'+item.hp+' HP</small></td><td>'+escapeHtml(item.plan)+'</td><td class="raid-cost">'+fmt(item.sulfur)+'</td><td>'+fmt(best.cost)+'</td></tr>';
+  const item=RAID_DATA.find(x=>x.id===targetSelect.value)||RAID_DATA[0];
+  const targetLabel=document.querySelector("#raid-compare-target");
+  if(targetLabel)targetLabel.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+fmt(item.hp)+" HP";
+  compareBody.innerHTML=EXPLOSIVES.map(explosive=>{
+    const count=item.counts[explosive.id]||0;
+    const sulfur=explosive.id==="ammo"?Math.ceil(count/2)*50:count*explosive.sulfur;
+    return '<tr><td><b>'+escapeHtml(explosive.name)+'</b></td><td>'+count+'</td><td class="raid-cost">'+fmt(sulfur)+' azufre</td></tr>';
   }).join("");
 }
 function getCraftingMaterials(){
@@ -98,7 +101,9 @@ function renderTotals(){
 function render(){renderPlan();renderTotals();}
 function populateSelect(){
   targetSelect.innerHTML=RAID_DATA.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join("");
+  renderCompare();
 }
+targetSelect.addEventListener("change",renderCompare);
 addButton.addEventListener("click",()=>addTarget(targetSelect.value));
 planList.addEventListener("click",event=>{
   const button=event.target.closest("button");if(!button)return;
