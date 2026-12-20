@@ -9,6 +9,25 @@
   const status = document.getElementById("rust-server-player-status");
   const results = document.getElementById("rust-server-player-results");
   const API = "https://rustlogix-metabot-api.onrender.com";
+  const SERVER_STORAGE_KEY = "rustlogix:lastRustServer:v1";
+  function saveServerSelection(name, id) {
+    try {
+      localStorage.setItem(SERVER_STORAGE_KEY, JSON.stringify({
+        name: String(name || "").trim(),
+        id: String(id || "").trim()
+      }));
+    } catch (_) {}
+  }
+  function restoreServerSelection() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SERVER_STORAGE_KEY) || "null");
+      if (!saved || !saved.name) return;
+      serverInput.value = saved.name;
+      serverIdInput.value = saved.id || "";
+      status.textContent = "Servidor recordado: " + saved.name + ". Puedes cambiarlo cuando quieras.";
+    } catch (_) {}
+  }
+  restoreServerSelection();
   let debounceTimer = null;
   let activeRequest = 0;
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
