@@ -45,7 +45,12 @@
     try {
       const response = await fetch(API.replace("/search", "/" + encodeURIComponent(player.id) + "/servers"), { signal: AbortSignal.timeout(12000) });
       const data = await response.json();
-      if (!response.ok) throw new Error([data.error, data.detail].filter(Boolean).join(" — ") || "No se pudieron cargar los servidores.");
+      if (!response.ok) {
+        const diagnostics = (data.attempts || []).map(item =>
+          item.endpoint + ": HTTP " + item.status + (item.detail ? " (" + item.detail + ")" : "")
+        ).join(" | ");
+        throw new Error([data.error, diagnostics].filter(Boolean).join(" — ") || "No se pudieron cargar los servidores.");
+      }
       list.innerHTML = (data.servers || []).length
         ? data.servers.map((server, i) => `<li><span>${i + 1}</span><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a></li>`).join("")
         : '<li class="rust-player-no-server">No hay sesiones recientes disponibles.</li>';
