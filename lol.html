@@ -55,9 +55,9 @@
       <div class="section-heading"><div><div class="eyebrow">ANTES DE ENTRAR A LA GRIETA</div><h2>COMPARADOR DE <em>MATCHUPS</em></h2><p class="section-intro">Elige tu línea, tu campeón y el rival. Consulta estadísticas reales de enfrentamientos y comprueba quién parte con ventaja.</p></div><span class="section-note">ESTADÍSTICAS / ENFRENTAMIENTOS</span></div>
       <div class="lol-matchup-picker">
         <label><span>LÍNEA</span><select id="lol-matchup-lane"><option value="top">TOP</option><option value="jungle">JUNGLA</option><option value="mid" selected>MEDIO</option><option value="bot">ADC</option><option value="support">SOPORTE</option></select></label>
-        <label><span>TU CAMPEÓN</span><select id="lol-matchup-mine"><option value="Akali" selected>Akali</option></select></label>
+        <label><span>TU CAMPEÓN</span><input id="lol-matchup-mine" type="text" list="lol-matchup-mine-options" value="Akali" placeholder="Escribe para buscar…" autocomplete="off"><datalist id="lol-matchup-mine-options"><option value="Akali"></datalist></label>
         <div class="lol-matchup-vs">VS</div>
-        <label><span>CAMPEÓN RIVAL</span><select id="lol-matchup-enemy"><option value="Yone" selected>Yone</option></select></label>
+        <label><span>CAMPEÓN RIVAL</span><input id="lol-matchup-enemy" type="text" list="lol-matchup-enemy-options" value="Yone" placeholder="Escribe para buscar…" autocomplete="off"><datalist id="lol-matchup-enemy-options"><option value="Yone"></datalist></label>
         <button id="lol-matchup-check" type="button">COMPARAR ENFRENTAMIENTO ↗</button>
       </div>
       <div id="lol-matchup-result" class="lol-matchup-result" aria-live="polite"><p>Preparando datos de campeones…</p></div>
@@ -101,6 +101,6 @@
     </section>
   </main>
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>LEAGUE OF LEGENDS / NEWS / GUIDES / ESPORTS.</span><span>© 2026 RUSTLOGIX</span></footer>
-  <script src="app.js?v=41"></script>
+  <script src="app.js?v=42"></script>
 </body>
 </html>
