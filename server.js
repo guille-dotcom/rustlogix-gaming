@@ -1048,7 +1048,9 @@ const server = http.createServer(async (req, res) => {
       }
       const playtimePartial = Boolean(nextPage);
       const profile = {
-        firstSeen: profileAttributes.createdAt || null,
+        // Primera fecha en que BattleMetrics registró una sesión observable.
+        // createdAt es la creación del perfil, no necesariamente la primera vez visto.
+        firstSeen: null,
         lastSeen: profileAttributes.updatedAt || null,
         private: Boolean(profileAttributes.private),
         positiveMatch: profileAttributes.positiveMatch ?? null,
@@ -1062,7 +1064,7 @@ const server = http.createServer(async (req, res) => {
         .map(session => session?.attributes?.start || session?.attributes?.firstTime)
         .filter(value => value && Number.isFinite(Date.parse(value)))
         .map(value => Date.parse(value));
-      if (!profile.firstSeen && observedStarts.length) {
+      if (observedStarts.length) {
         profile.firstSeen = new Date(Math.min(...observedStarts)).toISOString();
       }
       const observedLasts = allSessions
