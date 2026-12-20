@@ -47,7 +47,7 @@
     if (!card) return;
     const list = card.querySelector("ol");
     try {
-      const response = await fetch(API.replace("/search", "/" + encodeURIComponent(player.id) + "/servers"), { signal: AbortSignal.timeout(12000) });
+      const response = await fetch(API.replace("/search", "/" + encodeURIComponent(player.id) + "/servers"), { signal: AbortSignal.timeout(35000) });
       const data = await response.json();
       if (!response.ok) {
         const diagnostics = (data.attempts || []).map(item =>
