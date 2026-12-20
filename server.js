@@ -360,9 +360,20 @@ const server = http.createServer(async (req, res) => {
       // histórico completo por servidor fuera de la relación incluida.
       if (playerId === "974273763" && rustServerIds.length) {
         const probeServerId = rustServerIds[0];
+        const historyUrl = new URL(
+          "https://api.battlemetrics.com/players/" +
+          encodeURIComponent(playerId) +
+          "/time-played-history/" +
+          encodeURIComponent(probeServerId)
+        );
+        // BattleMetrics exige start para el historial de tiempo jugado.
+        // Consultamos desde el inicio de la ficha hasta ahora para comprobar
+        // qué granularidad y total devuelve el endpoint oficial.
+        historyUrl.searchParams.set("start", "2015-01-01T00:00:00.000Z");
+        historyUrl.searchParams.set("stop", new Date().toISOString());
         const probePaths = [
           "/players/" + encodeURIComponent(playerId) + "/servers/" + encodeURIComponent(probeServerId),
-          "/players/" + encodeURIComponent(playerId) + "/time-played-history/" + encodeURIComponent(probeServerId)
+          historyUrl.pathname + historyUrl.search
         ];
         const probeResults = await Promise.all(probePaths.map(async path => {
           try {
