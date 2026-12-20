@@ -666,58 +666,10 @@ const server = http.createServer(async (req, res) => {
       }
       const profileAttributes = profileJson?.data?.attributes || {};
 
-      // Total consolidado de Rust desde el endpoint time-played-statistics
-      // que utiliza BattleMetrics para construir el Overview del jugador.
-      let totalRustPlaytime = null;
-      let overviewHtmlStatus = "not_checked";
-      let rustStatisticsResource = null;
-      try {
-        const stopDate = new Date();
-        stopDate.setUTCHours(0, 0, 0, 0);
-        const startDate = new Date(stopDate);
-        startDate.setUTCDate(startDate.getUTCDate() - 30);
-        const statisticsUrl = new URL(
-          "https://www.battlemetrics.com/_api/players/" + encodeURIComponent(playerId) + "/time-played-statistics"
-        );
-        statisticsUrl.searchParams.set("start", startDate.toISOString());
-        statisticsUrl.searchParams.set("stop", stopDate.toISOString());
-        const statisticsResponse = await fetch(statisticsUrl, {
-          headers: {
-            ...headers,
-            "Accept": "application/json",
-            "Referer": "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId)
-          },
-          signal: AbortSignal.timeout(12000)
-        });
-        overviewHtmlStatus = statisticsResponse.status;
-        if (statisticsResponse.ok) {
-          const statisticsJson = await statisticsResponse.json();
-          rustStatisticsResource = (statisticsJson?.data || []).find(item =>
-            item?.type === "playerTimePlayedStatistics" &&
-            String(item?.id) === playerId + ":rust"
-          ) || null;
-          const timePlayedSeconds = Number(rustStatisticsResource?.attributes?.timePlayed);
-          if (Number.isFinite(timePlayedSeconds) && timePlayedSeconds >= 0) {
-            totalRustPlaytime = Math.round(timePlayedSeconds / 60);
-          }
-          console.log("[PLAYER SERVERS] BattleMetrics time-played-statistics:", playerId, {
-            status: statisticsResponse.status,
-            resourceFound: Boolean(rustStatisticsResource),
-            resourceId: rustStatisticsResource?.id || null,
-            timePlayedSeconds: Number.isFinite(timePlayedSeconds) ? timePlayedSeconds : null,
-            totalRustPlaytimeMinutes: totalRustPlaytime
-          });
-        } else {
-          const errorBody = await statisticsResponse.text().catch(() => "");
-          console.warn("[PLAYER SERVERS] BattleMetrics time-played-statistics unavailable:", playerId, {
-            status: statisticsResponse.status,
-            body: errorBody.slice(0, 500)
-          });
-        }
-      } catch (statisticsError) {
-        overviewHtmlStatus = statisticsError?.name === "TimeoutError" ? "timeout" : (statisticsError?.message || "error");
-        console.warn("[PLAYER SERVERS] BattleMetrics time-played-statistics failed:", playerId, overviewHtmlStatus);
-      }
+      // BattleMetrics no ofrece aquí un total histórico fiable mediante este endpoint.
+      // El total consolidado se leerá del Overview visible del perfil con la extensión.
+      const totalRustPlaytime = null;
+      const overviewHtmlStatus = "overview_extension_required";
 
       // Horas de Rust de los últimos 7 días, calculadas por BattleMetrics.
       let weekRustPlaytime = null;
@@ -1051,6 +1003,7 @@ const server = http.createServer(async (req, res) => {
         // Primera fecha en que BattleMetrics registró una sesión observable.
         // createdAt es la creación del perfil, no necesariamente la primera vez visto.
         firstSeen: null,
+        firstSeenPartial: Boolean(nextPage),
         lastSeen: profileAttributes.updatedAt || null,
         private: Boolean(profileAttributes.private),
         positiveMatch: profileAttributes.positiveMatch ?? null,
