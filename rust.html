@@ -68,7 +68,9 @@
       <div class="rust-server-player-panel">
         <form id="rust-server-player-form" class="rust-server-player-form">
           <div class="rust-server-player-fields">
-            <div><label for="rust-server-player-server">SERVIDOR RUST · NOMBRE, IP O ENLACE BATTLEMETRICS</label><input id="rust-server-player-server" name="server" type="text" autocomplete="off" placeholder="Ej. Rustoria Main, IP:28015 o battlemetrics.com/servers/rust/2788421" required></div>
+            <div><label for="rust-server-player-server">SERVIDOR RUST · NOMBRE, IP O ENLACE BATTLEMETRICS</label><input id="rust-server-player-server" name="server" type="text" autocomplete="off" placeholder="Ej. Rustoria Main, IP:28015 o battlemetrics.com/servers/rust/2788421" required>
+              <div id="rust-server-player-suggestions" class="rust-server-player-suggestions" role="listbox" aria-label="Servidores sugeridos" hidden></div>
+              <input id="rust-server-player-server-id" type="hidden" value=""></div>
             <div><label for="rust-server-player-player">JUGADOR · NOMBRE O STEAMID64</label><input id="rust-server-player-player" name="player" type="text" autocomplete="off" placeholder="Nombre de Steam o 7656119XXXXXXXXXX" required></div>
           </div>
           <button id="rust-server-player-submit" type="submit">BUSCAR EN ESTE SERVIDOR ↗</button>
@@ -115,7 +117,7 @@
   </main>
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / NEWS / GUIDES / DROPS.</span><span>© 2026 RUSTLOGIX</span></footer>
   <script src="app.js?v=19"></script>
-  <script src="server-player-search.js?v=2"></script>
+  <script src="server-player-search.js?v=3"></script>
   <script src="player-search.js?v=19"></script>
 </body>
 </html>
