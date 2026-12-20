@@ -198,6 +198,11 @@
         throw new Error(data.error || "No se pudo completar la búsqueda.");
       } else {
         render(data);
+        // Compartir el servidor resuelto con el buscador de identificación.
+        // También guarda servidores introducidos manualmente o mediante URL.
+        if (data.server?.id && data.server?.name) {
+          saveServerSelection(data.server.name, data.server.id);
+        }
         status.textContent = "Consulta completada. Servidor revisado: " + data.server.name + ".";
       }
     } catch (error) {
