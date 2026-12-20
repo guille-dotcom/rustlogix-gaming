@@ -50,7 +50,7 @@
         ? data.servers.map((server, i) => `<li><span>${i + 1}</span><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a></li>`).join("")
         : '<li class="rust-player-no-server">No hay sesiones recientes disponibles.</li>';
     } catch (error) {
-      list.innerHTML = '<li class="rust-player-no-server">No se pudieron cargar los servidores.</li>';
+      list.innerHTML = '<li class="rust-player-no-server">' + escapeHtml(error.message || "No se pudieron cargar los servidores.") + '</li>';
     }
   }
 
