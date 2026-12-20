@@ -9,6 +9,8 @@ const ALLOWED_ORIGINS = new Set(
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 20;
 const buckets = new Map();
+const playerSearchCache = new Map();
+const PLAYER_SEARCH_CACHE_MS = 5 * 60_000;
 
 function send(res, status, payload) {
   const body = JSON.stringify(payload);
@@ -150,6 +152,11 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await readBody(req);
       const steamId = String(body.steamid || "").trim();
+      const cached = playerSearchCache.get(steamId);
+      if (cached && Date.now() - cached.savedAt < PLAYER_SEARCH_CACHE_MS) {
+        return send(res, 200, cached.payload);
+      }
+      if (cached) playerSearchCache.delete(steamId);
       if (!/^7656119\\d{10}$/.test(steamId)) {
         return send(res, 400, { error: "Introduce un SteamID64 válido de 17 dígitos." });
       }
@@ -190,7 +197,7 @@ const server = http.createServer(async (req, res) => {
         servers: null
       }));
 
-      return send(res, 200, {
+      const payload = {
         steam: {
           id: steamPlayer.steamid,
           name: steamPlayer.personaname,
@@ -199,7 +206,14 @@ const server = http.createServer(async (req, res) => {
         },
         matches: results,
         exactMatch: true
-      });
+      };
+      playerSearchCache.set(steamId, { savedAt: Date.now(), payload });
+      if (playerSearchCache.size > 500) {
+        for (const [key, value] of playerSearchCache) {
+          if (Date.now() - value.savedAt >= PLAYER_SEARCH_CACHE_MS) playerSearchCache.delete(key);
+        }
+      }
+      return send(res, 200, payload);
     } catch (error) {
       console.error("Player search:", error);
       return send(res, 502, { error: error?.name === "TimeoutError" ? "BattleMetrics está tardando demasiado. La búsqueda se canceló; inténtalo de nuevo más tarde." : (error.message || "No se pudo completar la búsqueda.") });
