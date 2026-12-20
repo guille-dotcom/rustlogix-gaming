@@ -624,12 +624,26 @@ const server = http.createServer(async (req, res) => {
         );
         if (publicResponse.ok) {
           const publicHtml = await publicResponse.text();
-          const firstSeenSection = publicHtml.match(/First\s*Seen[\s\S]{0,1800}?<time\b[^>]*datetime=["']([^"']+)["']/i);
-          const firstSeenMatch = firstSeenSection?.[1] ||
-            publicHtml.match(/First\s*Seen[\s\S]{0,1200}?datetime=["']([^"']+)["']/i)?.[1];
-          if (firstSeenMatch && Number.isFinite(Date.parse(firstSeenMatch))) {
+          // BattleMetrics publica First Seen en pares <dt>/<dd><time datetime>.
+          // Puede incluir dos bloques (vista clásica y componente localizado).
+          // Priorizar esa estructura exacta para no confundirlo con Last Seen.
+          const firstSeenDates = [...publicHtml.matchAll(
+            /<dt\b[^>]*>\s*First\s*Seen\s*<\/dt>\s*<dd\b[^>]*>[\s\S]{0,500}?<time\b[^>]*\bdatetime=["']([^"']+)["']/gi
+          )].map(match => match[1]);
+          const fallbackFirstSeen = publicHtml.match(
+            /First\s*Seen[\s\S]{0,1800}?<time\b[^>]*\bdatetime=["']([^"']+)["']/i
+          )?.[1];
+          const firstSeenMatch = [...firstSeenDates, fallbackFirstSeen]
+            .find(value => value && Number.isFinite(Date.parse(value)));
+          if (firstSeenMatch) {
             publicFirstSeen = new Date(firstSeenMatch).toISOString();
           }
+          console.log("[PLAYER SERVERS] First Seen público:", playerId, {
+            status: publicResponse.status,
+            labelFound: /First\s*Seen/i.test(publicHtml),
+            datesFound: firstSeenDates.length,
+            officialDate: publicFirstSeen
+          });
         }
       } catch (error) {
         console.warn("[PLAYER SERVERS] No se pudo leer First Seen de Overview público:", playerId, error?.message || error);
