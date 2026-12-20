@@ -162,7 +162,7 @@ const server = http.createServer(async (req, res) => {
       const steamUrl = new URL("https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/");
       steamUrl.searchParams.set("key", steamKey);
       steamUrl.searchParams.set("steamids", steamId);
-      const steamResponse = await fetch(steamUrl, { signal: AbortSignal.timeout(12000) });
+      const steamResponse = await fetch(steamUrl, { signal: AbortSignal.timeout(5000) });
       if (!steamResponse.ok) throw new Error("Steam respondió HTTP " + steamResponse.status + ".");
       const steamJson = await steamResponse.json();
       const steamPlayer = steamJson?.response?.players?.[0];
@@ -172,7 +172,7 @@ const server = http.createServer(async (req, res) => {
       const searchUrl = new URL("https://api.battlemetrics.com/players");
       searchUrl.searchParams.set("filter[search]", steamPlayer.personaname);
       searchUrl.searchParams.set("page[size]", "100");
-      const bmResponse = await fetch(searchUrl, { headers: bmHeaders, signal: AbortSignal.timeout(15000) });
+      const bmResponse = await fetch(searchUrl, { headers: bmHeaders, signal: AbortSignal.timeout(7000) });
       if (bmResponse.status === 403) {
         return send(res, 503, { error: "BattleMetrics rechazó la consulta (403). La búsqueda global de jugadores requiere una suscripción y permisos API compatibles." });
       }
@@ -202,7 +202,7 @@ const server = http.createServer(async (req, res) => {
       });
     } catch (error) {
       console.error("Player search:", error);
-      return send(res, 502, { error: error?.name === "TimeoutError" ? "La consulta tardó demasiado. Inténtalo de nuevo." : (error.message || "No se pudo completar la búsqueda.") });
+      return send(res, 502, { error: error?.name === "TimeoutError" ? "BattleMetrics está tardando demasiado. La búsqueda se canceló; inténtalo de nuevo más tarde." : (error.message || "No se pudo completar la búsqueda.") });
     }
   }
 
