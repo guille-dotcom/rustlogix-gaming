@@ -66,10 +66,10 @@
     }
     submit.disabled = true;
     submit.textContent = "BUSCANDO…";
-    status.textContent = "Consultando Steam y BattleMetrics (máximo 10 segundos)…";
+    status.textContent = "Consultando Steam y BattleMetrics (máximo 16 segundos)…";
     results.innerHTML = "";
     try {
-      const response = await fetch(API, { signal: AbortSignal.timeout(10000),
+      const response = await fetch(API, { signal: AbortSignal.timeout(16000),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ steamid })
