@@ -95,7 +95,7 @@ function renderMelee(){
  const item=RAID_DATA.find(x=>x.id===targetSelect.value)||RAID_DATA[0],sideControl=document.querySelector("#raid-melee-side-control"),sideSelect=document.querySelector("#raid-melee-side");
  const isDoor=item.group==="PUERTAS",side=isDoor?"hard":sideSelect.value;
  const body=document.querySelector("#raid-melee-body"),label=document.querySelector("#raid-melee-target"),data=MELEE_DATA[item.id];
- sideControl.hidden=isDoor;
+ sideControl.hidden=isDoor;sideControl.style.display=isDoor?"none":"flex";
  if(!data||!data[side]){label.textContent="OBJETIVO: "+item.name.toUpperCase()+(isDoor?" · SIN LADO DÉBIL":"");body.innerHTML='<tr><td colspan="4">Todavía no hay datos de golpes verificados para esta estructura. No mostraremos estimaciones inventadas.</td></tr>';return;}
  label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+(isDoor?"SIN LADO DÉBIL (PROTECCIÓN EXTERIOR)":side==="soft"?"LADO DÉBIL / INTERIOR":"LADO FUERTE / EXTERIOR");
  body.innerHTML=data[side].map(([tool,hits,time,worn],i)=>'<tr><td><b>'+escapeHtml(tool)+'</b>'+(i===0?'<small>Más rápido en esta lista</small>':'')+'</td><td>'+fmt(hits)+'</td><td>'+time+'</td><td>'+fmt(worn)+'</td></tr>').join("");
