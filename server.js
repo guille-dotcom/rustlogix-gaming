@@ -255,9 +255,12 @@ const server = http.createServer(async (req, res) => {
       const headers = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
 
       // Datos de la ficha pública del jugador, flags y notas disponibles para el token.
+      const playerOverviewUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId));
+      playerOverviewUrl.searchParams.set("include", "server,game");
+      playerOverviewUrl.searchParams.set("fields[server]", "name,address,status,private");
       const profileRequests = await Promise.allSettled([
-        fetch("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId), {
-          headers, signal: AbortSignal.timeout(7000)
+        fetch(playerOverviewUrl, {
+          headers, signal: AbortSignal.timeout(9000)
         }),
         fetch("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/flags?page[size]=50", {
           headers, signal: AbortSignal.timeout(7000)
@@ -272,6 +275,30 @@ const server = http.createServer(async (req, res) => {
       }
       const [profileJson, flagsJson, notesJson] = await Promise.all(profileRequests.map(settledJson));
       const profileAttributes = profileJson?.data?.attributes || {};
+
+      // BattleMetrics incluye el tiempo acumulado por servidor en meta.timePlayed.
+      // Se suman únicamente servidores cuyo juego se identifica como Rust.
+      const included = profileJson?.included || [];
+      const gameNames = new Map(included
+        .filter(item => item.type === "game")
+        .map(item => [String(item.id), String(item.attributes?.name || "").toLowerCase()]));
+      const rustGameIds = new Set([...gameNames.entries()]
+        .filter(([, name]) => name === "rust")
+        .map(([id]) => id));
+      let rustSeconds = 0;
+      let rustServerRecords = 0;
+      for (const item of included) {
+        if (item.type !== "server") continue;
+        const gameId = String(item.relationships?.game?.data?.id || "");
+        const seconds = Number(item.meta?.timePlayed);
+        if (rustGameIds.has(gameId) && Number.isFinite(seconds) && seconds >= 0) {
+          rustSeconds += seconds;
+          rustServerRecords += 1;
+        }
+      }
+      const totalRustPlaytime = rustServerRecords > 0
+        ? Math.floor(rustSeconds / 60)
+        : null;
       const profileFlags = (flagsJson?.data || []).map(item => ({
         name: item.attributes?.name || item.attributes?.label || item.attributes?.description || "Flag"
       }));
@@ -357,7 +384,7 @@ const server = http.createServer(async (req, res) => {
         notes: profileNotes
       };
       if (!allSessions.length) return send(res, 200, {
-        profile, servers: [], totalPlaytimeHours: null, sessionCount: 0, playtimePartial: false,
+        profile, servers: [], totalPlaytimeHours: null, totalRustPlaytime, sessionCount: 0, playtimePartial: false,
         gameTime: null,
         message: "BattleMetrics no registra sesiones públicas para este perfil."
       });
@@ -400,7 +427,7 @@ const server = http.createServer(async (req, res) => {
       // La suma de sesiones consultables no equivale al total histórico que muestra
       // la ficha pública de BattleMetrics. No se presenta como total de juego.
       return send(res, 200, {
-        profile, servers, totalPlaytimeHours: null, sessionCount: allSessions.length,
+        profile, servers, totalPlaytimeHours: null, totalRustPlaytime, sessionCount: allSessions.length,
         playtimePartial: Boolean(nextPage), gameTime: null
       });
     } catch (error) {
