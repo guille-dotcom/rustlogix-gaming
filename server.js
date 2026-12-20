@@ -403,16 +403,25 @@ const server = http.createServer(async (req, res) => {
         if (next) historyMayBePartial = true;
       };
 
+      // La consulta del intervalo de los últimos 60 minutos es la base
+      // obligatoria: si falla, devolvemos el error real de BattleMetrics.
       try {
         console.log("[SERVER PLAYER SEARCH] Recent session history URL", recentSessionsUrl.toString());
-        console.log("[SERVER PLAYER SEARCH] Active session snapshot URL", activeSessionsUrl.toString());
         await readSessionPages(recentSessionsUrl, "Recent session history");
-        await readSessionPages(activeSessionsUrl, "Active session snapshot");
       } catch (sessionError) {
         return send(res, sessionError.status === 403 ? 503 : 502, {
           error: sessionError.message || "No se pudieron consultar las sesiones del servidor.",
           detail: sessionError.detail || null
         });
+      }
+
+      // El snapshot timestamp es complementario. Algunas respuestas/API keys de
+      // BattleMetrics lo rechazan con HTTP 400; en ese caso no rompemos la búsqueda.
+      try {
+        console.log("[SERVER PLAYER SEARCH] Active session snapshot URL", activeSessionsUrl.toString());
+        await readSessionPages(activeSessionsUrl, "Active session snapshot");
+      } catch (snapshotError) {
+        console.warn("[SERVER PLAYER SEARCH] Active session snapshot omitido; se conserva el historial reciente:", snapshotError.message);
       }
 
       // El snapshot y el intervalo pueden devolver la misma sesión.
