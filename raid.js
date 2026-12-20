@@ -123,10 +123,20 @@ function renderMaterials(){
   document.querySelector("#raid-materials").innerHTML=rows.map(([name,value])=>'<div><span>'+name+'</span><b>'+fmt(value)+'</b></div>').join("")||'<span class="raid-materials-empty">Añade estructuras para calcular los materiales.</span>';
 }
 function renderTotals(){
-  const sulfur=getCraftingMaterials().sulfur;
+  const materials=getCraftingMaterials(),sulfur=materials.sulfur;
   const pieces=plan.reduce((sum,entry)=>sum+entry.amount,0);
   totalSulfur.textContent=fmt(sulfur);
   totalEntries.textContent=pieces+" "+(pieces===1?"PIEZA":"PIEZAS");
+  const explosiveTotals={};
+  for(const entry of plan){
+    const item=RAID_DATA.find(x=>x.id===entry.id);
+    for(const [id,count] of Object.entries(item.best)){
+      if(count>0)explosiveTotals[id]=(explosiveTotals[id]||0)+count*entry.amount;
+    }
+  }
+  const explosiveNames=Object.entries(explosiveTotals).map(([id,count])=>'<div><span>'+(EXPLOSIVES.find(x=>x.id===id)?.name||id)+'</span><b>'+fmt(count)+'</b></div>');
+  const breakdown=document.querySelector("#raid-cost-breakdown");
+  if(breakdown)breakdown.innerHTML='<div><span>Azufre (materia prima)</span><b>'+fmt(materials.sulfur)+'</b></div><div><span>Pólvora total necesaria</span><b>'+fmt(materials.gunpowder)+'</b></div><div class="raid-breakdown-heading">EXPLOSIVOS A FABRICAR</div>'+(explosiveNames.join("")||'<span class="raid-materials-empty">Sin explosivos todavía.</span>');
   renderMaterials();
   const budget=Math.max(0,Number(budgetInput.value)||0);
   if(!budget){budgetResult.innerHTML='<span>Introduce tu azufre disponible para saber hasta dónde te alcanza.</span>';return;}
