@@ -348,70 +348,74 @@ const server = http.createServer(async (req, res) => {
         ? Math.floor(rustSeconds / 60)
         : null;
 
-      // BattleMetrics usa este endpoint en su propia ficha pública.
-      // timePlayed viene en segundos y representa el total histórico del juego;
-      // el rango start/stop solo limita los puntos diarios de history.
-      let statisticsAttributes = null;
-      try {
-        const stop = new Date();
-        const start = new Date(stop.getTime() - 30 * 24 * 60 * 60 * 1000);
-        const statisticsUrl = new URL(
-          "https://www.battlemetrics.com/_api/players/" +
-          encodeURIComponent(playerId) + "/time-played-statistics"
-        );
-        statisticsUrl.searchParams.set("start", start.toISOString());
-        statisticsUrl.searchParams.set("stop", stop.toISOString());
-        const statisticsResponse = await fetch(statisticsUrl, {
-          headers: {
-            "Accept": "application/json, text/plain, */*",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-            "Referer": "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId),
-            "Origin": "https://www.battlemetrics.com"
-          },
-          signal: AbortSignal.timeout(9000)
-        });
-        if (statisticsResponse.ok) {
-          const statisticsJson = await statisticsResponse.json();
-          statisticsAttributes = (statisticsJson?.data || [])
-            .find(item => item?.relationships?.game?.data?.id === "rust" ||
-              String(item?.id || "").endsWith(":rust"))?.attributes || null;
-          const seconds = Number(statisticsAttributes?.timePlayed);
-          if (Number.isFinite(seconds) && seconds >= 0) {
-            totalRustPlaytime = Math.round(seconds / 60);
-            console.log("BattleMetrics lifetime Rust playtime loaded:", playerId, seconds, "seconds");
-          } else {
-            console.warn("BattleMetrics statistics response has no Rust timePlayed:", playerId, JSON.stringify(statisticsJson?.data?.map(item => ({ id: item?.id, game: item?.relationships?.game?.data?.id, timePlayed: item?.attributes?.timePlayed }))));
+      // Recuperar el tiempo por servidor mediante la API oficial autenticada.
+      // El endpoint interno de la web queda fuera: Cloudflare responde 403 desde Render.
+      const rustServerIds = [...new Set(serverRelations
+        .filter(relation => {
+          const server = bmServersForPlaytime.get(String(relation.id || ""));
+          const gameId = String(server?.relationships?.game?.data?.id || "");
+          return rustGameIds.has(gameId);
+        })
+        .map(relation => String(relation.id || ""))
+        .filter(Boolean))];
+
+      if (totalRustPlaytime === null && rustServerIds.length > 0 && rustServerIds.length <= 100) {
+        const perServerSeconds = [];
+        let allServerTimesAvailable = true;
+        // Lotes pequeños para no saturar la API ni disparar límites de solicitudes.
+        for (let offset = 0; offset < rustServerIds.length; offset += 5) {
+          const batch = rustServerIds.slice(offset, offset + 5);
+          const batchResults = await Promise.all(batch.map(async serverId => {
+            try {
+              const endpoint = "https://api.battlemetrics.com/players/" +
+                encodeURIComponent(playerId) + "/servers/" + encodeURIComponent(serverId);
+              const response = await fetch(endpoint, {
+                headers,
+                signal: AbortSignal.timeout(8000)
+              });
+              if (!response.ok) {
+                console.warn("BattleMetrics player-server time HTTP:", response.status, playerId, serverId);
+                return null;
+              }
+              const json = await response.json();
+              const resource = json?.data || {};
+              const candidates = [
+                resource.meta?.timePlayed,
+                resource.attributes?.timePlayed,
+                resource.meta?.time_played,
+                resource.attributes?.time_played
+              ];
+              const seconds = candidates.map(Number).find(value =>
+                Number.isFinite(value) && value >= 0
+              );
+              return seconds === undefined ? null : seconds;
+            } catch (error) {
+              console.warn("BattleMetrics player-server time unavailable:", playerId, serverId, error?.message || error);
+              return null;
+            }
+          }));
+          for (const seconds of batchResults) {
+            if (seconds === null) allServerTimesAvailable = false;
+            else perServerSeconds.push(seconds);
           }
-        } else {
-          const detail = (await statisticsResponse.text()).slice(0, 300);
-          console.warn("BattleMetrics time-played-statistics HTTP:", statisticsResponse.status, playerId, detail);
         }
-      } catch (statisticsError) {
-        console.warn("BattleMetrics time-played-statistics unavailable:", playerId, statisticsError?.message || statisticsError);
+
+        // Solo mostrar el total si se obtuvo el tiempo de TODOS los servidores Rust
+        // relacionados; nunca presentar una suma parcial como total histórico.
+        if (allServerTimesAvailable && perServerSeconds.length === rustServerIds.length) {
+          const lifetimeSeconds = perServerSeconds.reduce((sum, value) => sum + value, 0);
+          totalRustPlaytime = Math.round(lifetimeSeconds / 60);
+          console.log("BattleMetrics official per-server Rust playtime loaded:",
+            playerId, rustServerIds.length, lifetimeSeconds, "seconds");
+        } else {
+          console.warn("BattleMetrics official per-server Rust playtime incomplete:",
+            playerId, perServerSeconds.length, "of", rustServerIds.length);
+        }
+      } else if (totalRustPlaytime === null && rustServerIds.length > 100) {
+        console.warn("BattleMetrics Rust server count exceeds safe lookup limit:",
+          playerId, rustServerIds.length);
       }
 
-      // Si la API no entrega el acumulado, leer el elemento <time datetime="PT...">
-      // que BattleMetrics muestra en la ficha pública del jugador.
-      if (totalRustPlaytime === null) {
-        try {
-          const publicProfileResponse = await fetch(
-            "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId),
-            {
-              headers: {
-                "User-Agent": "Mozilla/5.0 (compatible; RustLogix/1.0)",
-                "Accept": "text/html,application/xhtml+xml"
-              },
-              signal: AbortSignal.timeout(9000)
-            }
-          );
-          if (publicProfileResponse.ok) {
-            const profileHtml = await publicProfileResponse.text();
-            totalRustPlaytime = extractBattleMetricsDuration(profileHtml);
-          }
-        } catch (profilePageError) {
-          console.warn("BattleMetrics public playtime unavailable:", profilePageError?.message || profilePageError);
-        }
-      }
       const profileFlags = (flagsJson?.data || []).map(item => ({
         name: item.attributes?.name || item.attributes?.label || item.attributes?.description || "Flag"
       }));
