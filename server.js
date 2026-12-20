@@ -283,7 +283,7 @@ const server = http.createServer(async (req, res) => {
       const playerOverviewUrl = new URL(playerUrl);
       // La ficha de BattleMetrics entrega el tiempo jugado en los metadatos
       // de la relación jugador-servidor, no necesariamente en included.server.
-      playerOverviewUrl.searchParams.set("include", "server");
+      playerOverviewUrl.searchParams.set("include", "server.game");
       const profileRequests = await Promise.allSettled([
         // Perfil base por separado: conserva los atributos First Seen / Last Seen.
         fetch(playerUrl, {
@@ -379,6 +379,7 @@ const server = http.createServer(async (req, res) => {
         includedTypes: [...new Set(included.map(item => item.type))],
         includedServerCount: bmServersForPlaytime.size,
         firstIncludedServer: included.find(item => item.type === "server") || null,
+        firstServerGameRelationship: included.find(item => item.type === "server")?.relationships?.game || null,
         includedGameIds: [...gameNames.keys()],
         rustGameIds: [...rustGameIds],
         serverRelationshipCount: serverRelations.length,
