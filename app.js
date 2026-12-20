@@ -175,26 +175,33 @@ async function loadDrops() {
     if(!response.ok) throw new Error("No hay datos publicados todavía");
     const data=await response.json();
     const platforms=Array.isArray(data.platforms)?data.platforms:[];
-    const visible=platforms.filter(platform=>platform.status==="active"||platform.status==="upcoming");
-    if(!visible.length) {
-      root.innerHTML='<p class="news-empty">No hay campañas activas ni próximas en este momento. Volveremos a comprobarlo automáticamente.</p>';
-      if(updated) updated.textContent="SIN CAMPAÑAS ACTIVAS";
-      return;
-    }
-    root.innerHTML=visible.map(platform=>{
-      const state=platform.status==="active"?"ACTIVO":"PRÓXIMAMENTE";
-      const stateClass=platform.status==="active"?"is-active":"is-upcoming";
+    const platformConfig=[
+      {id:"twitch",label:"Twitch Drops",url:"https://twitch.facepunch.com/"},
+      {id:"kick",label:"Kick Drops",url:"https://kick.facepunch.com/"}
+    ];
+    const cards=platformConfig.map(config=>{
+      const platform=platforms.find(item=>item.id===config.id);
+      const status=platform&&platform.status;
+      if(!platform||status==="inactive"||status==="ended"||status==="none"||status==="unavailable") {
+        return '<article class="drops-platform '+config.id+'-drops"><div class="drops-platform-top"><span class="drops-platform-name">'+config.label+'</span><span class="drops-state"><i></i>SIN CAMPAÑAS</span></div><h5>No hay campañas activas</h5><p class="drops-dates">Actualmente no hay recompensas disponibles en '+(config.id==="twitch"?"Twitch":"Kick")+'.</p><a class="drops-link" href="'+config.url+'" target="_blank" rel="noopener noreferrer">CONSULTAR CAMPAÑA OFICIAL ↗</a></article>';
+      }
+      if(status!=="active"&&status!=="upcoming") {
+        return '<article class="drops-platform '+config.id+'-drops"><div class="drops-platform-top"><span class="drops-platform-name">'+config.label+'</span><span class="drops-state"><i></i>ESTADO NO DISPONIBLE</span></div><h5>No se pudo confirmar la campaña</h5><p class="drops-dates">Vuelve a consultar la fuente oficial.</p><a class="drops-link" href="'+config.url+'" target="_blank" rel="noopener noreferrer">ABRIR FUENTE OFICIAL ↗</a></article>';
+      }
+      const state=status==="active"?"ACTIVO":"PRÓXIMAMENTE";
+      const stateClass=status==="active"?"is-active":"is-upcoming";
       const dateText=platform.startChile&&platform.endChile
         ? escapeHTML(platform.startChile+" — "+platform.endChile+" (Chile)")
         : "Fechas oficiales no disponibles";
       const rewards=(platform.drops||[]).map(drop=>{
-        const image=drop.image&&/^https?:\/\//i.test(drop.image)
+        const image=drop.image&&/^https?:\\/\\//i.test(drop.image)
           ? '<img src="'+escapeHTML(drop.image)+'" alt="" loading="lazy">'
           : '<span class="reward-placeholder">✦</span>';
         return '<li class="reward-tile">'+image+'<span class="reward-info"><strong>'+escapeHTML(drop.name)+'</strong><small>'+escapeHTML(drop.watch||"Tiempo no indicado")+'</small></span></li>';
       }).join("");
-      return '<article class="drops-platform '+escapeHTML(platform.id)+'-drops"><div class="drops-platform-top"><span class="drops-platform-name">'+escapeHTML(platform.label)+'</span><span class="drops-state '+stateClass+'"><i></i>'+state+'</span></div><h5>'+escapeHTML(platform.campaign)+'</h5><p class="drops-dates">'+dateText+'</p><ul class="drops-rewards">'+rewards+'</ul><a class="drops-link" href="'+escapeHTML(platform.url)+'" target="_blank" rel="noopener noreferrer">VER CAMPAÑA Y STREAMERS ↗</a></article>';
-    }).join("");
+      return '<article class="drops-platform '+escapeHTML(config.id)+'-drops"><div class="drops-platform-top"><span class="drops-platform-name">'+escapeHTML(platform.label||config.label)+'</span><span class="drops-state '+stateClass+'"><i></i>'+state+'</span></div><h5>'+escapeHTML(platform.campaign||"Campaña oficial")+'</h5><p class="drops-dates">'+dateText+'</p><ul class="drops-rewards">'+rewards+'</ul><a class="drops-link" href="'+escapeHTML(platform.url||config.url)+'" target="_blank" rel="noopener noreferrer">VER CAMPAÑA Y STREAMERS ↗</a></article>';
+    });
+    root.innerHTML=cards.join("");
     if(updated) updated.textContent="VERIFICADO "+new Intl.DateTimeFormat("es-CL",{hour:"2-digit",minute:"2-digit"}).format(new Date(data.updatedAt||Date.now()));
   } catch(error) {
     console.warn("RustLogix: no se pudieron actualizar los Drops",error);
