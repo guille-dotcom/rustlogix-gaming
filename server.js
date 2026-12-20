@@ -236,7 +236,7 @@ const server = http.createServer(async (req, res) => {
       const headers = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
       // Aceptar URL de BattleMetrics (/servers/rust/ID), URL corta
       // (/servers/ID) o ID numérico; si hay ID consultamos directamente.
-      const battleMetricsUrlMatch = serverQuery.match(/^https?:\\/\\/(?:www\\.)?battlemetrics\\.com\\/servers\\/(?:rust\\/)?(\\d+)\\/?(?:[?#].*)?$/i);
+      const battleMetricsUrlMatch = serverQuery.match(/^https?:\/\/(?:www\.)?battlemetrics\.com\/servers\/(?:rust\/)?(\d+)\/?(?:[?#].*)?$/i);
       const directServerId = battleMetricsUrlMatch?.[1] ||
         (/^\\d+$/.test(serverQuery) ? serverQuery : null);
       let serverJson;
