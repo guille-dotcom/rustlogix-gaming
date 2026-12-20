@@ -7,7 +7,7 @@ const ALLOWED_ORIGINS = new Set(
     .split(",").map(value => value.trim()).filter(Boolean)
 );
 const WINDOW_MS = 60_000;
-const MAX_REQUESTS_PER_WINDOW = 20;
+const MAX_REQUESTS_PER_WINDOW = 40;
 const buckets = new Map();
 const playerSearchCache = new Map();
 const PLAYER_SEARCH_CACHE_MS = 5 * 60_000;
@@ -175,6 +175,29 @@ const server = http.createServer(async (req, res) => {
       const steamPlayer = steamJson?.response?.players?.[0];
       if (!steamPlayer?.personaname) return send(res, 404, { error: "Steam no devolvió un perfil público para ese ID." });
 
+      let steamRustHours = null;
+      let steamPlaytimeStatus = "unavailable";
+      try {
+        const gamesUrl = new URL("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/");
+        gamesUrl.searchParams.set("key", steamKey);
+        gamesUrl.searchParams.set("steamid", steamId);
+        gamesUrl.searchParams.set("include_appinfo", "false");
+        gamesUrl.searchParams.set("include_played_free_games", "true");
+        const gamesResponse = await fetch(gamesUrl, { signal: AbortSignal.timeout(5000) });
+        if (gamesResponse.ok) {
+          const gamesJson = await gamesResponse.json();
+          const rustGame = (gamesJson?.response?.games || []).find(game => Number(game.appid) === 252490);
+          if (rustGame && Number.isFinite(Number(rustGame.playtime_forever))) {
+            steamRustHours = Math.round((Number(rustGame.playtime_forever) / 60) * 10) / 10;
+            steamPlaytimeStatus = "available";
+          } else if (gamesJson?.response?.game_count !== undefined) {
+            steamPlaytimeStatus = "hidden_or_not_listed";
+          }
+        }
+      } catch (playtimeError) {
+        console.warn("Steam Rust playtime unavailable:", playtimeError?.message || playtimeError);
+      }
+
       const bmHeaders = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
       const searchUrl = new URL("https://api.battlemetrics.com/players");
       searchUrl.searchParams.set("filter[search]", steamPlayer.personaname);
@@ -202,7 +225,9 @@ const server = http.createServer(async (req, res) => {
           id: steamPlayer.steamid,
           name: steamPlayer.personaname,
           avatar: steamPlayer.avatarfull || steamPlayer.avatarmedium || steamPlayer.avatar || "",
-          profileUrl: steamPlayer.profileurl
+          profileUrl: steamPlayer.profileurl,
+          rustHours: steamRustHours,
+          playtimeStatus: steamPlaytimeStatus
         },
         matches: results,
         exactMatch: true
@@ -235,17 +260,17 @@ const server = http.createServer(async (req, res) => {
       filteredUrl.searchParams.set("filter[players]", playerId);
       filteredUrl.searchParams.set("version", "^0.1.0");
       filteredUrl.searchParams.set("include", "server");
-      filteredUrl.searchParams.set("page[size]", "10");
+      filteredUrl.searchParams.set("page[size]", "100");
 
       const relationshipUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/sessions");
       relationshipUrl.searchParams.set("include", "server");
-      relationshipUrl.searchParams.set("page[size]", "10");
+      relationshipUrl.searchParams.set("page[size]", "100");
 
       let json = null;
       let lastStatus = 502;
       const attempts = [];
       for (const [label, sessionsUrl] of [["sessions-filter", filteredUrl], ["player-relationships", relationshipUrl]]) {
-        const response = await fetch(sessionsUrl, { headers, signal: AbortSignal.timeout(8000) });
+        const response = await fetch(sessionsUrl, { headers, signal: AbortSignal.timeout(10000) });
         if (!response.ok) {
           lastStatus = response.status;
           const detail = (await response.text()).slice(0, 500);
@@ -265,14 +290,49 @@ const server = http.createServer(async (req, res) => {
           attempts
         });
       }
-      if (!(json?.data || []).length) return send(res, 200, { servers: [], message: "BattleMetrics no registra sesiones públicas para este perfil." });
 
-      const names = new Map((json?.included || [])
+      const allSessions = [...(json?.data || [])];
+      const includedServers = [...(json?.included || [])];
+      let nextPage = json?.links?.next || null;
+      let pagesRead = 1;
+      while (nextPage && pagesRead < 20) {
+        const nextUrl = typeof nextPage === "string" ? nextPage : nextPage.href;
+        if (!nextUrl) break;
+        const pageResponse = await fetch(nextUrl, { headers, signal: AbortSignal.timeout(10000) });
+        if (!pageResponse.ok) break;
+        const pageJson = await pageResponse.json();
+        allSessions.push(...(pageJson?.data || []));
+        includedServers.push(...(pageJson?.included || []));
+        nextPage = pageJson?.links?.next || null;
+        pagesRead += 1;
+        if (!(pageJson?.data || []).length) break;
+      }
+      const playtimePartial = Boolean(nextPage);
+      const sessionSeconds = allSessions.reduce((total, session) => {
+        const attributes = session?.attributes || {};
+        const start = attributes.start || attributes.firstTime;
+        const stop = attributes.stop || attributes.lastTime;
+        const explicitDuration = Number(attributes.duration);
+        if (Number.isFinite(explicitDuration) && explicitDuration > 0) return total + explicitDuration;
+        if (!start) return total;
+        const startMs = Date.parse(start);
+        const stopMs = stop ? Date.parse(stop) : Date.now();
+        return Number.isFinite(startMs) && Number.isFinite(stopMs) && stopMs > startMs
+          ? total + (stopMs - startMs) / 1000
+          : total;
+      }, 0);
+      const totalPlaytimeHours = Math.round((sessionSeconds / 3600) * 10) / 10;
+
+      if (!allSessions.length) return send(res, 200, {
+        servers: [], totalPlaytimeHours: 0, sessionCount: 0, playtimePartial: false,
+        message: "BattleMetrics no registra sesiones públicas para este perfil."
+      });
+
+      const names = new Map(includedServers
         .filter(item => item.type === "server")
         .map(item => [String(item.id), item.attributes?.name || "Servidor sin nombre"]));
-      // Ordena las sesiones por la última fecha conocida y conserva la más reciente por servidor.
       const latestByServer = new Map();
-      for (const session of json?.data || []) {
+      for (const session of allSessions) {
         const serverId = session?.relationships?.server?.data?.id;
         if (!serverId) continue;
         const attributes = session?.attributes || {};
@@ -296,7 +356,7 @@ const server = http.createServer(async (req, res) => {
         .sort((a, b) => b.sortTime - a.sortTime)
         .slice(0, 3)
         .map(({ sortTime, ...server }) => server);
-      return send(res, 200, { servers });
+      return send(res, 200, { servers, totalPlaytimeHours, sessionCount: allSessions.length, playtimePartial });
     } catch (error) {
       return send(res, 502, { error: error?.name === "TimeoutError" ? "La consulta de servidores tardó demasiado." : (error.message || "Error al consultar servidores.") });
     }
