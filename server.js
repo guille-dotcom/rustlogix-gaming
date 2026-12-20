@@ -762,8 +762,14 @@ const server = http.createServer(async (req, res) => {
       }, 0);
       const totalPlaytimeHours = Math.round((sessionSeconds / 3600) * 10) / 10;
 
+      const rustPlaytimeStatus = totalRustPlaytime !== null
+        ? "estimated"
+        : (aggregateJson?.data && rustServerIds.length === 0 ? "no_rust_servers" : "unavailable");
+
       if (!allSessions.length) return send(res, 200, {
-        profile, servers: [], totalPlaytimeHours: null, totalRustPlaytime, sessionCount: 0, playtimePartial: false,
+        profile, servers: [], totalPlaytimeHours: null, totalRustPlaytime,
+        rustServerCount: rustServerIds.length, rustPlaytimeStatus,
+        sessionCount: 0, playtimePartial: false,
         gameTime: null,
         message: "BattleMetrics no registra sesiones públicas para este perfil."
       });
@@ -806,7 +812,9 @@ const server = http.createServer(async (req, res) => {
       // La suma de sesiones consultables no equivale al total histórico que muestra
       // la ficha pública de BattleMetrics. No se presenta como total de juego.
       return send(res, 200, {
-        profile, servers, totalPlaytimeHours: null, totalRustPlaytime, sessionCount: allSessions.length,
+        profile, servers, totalPlaytimeHours: null, totalRustPlaytime,
+        rustServerCount: rustServerIds.length, rustPlaytimeStatus,
+        sessionCount: allSessions.length,
         playtimePartial: Boolean(nextPage), gameTime: null
       });
     } catch (error) {
