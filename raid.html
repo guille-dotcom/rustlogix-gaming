@@ -32,11 +32,11 @@
 <p>Arma tu recorrido, compara explosivos y descubre la combinación que consume menos azufre. Los cálculos consideran mezclas de explosivos, no solo una opción por estructura.</p>
 </section>
 <section class="raid-wrap">
-<div class="raid-heading"><div><div class="raid-kicker">PLANIFICA TU ENTRADA</div><h2>CALCULA EL RAID</h2></div><p>Añade cada pared o puerta que necesitas romper. RustLogix calculará el método más barato en azufre para cada pieza y sumará el coste de todo el recorrido.</p></div>
+<div class="raid-heading"><div><div class="raid-kicker">PLANIFICA TU ENTRADA</div><h2>CALCULA EL RAID</h2></div><p>Añade paredes, puertas, trampillas, troneras, ventanas, defensas, objetos y piezas de construcción. Busca por nombre y suma todo tu recorrido de raid.</p></div>
 <div class="raid-builder">
 <section class="raid-panel">
 <h3>01 / ESTRUCTURAS DEL RAID</h3>
-<div class="raid-add-row"><select id="raid-target" aria-label="Seleccionar estructura"></select><button id="raid-add" class="raid-action" type="button">＋ AÑADIR</button></div>
+<div class="raid-add-row"><input id="raid-search" class="raid-budget-input" type="search" placeholder="Buscar pared, trampilla, tronera, TC..." aria-label="Buscar objetivo raideable"><select id="raid-target" aria-label="Seleccionar estructura"></select><button id="raid-add" class="raid-action" type="button">＋ AÑADIR</button></div>
 <div id="raid-plan-list" class="raid-plan-list"></div>
 <div class="raid-actions"><button id="raid-copy" class="raid-secondary" type="button">COPIAR PLAN</button><button id="raid-clear" class="raid-secondary" type="button">LIMPIAR TODO</button></div>
 </section>
@@ -47,7 +47,7 @@
 <div class="raid-total-line"><div class="raid-total-caption">03 / MATERIALES PARA FABRICAR</div><div id="raid-materials" class="raid-materials"><span class="raid-materials-empty">Añade estructuras para calcular los materiales.</span></div></div><p class="raid-note">La combinación prioriza el menor consumo de azufre. La munición explosiva puede ser más barata, pero requiere muchas balas, tiempo y un arma adecuada. El desglose estima carbón, pólvora, fragmentos y componentes principales; no calcula el coste de conseguir chatarra tecnológica, planos, bancos de trabajo ni el tiempo de fabricación. La pólvora y munición se redondean a lotes de fabricación, por lo que puede sobrar material.</p>
 </aside>
 </div>
-<div class="raid-heading" style="margin-top:58px"><div><div class="raid-kicker">COSTES DEL OBJETIVO SELECCIONADO</div><h2>¿CUÁNTO CUESTA CADA EXPLOSIVO?</h2></div><p>Esta tabla muestra exclusivamente los costes de la estructura que tengas seleccionada arriba. Cambia la selección para consultar otra pared o puerta.</p></div>
+<div class="raid-heading" style="margin-top:58px"><div><div class="raid-kicker">COSTES DEL OBJETIVO SELECCIONADO</div><h2>¿CUÁNTO CUESTA CADA EXPLOSIVO?</h2></div><p>Esta tabla muestra los métodos disponibles para el objetivo seleccionado. Usa el buscador para encontrar cualquier elemento del catálogo.</p></div>
 <div id="raid-compare-target" class="raid-total-caption" style="margin:0 0 12px"></div>
 <div class="raid-table-wrap"><table class="raid-table"><thead><tr><th>EXPLOSIVO / MÉTODO</th><th>CANTIDAD</th><th>COSTE EN AZUFRE</th><th>PÓLVORA</th><th>CARBÓN</th><th>COMB. BAJA CALIDAD</th><th>COMPONENTES</th><th>OBSERVACIÓN</th></tr></thead><tbody id="raid-compare-body"></tbody></table></div>
 <div class="raid-heading" style="margin-top:58px"><div><div class="raid-kicker">RAID SIN EXPLOSIVOS</div><h2>DAÑO A CUERPO A CUERPO</h2></div><p>Compara herramientas y armas para romper la estructura a golpes. En paredes, el lado interior (débil) reduce muchísimo el tiempo y el desgaste.</p></div>
@@ -59,7 +59,7 @@
 </section>
 </main>
 <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / RAID OPTIMIZER.</span><span>© 2026 RUSTLOGIX</span></footer>
-<script src="raid.js?v=10"></script>
+<script src="raid.js?v=11"></script>
 <script>
 document.querySelector(".menu-toggle")?.addEventListener("click",()=>{const nav=document.querySelector("#nav");const open=nav.classList.toggle("open");document.querySelector(".menu-toggle").setAttribute("aria-expanded",String(open));});
 </script>
