@@ -174,6 +174,7 @@ function getExplosiveMaterials(id,count){
     rocket:{sulfur:1400,gunpowder:650,lowGrade:30,components:[["Explosivos",10],["Fragmentos de metal",100],["Tubería",2]]},
     satchel:{sulfur:480,gunpowder:240,components:[["Granadas de lata",4],["Alijo",1],["Fragmentos de metal",80],["Tela",10],["Cuerda",1]]},
     ammo:{sulfur:50,gunpowder:20,batch:2,components:[["Fragmentos de metal",10]]},
+    hv:{sulfur:200,gunpowder:100,components:[["Tubería",1]]},
     beancan:{sulfur:120,gunpowder:60,components:[["Fragmentos de metal",20]]},
     propane:{sulfur:900,gunpowder:450,lowGrade:20,components:[["Bombona de propano vacía",1]]}
   };
