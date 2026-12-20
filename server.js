@@ -268,12 +268,8 @@ const server = http.createServer(async (req, res) => {
         fetch(playerOverviewUrl, {
           headers, signal: AbortSignal.timeout(9000)
         }),
-        fetch(playerUrl + "/relationships/flags?page[size]=50", {
-          headers, signal: AbortSignal.timeout(7000)
-        }),
-        fetch(playerUrl + "/relationships/notes?page[size]=50", {
-          headers, signal: AbortSignal.timeout(7000)
-        })
+        Promise.resolve(null),
+        Promise.resolve(null)
       ]);
       async function settledJson(result) {
         if (result.status !== "fulfilled" || !result.value.ok) return null;
