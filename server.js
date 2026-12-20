@@ -622,6 +622,11 @@ const server = http.createServer(async (req, res) => {
             signal: AbortSignal.timeout(9000)
           }
         );
+        console.log("[PLAYER SERVERS] BattleMetrics public profile HTTP:", playerId, {
+          status: publicResponse.status,
+          ok: publicResponse.ok,
+          contentType: publicResponse.headers.get("content-type") || null
+        });
         if (publicResponse.ok) {
           const publicHtml = await publicResponse.text();
           // BattleMetrics publica First Seen en pares <dt>/<dd><time datetime>.
