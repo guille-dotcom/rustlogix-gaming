@@ -22,6 +22,10 @@
       return `
         <article class="rust-player-result">
           <div class="rust-player-result-heading"><div><small>COINCIDENCIA #${index + 1}</small><h3>${escapeHtml(player.name)}</h3></div><span> NOMBRE IDÉNTICO </span></div>
+          <div class="rust-player-playtime" aria-label="Horas jugadas">
+            <div><small>HORAS BATTLEMETRICS</small><strong class="rust-player-bm-hours">Calculando…</strong><em class="rust-player-bm-note">Según sesiones registradas</em></div>
+            <div><small>HORAS STEAM · RUST</small><strong>${steam.rustHours === null || steam.rustHours === undefined ? "No disponible" : escapeHtml(steam.rustHours.toLocaleString("es-CL") + " h")}</strong><em>${steam.rustHours === null || steam.rustHours === undefined ? "Detalles de juego privados o no disponibles" : "Tiempo registrado por Steam"}</em></div>
+          </div>
           <div class="rust-player-server-heading">ÚLTIMOS 3 SERVIDORES REGISTRADOS</div>
           <ol>${servers}</ol>
           <a class="rust-player-profile-link" href="${escapeHtml(player.profileUrl)}" target="_blank" rel="noopener noreferrer">ABRIR PERFIL EN BATTLEMETRICS ↗</a>
@@ -51,6 +55,12 @@
         ).join(" | ");
         throw new Error([data.error, diagnostics].filter(Boolean).join(" — ") || "No se pudieron cargar los servidores.");
       }
+      const hours = card.querySelector(".rust-player-bm-hours");
+      const note = card.querySelector(".rust-player-bm-note");
+      if (hours) hours.textContent = data.totalPlaytimeHours === undefined ? "No disponible" : Number(data.totalPlaytimeHours).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + " h";
+      if (note && data.sessionCount !== undefined) note.textContent = data.playtimePartial
+        ? "Cálculo parcial · " + data.sessionCount + " sesiones"
+        : "Basado en " + data.sessionCount + " sesiones registradas";
       list.innerHTML = (data.servers || []).length
         ? data.servers.map((server, i) => {
           const lastSeen = server.active
@@ -63,6 +73,10 @@
         }).join("")
         : '<li class="rust-player-no-server">No hay sesiones recientes disponibles.</li>';
     } catch (error) {
+      const hours = card.querySelector(".rust-player-bm-hours");
+      const note = card.querySelector(".rust-player-bm-note");
+      if (hours) hours.textContent = "No disponible";
+      if (note) note.textContent = "BattleMetrics no entregó el historial";
       list.innerHTML = '<li class="rust-player-no-server">' + escapeHtml(error.message || "No se pudieron cargar los servidores.") + '</li>';
     }
   }
