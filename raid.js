@@ -145,8 +145,7 @@ clearButton.addEventListener("click",()=>{plan.splice(0,plan.length);render();})
 copyButton.addEventListener("click",async()=>{
   const sulfur=getCraftingMaterials().sulfur;
   const lines=["PLAN DE RAID · RUSTLOGIX",...plan.map(entry=>{const item=RAID_DATA.find(x=>x.id===entry.id);return entry.amount+" × "+item.name+" — "+item.plan+" — "+fmt(item.sulfur*entry.amount)+" azufre";}),"TOTAL: "+fmt(sulfur)+" azufre"];
-  try{await navigator.clipboard.writeText(lines.join("
-"));copyButton.textContent="COPIADO ✓";setTimeout(()=>copyButton.textContent="COPIAR PLAN",1800);}catch{copyButton.textContent="NO SE PUDO COPIAR";}
+  try{await navigator.clipboard.writeText(lines.join("\n"));copyButton.textContent="COPIADO ✓";setTimeout(()=>copyButton.textContent="COPIAR PLAN",1800);}catch{copyButton.textContent="NO SE PUDO COPIAR";}
 });
 populateSelect();
 renderCompare();
