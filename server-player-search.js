@@ -2,11 +2,15 @@
   const form = document.getElementById("rust-server-player-form");
   if (!form) return;
   const serverInput = document.getElementById("rust-server-player-server");
+  const serverIdInput = document.getElementById("rust-server-player-server-id");
+  const suggestions = document.getElementById("rust-server-player-suggestions");
   const playerInput = document.getElementById("rust-server-player-player");
   const submit = document.getElementById("rust-server-player-submit");
   const status = document.getElementById("rust-server-player-status");
   const results = document.getElementById("rust-server-player-results");
-  const API = "https://rustlogix-metabot-api.onrender.com/api/servers/player-search";
+  const API = "https://rustlogix-metabot-api.onrender.com";
+  let debounceTimer = null;
+  let activeRequest = 0;
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[char]));
@@ -16,6 +20,62 @@
     return Number.isNaN(parsed.getTime()) ? "Fecha no disponible" :
       parsed.toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" });
   };
+  function hideSuggestions() {
+    suggestions.hidden = true;
+    suggestions.innerHTML = "";
+  }
+  function showSuggestions(servers) {
+    if (!servers.length) {
+      hideSuggestions();
+      return;
+    }
+    suggestions.innerHTML = servers.map(server =>
+      '<button type="button" class="rust-server-player-suggestion" role="option" data-server-id="' + escapeHtml(server.id) +
+      '" data-server-name="' + escapeHtml(server.name) + '"><span><strong>' + escapeHtml(server.name) +
+      '</strong><small>' + escapeHtml(server.ip || "IP no disponible") +
+      (server.port ? ":" + escapeHtml(server.port) : "") + '</small></span><span class="rust-server-player-suggestion-count">' +
+      (server.players == null ? "" : escapeHtml(server.players + (server.maxPlayers ? "/" + server.maxPlayers : "") + " jugadores")) +
+      '</span></button>'
+    ).join("");
+    suggestions.hidden = false;
+  }
+  serverInput.addEventListener("input", () => {
+    serverIdInput.value = "";
+    const query = serverInput.value.trim();
+    clearTimeout(debounceTimer);
+    if (query.length < 2) {
+      hideSuggestions();
+      return;
+    }
+    debounceTimer = setTimeout(async () => {
+      const requestId = ++activeRequest;
+      try {
+        const response = await fetch(API + "/api/servers/suggest?q=" + encodeURIComponent(query), {
+          signal: AbortSignal.timeout(10000)
+        });
+        const data = await response.json();
+        if (requestId !== activeRequest || serverInput.value.trim() !== query) return;
+        if (!response.ok) throw new Error(data.error || "No se pudieron cargar sugerencias.");
+        showSuggestions(data.servers || []);
+      } catch (error) {
+        if (requestId === activeRequest) {
+          hideSuggestions();
+          status.textContent = error.message || "No se pudieron cargar sugerencias de servidores.";
+        }
+      }
+    }, 300);
+  });
+  suggestions.addEventListener("click", event => {
+    const choice = event.target.closest("[data-server-id]");
+    if (!choice) return;
+    serverInput.value = choice.dataset.serverName;
+    serverIdInput.value = choice.dataset.serverId;
+    hideSuggestions();
+    status.textContent = "Servidor seleccionado: " + choice.dataset.serverName + ".";
+  });
+  document.addEventListener("click", event => {
+    if (!event.target.closest("#rust-server-player-server") && !event.target.closest("#rust-server-player-suggestions")) hideSuggestions();
+  });
   function renderServerChoices(servers) {
     results.innerHTML = '<div class="rust-server-player-result"><p class="rust-server-player-empty">Se encontraron varios servidores. Especifica mejor el nombre o utiliza la IP:</p>' +
       servers.map(server => '<div class="rust-server-player-candidate"><span><strong>' + escapeHtml(server.name) +
@@ -35,10 +95,10 @@
       const searchNote = data.searchType === "steamid64_via_steam_name"
         ? '<p class="rust-server-player-meta">SteamID64 consultado: ' + escapeHtml(data.playerQuery) +
           '<br>Nombre público obtenido de Steam: <strong>' + escapeHtml(searchedPlayer) + '</strong></p>'
-        : '';
+        : "";
       const partialNote = data.historyMayBePartial
-        ? ' · El historial está incompleto: no se puede confirmar una ausencia.'
-        : '';
+        ? " · El historial está incompleto: no se puede confirmar una ausencia."
+        : "";
       results.innerHTML = '<div class="rust-server-player-result">' + header +
         '<p class="rust-server-player-empty">No se encontró a <strong>' + escapeHtml(searchedPlayer) +
         '</strong> conectado ni en las sesiones registradas durante los últimos 60 minutos en este servidor.</p>' +
@@ -58,22 +118,23 @@
           '</p><a href="' + escapeHtml(match.profileUrl) + '" target="_blank" rel="noopener noreferrer">ABRIR PERFIL DEL JUGADOR ↗</a></section>';
       }).join("") +
       '<p class="rust-server-player-meta">Sesiones revisadas: ' + escapeHtml(data.sessionsChecked) +
-      (data.historyMayBePartial ? ' · Historial parcial: se alcanzó el límite de páginas consultadas.' : '') + '</p></div>';
+      (data.historyMayBePartial ? " · Historial parcial: se alcanzó el límite de páginas consultadas." : "") + '</p></div>';
   }
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const server = serverInput.value.trim();
     const player = playerInput.value.trim();
     if (!server || !player) return;
+    hideSuggestions();
     submit.disabled = true;
     submit.textContent = "CONSULTANDO…";
     status.textContent = "Localizando el servidor y revisando sus sesiones…";
     results.innerHTML = "";
     try {
-      const response = await fetch(API, {
+      const response = await fetch(API + "/api/servers/player-search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ server, player }),
+        body: JSON.stringify({ server, serverId: serverIdInput.value || null, player }),
         signal: AbortSignal.timeout(35000)
       });
       const data = await response.json();
