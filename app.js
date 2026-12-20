@@ -329,7 +329,10 @@ async function loadLolChampions(){
       if(!matchupMine||!matchupEnemy)return;
       const all=champions.slice().sort((x,y)=>x.name.localeCompare(y.name,"es"));
       const opts=all.map(ch=>'<option value="'+escapeHTML(ch.name)+'">'+escapeHTML(ch.nameEs)+'</option>').join("");
-      matchupMine.innerHTML=opts;matchupEnemy.innerHTML=opts;
+      const mineList=document.querySelector("#lol-matchup-mine-options");
+      const enemyList=document.querySelector("#lol-matchup-enemy-options");
+      if(mineList)mineList.innerHTML=opts;
+      if(enemyList)enemyList.innerHTML=opts;
       matchupMine.value="Akali";matchupEnemy.value="Yone";
     }
     const METABOT_API="https://rustlogix-metabot-api.onrender.com";
