@@ -46,13 +46,19 @@ function send(res, status, payload) {
 
 function cors(req, res) {
   const origin = req.headers.origin;
-  if (origin && (ALLOWED_ORIGINS.has(origin) || origin.startsWith("chrome-extension://"))) {
+  // La extensión se ejecuta como content script dentro de BattleMetrics,
+  // por lo que Chrome puede enviar el origen de la página y no el de la extensión.
+  // Solo autorizamos el origen exacto de BattleMetrics, además de los configurados.
+  const allowed = !origin ||
+    ALLOWED_ORIGINS.has(origin) ||
+    origin === "https://www.battlemetrics.com";
+  if (origin && allowed) {
     res.setHeader("access-control-allow-origin", origin);
     res.setHeader("vary", "Origin");
     res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
     res.setHeader("access-control-allow-headers", "content-type");
   }
-  return !origin || ALLOWED_ORIGINS.has(origin);
+  return allowed;
 }
 
 function rateLimit(req) {
