@@ -95,6 +95,12 @@ const MELEE_DATA={
 "wood-wall":{
 soft:[["Motosierra",105,"21 s",3],["Motopico",167,"25 s",3],["Espada recuperada",25,"31 s",1],["Espada larga",17,"34 s",2],["Cuchillo de combate",48,"34 s",4],["Machete",36,"36 s",2],["Hoz",42,"38 s",1],["Hacha recuperada",34,"43 s",1],["Pico recuperado",42,"53 s",1],["Hacha",79,"1 min 11 s",2],["Pico",63,"1 min 35 s",2],["Hacha de piedra",120,"1 min 48 s",5],["Pico de piedra",220,"3 min 18 s",10],["Roca",1250,"27 min 5 s",37]],
 hard:[["Motosierra",1042,"3 min 28 s",35],["Motopico",1667,"4 min 10 s",22],["Espada recuperada",250,"5 min 12 s",8],["Espada larga",167,"5 min 34 s",10],["Cuchillo de combate",480,"5 min 40 s",37],["Machete",358,"5 min 58 s",20],["Hoz",417,"6 min 15 s",8],["Hacha recuperada",334,"7 min 10 s",10],["Pico recuperado",417,"8 min 41 s",8],["Hacha",782,"11 min 44 s",12],["Pico",625,"15 min 38 s",11],["Hacha de piedra",1191,"17 min 52 s",46],["Pico de piedra",2193,"32 min 54 s",96],["Roca",12500,"4 h 30 min",368]]},
+"metal-wall":{
+ soft:[["Motopico",3334,"8 min 20 s",44],["Cuchillo de combate",1905,"22 min 14 s",147]],
+ hard:[["Motopico",33334,"83 min 20 s",439],["Cuchillo de combate",19048,"3 h 42 min 14 s",1466]]},
+"armored-wall":{
+ soft:[["Motopico",6667,"16 min 40 s",87],["Cuchillo de combate",3810,"44 min 27 s",294]],
+ hard:[["Motopico",66667,"2 h 46 min 40 s",878],["Cuchillo de combate",38096,"7 h 24 min 27 s",2931]]},
 "stone-wall":{
 soft:[["Motopico",667,"1 min 40 s",9],["Cuchillo de combate",409,"4 min 46 s",32],["Horca",250,"6 min 15 s",21],["Pico recuperado",358,"7 min 28 s",7],["Pico",417,"10 min 26 s",8],["Hacha recuperada",527,"10 min 59 s",10],["Espada larga",334,"11 min 8 s",23],["Machete",715,"11 min 55 s",29],["Hoz",834,"12 min 31 s",15],["Hacha",1000,"15 min",16],["Pico de piedra",782,"11 min 44 s",36],["Roca",2500,"54 min 10 s",76]],
 hard:[["Motopico",6667,"16 min 40 s",88],["Cuchillo de combate",4082,"47 min 37 s",314],["Horca",2500,"62 min 30 s",209],["Pico recuperado",3572,"1 h 14 min",65],["Pico",4167,"1 h 44 min",74],["Hacha recuperada",5264,"1 h 49 min",96],["Espada larga",3334,"1 h 51 min",223],["Machete",7143,"1 h 59 min",286],["Hoz",8334,"2 h 5 min",147],["Hacha",10000,"2 h 30 min",152],["Pico de piedra",7813,"1 h 57 min",356],["Roca",25000,"9 h 1 min",758]]},
