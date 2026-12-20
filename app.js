@@ -353,7 +353,7 @@ async function loadLolChampions(){
         let value;
         if(/^(game|game_id)$/.test(key.toLowerCase())||/which game/.test(hint))value="league";
         else if(/lang|language|locale/.test(hint))value="es_ES";
-        else if(/role|position|lane/.test(hint))value=values.role;
+        else if(/role|position|lane/.test(hint)){const roleMap={top:"TOP",jungle:"JUNGLE",mid:"MIDDLE",middle:"MIDDLE",bot:"BOTTOM",adc:"BOTTOM",bottom:"BOTTOM",support:"SUPPORT"};value=roleMap[String(values.role||"").toLowerCase()]||values.role;}
         else if(/first|mine|your|own|champion.?a|entity.?a|left|attacker|source/.test(hint))value=values.first;
         else if(/second|enemy|opponent|rival|champion.?b|entity.?b|right|defender|target/.test(hint))value=values.second;
         else if(/champion|entity|character|player|pick|name/.test(hint)){
@@ -547,10 +547,10 @@ async function loadLolChampions(){
       document.querySelector("#lol-modal-description").textContent=ch.blurbEs||ch.tags.join(" · ");
       const guide=modal.querySelector(".lol-modal-note");
       guide.classList.remove("lol-akali-guide");
-      const guideRoleCodes={top:"TOP",jungle:"JUNGLE",mid:"MID",bot:"ADC",support:"SUPPORT"};
+      const guideRoleCodes={top:"TOP",jungle:"JUNGLE",mid:"MIDDLE",bot:"BOTTOM",support:"SUPPORT"};
       const guideRoleNames={top:"TOP",jungle:"JUNGLA",mid:"MEDIO",bot:"ADC",support:"SOPORTE"};
       const guideSlug=matchupSlug(ch.name);
-      const availableGuideRoles=ch.lanes.filter(role=>guideRoleCodes[role]);
+      const availableGuideRoles=["top","jungle","mid","bot","support"];
       let selectedGuideRole=availableGuideRoles[0]||"mid";
       const guideUrl=role=>"https://metabot.gg/es_ES/league/champion/"+encodeURIComponent(guideSlug)+"/build?role="+guideRoleCodes[role];
       guide.innerHTML=`
