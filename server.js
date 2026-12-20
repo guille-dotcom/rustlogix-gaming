@@ -362,10 +362,12 @@ const server = http.createServer(async (req, res) => {
       for (const profile of playerProfiles.slice(0, 10)) {
         const playerId = String(profile.id);
         playersById.set(playerId, profile);
-        const sessionsUrl = new URL("https://api.battlemetrics.com/sessions");
-        sessionsUrl.searchParams.set("filter[players]", playerId);
-        sessionsUrl.searchParams.set("filter[servers]", selectedServer.id);
-        sessionsUrl.searchParams.set("include", "player");
+        // BattleMetrics documenta el historial desde la relación del jugador.
+        // No combinar filtros en /sessions: esa combinación devuelve HTTP 400.
+        const sessionsUrl = new URL(
+          "https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/sessions"
+        );
+        sessionsUrl.searchParams.set("include", "server");
         sessionsUrl.searchParams.set("version", "^0.1.0");
         sessionsUrl.searchParams.set("sort", "-start");
         sessionsUrl.searchParams.set("page[size]", "100");
@@ -401,6 +403,8 @@ const server = http.createServer(async (req, res) => {
       const seenSessions = new Set();
       for (const session of sessions) {
         const attrs = session.attributes || {};
+        const sessionServerId = session.relationships?.server?.data?.id || null;
+        if (sessionServerId && String(sessionServerId) !== String(selectedServer.id)) continue;
         const playerId = session.relationships?.player?.data?.id || null;
         // El nombre se obtiene del recurso player incluido por BattleMetrics.
         // attributes.name de la sesión no es un campo garantizado.
