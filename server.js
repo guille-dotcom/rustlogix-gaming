@@ -368,9 +368,98 @@ const server = http.createServer(async (req, res) => {
         }
       }
       const aggregateHasMorePages = Boolean(nextAggregatePage);
+
+      // Obtener la relación completa de servidores del jugador. El include=server
+      // puede traer una colección incompleta; la relación paginada permite comprobar
+      // cuántos servidores están realmente asociados al perfil.
+      const relationshipServerIds = new Set();
+      let relationshipPagesRead = 0;
+      let relationshipHasMorePages = false;
+      let relationshipError = null;
+      try {
+        const relationshipUrl = new URL(
+          "https://api.battlemetrics.com/players/" +
+          encodeURIComponent(playerId) +
+          "/relationships/servers"
+        );
+        relationshipUrl.searchParams.set("page[size]", "100");
+        let nextRelationshipUrl = relationshipUrl.toString();
+        while (nextRelationshipUrl && relationshipPagesRead < 50) {
+          const relationshipResponse = await fetch(nextRelationshipUrl, {
+            headers, signal: AbortSignal.timeout(9000)
+          });
+          if (!relationshipResponse.ok) {
+            relationshipError = "HTTP " + relationshipResponse.status + ": " +
+              (await relationshipResponse.text().catch(() => "")).slice(0, 500);
+            break;
+          }
+          const relationshipJson = await relationshipResponse.json();
+          for (const relation of relationshipJson?.data || []) {
+            if (relation?.type === "server" && relation.id) {
+              relationshipServerIds.add(String(relation.id));
+            }
+          }
+          relationshipPagesRead += 1;
+          const next = relationshipJson?.links?.next || null;
+          nextRelationshipUrl = typeof next === "string" ? next : (next?.href || null);
+        }
+        relationshipHasMorePages = Boolean(nextRelationshipUrl);
+      } catch (relationshipFetchError) {
+        relationshipError = relationshipFetchError?.message || String(relationshipFetchError);
+      }
+
       const bmServersForPlaytime = new Map(included
         .filter(item => item.type === "server")
         .map(item => [String(item.id), item]));
+
+      // Completar únicamente los servidores que la relación lista pero que no
+      // llegaron dentro de included.server. El endpoint individual devuelve
+      // playerServerInformation.meta.timePlayed para ese jugador y servidor.
+      const missingRelationshipServerIds = [...relationshipServerIds]
+        .filter(serverId => !bmServersForPlaytime.has(serverId));
+      let relationshipServerDetailsFetched = 0;
+      const detailQueue = [...missingRelationshipServerIds];
+      const detailWorkers = Array.from({ length: 8 }, async () => {
+        while (detailQueue.length) {
+          const serverId = detailQueue.shift();
+          try {
+            const detailResponse = await fetch(
+              "https://api.battlemetrics.com/players/" +
+              encodeURIComponent(playerId) + "/servers/" + encodeURIComponent(serverId),
+              { headers, signal: AbortSignal.timeout(9000) }
+            );
+            if (!detailResponse.ok) continue;
+            const detailJson = await detailResponse.json();
+            const detail = detailJson?.data;
+            if (!detail || detail.type !== "playerServerInformation") continue;
+            const serverResource = {
+              type: "server",
+              id: String(serverId),
+              attributes: {},
+              relationships: { game: { data: { type: "game", id: detail.relationships?.game?.data?.id || "unknown" } } },
+              meta: detail.attributes || {}
+            };
+            // El endpoint de detalle no siempre incluye el juego; lo resolvemos
+            // mediante el recurso server si hace falta.
+            if (!serverResource.relationships.game.data.id ||
+                serverResource.relationships.game.data.id === "unknown") {
+              const serverResponse = await fetch(
+                "https://api.battlemetrics.com/servers/" + encodeURIComponent(serverId),
+                { headers, signal: AbortSignal.timeout(7000) }
+              );
+              if (serverResponse.ok) {
+                const serverJson = await serverResponse.json();
+                serverResource.relationships.game.data.id =
+                  serverJson?.data?.relationships?.game?.data?.id || "unknown";
+                serverResource.attributes.name = serverJson?.data?.attributes?.name || "Servidor";
+              }
+            }
+            bmServersForPlaytime.set(String(serverId), serverResource);
+            relationshipServerDetailsFetched += 1;
+          } catch {}
+        }
+      });
+      await Promise.all(detailWorkers);
       const rustServers = [...bmServersForPlaytime.entries()]
         .filter(([, server]) => String(server.relationships?.game?.data?.id || "").toLowerCase() === "rust");
       const rustServerIds = rustServers.map(([serverId]) => serverId);
