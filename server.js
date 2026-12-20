@@ -304,10 +304,12 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      const sessionsUrl = new URL(
-        "https://api.battlemetrics.com/servers/" +
-        encodeURIComponent(selectedServer.id) + "/relationships/sessions"
-      );
+      // Consultar la colección global de sesiones filtrada por el servidor.
+      // BattleMetrics admite filtros de servidor en /sessions; evitamos la
+      // relación /servers/{id}/relationships/sessions que estaba devolviendo 400.
+      const sessionsUrl = new URL("https://api.battlemetrics.com/sessions");
+      sessionsUrl.searchParams.set("filter[servers]", selectedServer.id);
+      sessionsUrl.searchParams.set("version", "^0.1.0");
       sessionsUrl.searchParams.set("include", "player");
       sessionsUrl.searchParams.set("page[size]", "100");
       const cutoff = Date.now() - 60 * 60_000;
@@ -322,7 +324,8 @@ const server = http.createServer(async (req, res) => {
         }
         const response = await fetch(parsedNext, { headers, signal: AbortSignal.timeout(9000) });
         if (!response.ok) {
-          const detail = (await response.text()).slice(0, 350);
+          const detail = (await response.text()).slice(0, 700);
+          console.error("[SERVER PLAYER SEARCH] Session history HTTP", response.status, detail);
           return send(res, response.status === 403 ? 503 : 502, {
             error: response.status === 403
               ? "BattleMetrics denegó el historial de sesiones de ese servidor (403)."
