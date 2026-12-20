@@ -799,7 +799,7 @@ const server = http.createServer(async (req, res) => {
         }
       }
       const servers = [...latestByServer.values()]
-        .sort((a, b) => b.sortTime - a.sortTime)
+        .sort((a, b) => Number(b.active) - Number(a.active) || b.sortTime - a.sortTime)
         .slice(0, 3)
         .map(({ sortTime, ...server }) => server);
       const latestSession = allSessions.reduce((latest, session) => {
