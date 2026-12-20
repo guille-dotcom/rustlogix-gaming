@@ -272,7 +272,9 @@ const server = http.createServer(async (req, res) => {
         Promise.resolve(null)
       ]);
       async function settledJson(result) {
-        if (result.status !== "fulfilled" || !result.value.ok) return null;
+        // Algunas consultas opcionales se omiten para reducir el consumo
+        // del límite de BattleMetrics; también pueden llegar como null.
+        if (!result || result.status !== "fulfilled" || !result.value || !result.value.ok) return null;
         try { return await result.value.json(); } catch { return null; }
       }
       const [profileJson, aggregateJson, flagsJson, notesJson] = await Promise.all(profileRequests.map(settledJson));
