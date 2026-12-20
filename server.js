@@ -388,8 +388,10 @@ const server = http.createServer(async (req, res) => {
 
       // Diagnóstico puntual para comprobar si BattleMetrics expone el total
       // histórico completo por servidor fuera de la relación incluida.
-      if (playerId === "974273763" && rustServerIds.length) {
-        const probeServerId = rustServerIds.includes("432724") ? "432724" : rustServerIds[0];
+      if (rustServerIds.length) {
+        // Ejecutar la prueba con cualquier jugador consultado, no solo Lysdexic.
+        // Se usa un servidor Rust real incluido en la respuesta de este jugador.
+        const probeServerId = rustServerIds[0];
         const historyUrl = new URL(
           "https://api.battlemetrics.com/players/" +
           encodeURIComponent(playerId) +
