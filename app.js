@@ -408,32 +408,36 @@ async function loadLolChampions(){
         '<p class="lol-matchup-footnote">'+escapeHTML(footnote)+'</p>'+
         '<p class="lol-matchup-disclaimer">Las estadísticas corresponden a este enfrentamiento. La build mostrada es la recomendación general de '+escapeHTML(mine)+' publicada por MetaBot; la API no permite ajustarla por rival o línea.</p>';
     }
-    const metaChampionIds={"Aurelion Sol":"AurelionSol","Cho'Gath":"Chogath","Dr. Mundo":"DrMundo","Jarvan IV":"JarvanIV","Kai'Sa":"Kaisa","Kha'Zix":"Khazix","Kog'Maw":"KogMaw","Lee Sin":"LeeSin","Master Yi":"MasterYi","Miss Fortune":"MissFortune","Nunu & Willump":"Nunu","Rek'Sai":"RekSai","Renata Glasc":"Renata","Tahm Kench":"TahmKench","Twisted Fate":"TwistedFate","Vel'Koz":"Velkoz","Xin Zhao":"XinZhao","Wukong":"MonkeyKing"};
-    const startingItemNames={"Doran's Ring":"Anillo de Doran","Health Potion":"Poción de vida","Doran's Shield":"Escudo de Doran","Doran's Blade":"Espada de Doran","Doran's Bow":"Arco de Doran","Dark Seal":"Sello oscuro","Refillable Potion":"Poción reutilizable","Stealth Ward":"Guardián invisible","Control Ward":"Guardián de control","World Atlas":"Atlas mundial","Gustwalker Hatchling":"Cría Caminabrisas","Mosstomper Seedling":"Cría Musgoso","Scorchclaw Pup":"Cría Garra ígnea","Relic Shield":"Escudo reliquia","Spectral Sickle":"Hoz espectral","Spellthief's Edge":"Borde del ladrón de hechizos","Steel Shoulderguards":"Hombreras de acero","Relic Shield":"Escudo reliquia"};
+    const metaChampionIds={"Aurelion Sol":"AurelionSol","Cho'Gath":"Chogath","Dr. Mundo":"DrMundo","Jarvan IV":"JarvanIV","Kai'Sa":"Kaisa","Kha'Zix":"Khazix","Kog'Maw":"KogMaw","Lee Sin":"LeeSin","Master Yi":"MasterYi","Miss Fortune":"MissFortune","Nunu & Willump":"Nunu","Rek'Sai":"RekSai","Renata Glasc":"Renata","Tahm Kench":"TahmKench","Twisted Fate":"TwistedFate","Vel'Koz":"Velkoz","Xin Zhao":"XinZhao","Wukong":"MonkeyKing","Bel'Veth":"BelVeth","K'Sante":"KSante","LeBlanc":"Leblanc"};
+    const startingItemNames={"Doran's Ring":"Anillo de Doran","Health Potion":"Poción de vida","Doran's Shield":"Escudo de Doran","Doran's Blade":"Espada de Doran","Doran's Bow":"Arco de Doran","Dark Seal":"Sello oscuro","Refillable Potion":"Poción reutilizable","Stealth Ward":"Guardián invisible","Control Ward":"Guardián de control","World Atlas":"Atlas mundial","Gustwalker Hatchling":"Cría Caminabrisas","Mosstomper Seedling":"Cría Musgoso","Scorchclaw Pup":"Cría Garra ígnea","Relic Shield":"Escudo reliquia","Spectral Sickle":"Hoz espectral","Spellthief's Edge":"Borde del ladrón de hechizos","Steel Shoulderguards":"Hombreras de acero"};
     async function getMetaStartingItems(champion,laneKey){
       const role={top:"TOP",jungle:"JUNGLE",mid:"MIDDLE",bot:"BOTTOM",support:"SUPPORT"}[laneKey]||"MIDDLE";
       const championId=metaChampionIds[champion]||champion.replace(/[^A-Za-z0-9]/g,"");
       const page="https://metabot.gg/en/league/champion/"+encodeURIComponent(championId)+"/build?role="+role;
       try{
-        const response=await fetch("https://r.jina.ai/http://metabot.gg/en/league/champion/"+encodeURIComponent(championId)+"/build?role="+role,{cache:"no-store"});
-        if(!response.ok)throw new Error("No se pudo consultar la página de builds.");
+        const readerUrl="https://r.jina.ai/https://metabot.gg/en/league/champion/"+encodeURIComponent(championId)+"/build?role="+role;
+        const response=await fetch(readerUrl,{cache:"no-store"});
+        if(!response.ok)throw new Error("MetaBot respondió HTTP "+response.status);
         const markdown=await response.text();
-        const start=markdown.toLowerCase().indexOf("starting items");
-        if(start>=0){
-          const after=markdown.slice(start+"starting items".length);
-          const next=after.search(/\n#{1,4}\s/);
-          const block=next>=0?after.slice(0,next):after;
-          const line=block.split("\n").map(value=>value.trim()).find(value=>/^\d+\./.test(value));
-          if(line){
-            const found=Object.keys(startingItemNames).filter(name=>line.includes(name));
-            if(found.length){
-              const items=found.map(name=>startingItemNames[name]+(name==="Health Potion"&&/(?:×|x)\s*2/i.test(line)?" ×2":""));
-              return {items,url:page,source:"MetaBot"};
-            }
+        const sectionMatch=markdown.match(/###\\s*Starting items([\\s\\S]*?)(?=\\n###\\s|\\n##\\s|$)/i);
+        const section=sectionMatch?.[1]||"";
+        const lines=section.split("\\n").map(value=>value.trim()).filter(Boolean);
+        const candidates=lines.filter(value=>/^\\d+\\./.test(value)||/^\\|/.test(value));
+        for(const line of candidates){
+          const found=Object.keys(startingItemNames).filter(name=>line.includes(name));
+          if(!found.length)continue;
+          const items=found.map(name=>startingItemNames[name]);
+          const potionMatch=line.match(/Health Potion[^\\n|]*?(?:×|x)\\s*(\\d+)/i);
+          if(potionMatch){
+            const index=items.indexOf("Poción de vida");
+            if(index>=0)items[index]+=" ×"+potionMatch[1];
           }
+          return {items:[...new Set(items)],url:page,source:"MetaBot · datos de partidas clasificatorias"};
         }
-      }catch(error){console.warn("No se pudieron obtener los objetos iniciales de MetaBot:",error);}
-      if(champion==="Akali"&&laneKey==="mid")return {items:["Anillo de Doran","Poción de vida ×2"],url:page,source:"MetaBot · datos publicados del parche 26.24"};
+        throw new Error("MetaBot no publicó una lista de objetos iniciales legible para esta línea.");
+      }catch(error){
+        console.warn("No se pudieron obtener los objetos iniciales de MetaBot:",champion,laneKey,error);
+      }
       return {items:[],url:page,source:""};
     }
     function renderMatchupBuild(payload,champion){
@@ -477,7 +481,7 @@ async function loadLolChampions(){
         const tools=await getMetaTools();
         const tool=tools.find(item=>item.name==="get_entity_build");
         if(!tool)throw new Error("MetaBot no ofrece la consulta de builds ahora.");
-        const args=buildMetaArguments(tool,{role:"",first:champion,second:""});
+        const args=buildMetaArguments(tool,{role:laneKey,first:champion,second:""});
         const response=await fetch(METABOT_API+"/api/metabot/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:tool.name,arguments:args})});
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.error||"No se pudo cargar la build.");
