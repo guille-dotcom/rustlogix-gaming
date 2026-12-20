@@ -354,49 +354,72 @@ const server = http.createServer(async (req, res) => {
       const sessions = [];
       let pagesRead = 0;
       let historyMayBePartial = false;
-      const sessionsUrl = new URL(
+      const sessionsEndpoint =
         "https://api.battlemetrics.com/servers/" +
         encodeURIComponent(selectedServer.id) +
-        "/relationships/sessions"
-      );
-      // BattleMetrics exige un intervalo temporal para consultar sesiones.
-      // Limitamos la petición inicial a los últimos 60 minutos.
+        "/relationships/sessions";
+      // BattleMetrics separa las sesiones de un intervalo (start/stop) de las
+      // sesiones activas en un instante concreto (timestamp). Consultamos ambas:
+      // una sesión activa puede haber empezado hace más de 60 minutos.
+      const toBattleMetricsTime = date => date.toISOString().replace(/\.\d{3}Z$/, "Z");
       const historyStop = new Date();
       const historyStart = new Date(cutoff);
-      // BattleMetrics espera fechas ISO 8601 en UTC sin fracciones de segundo.
-      const toBattleMetricsTime = date => date.toISOString().replace(/\.\d{3}Z$/, "Z");
-      sessionsUrl.searchParams.set("start", toBattleMetricsTime(historyStart));
-      sessionsUrl.searchParams.set("stop", toBattleMetricsTime(historyStop));
-      // Registrar la URL sin credenciales para confirmar los parámetros enviados.
-      console.log("[SERVER PLAYER SEARCH] Server session history URL", sessionsUrl.toString());
-      // Seguimos page.links.next si BattleMetrics devuelve más páginas.
-      let nextUrl = sessionsUrl.toString();
-      while (nextUrl && pagesRead < 10) {
-        const parsedNext = new URL(nextUrl);
-        if (parsedNext.origin !== "https://api.battlemetrics.com") {
-          throw new Error("BattleMetrics devolvió una paginación no válida.");
-        }
-        const response = await fetch(parsedNext, {
-          headers,
-          signal: AbortSignal.timeout(9000)
-        });
-        if (!response.ok) {
-          const detail = (await response.text()).slice(0, 700);
-          console.error("[SERVER PLAYER SEARCH] Server session history HTTP", response.status, detail);
-          return send(res, response.status === 403 ? 503 : 502, {
-            error: response.status === 403
-              ? "BattleMetrics denegó las sesiones del servidor (403)."
-              : "No se pudo consultar la lista de sesiones del servidor (HTTP " + response.status + ").",
-            detail
+      const recentSessionsUrl = new URL(sessionsEndpoint);
+      recentSessionsUrl.searchParams.set("start", toBattleMetricsTime(historyStart));
+      recentSessionsUrl.searchParams.set("stop", toBattleMetricsTime(historyStop));
+      const activeSessionsUrl = new URL(sessionsEndpoint);
+      activeSessionsUrl.searchParams.set("timestamp", toBattleMetricsTime(historyStop));
+      recentSessionsUrl.searchParams.set("page[size]", "100");
+      activeSessionsUrl.searchParams.set("page[size]", "100");
+
+      const readSessionPages = async (initialUrl, label) => {
+        let next = initialUrl.toString();
+        let read = 0;
+        while (next && read < 10) {
+          const parsed = new URL(next);
+          if (parsed.origin !== "https://api.battlemetrics.com") {
+            throw new Error("BattleMetrics devolvió una paginación no válida.");
+          }
+          const response = await fetch(parsed, {
+            headers,
+            signal: AbortSignal.timeout(9000)
           });
+          if (!response.ok) {
+            const detail = (await response.text()).slice(0, 700);
+            console.error("[SERVER PLAYER SEARCH] " + label + " HTTP", response.status, detail);
+            throw Object.assign(new Error(
+              response.status === 403
+                ? "BattleMetrics denegó las sesiones del servidor (403)."
+                : "No se pudo consultar las sesiones del servidor (HTTP " + response.status + ")."
+            ), { status: response.status, detail });
+          }
+          const page = await response.json();
+          sessions.push(...(page.data || []));
+          next = page.links?.next || null;
+          read++;
+          pagesRead++;
+          if (!(page.data || []).length) break;
         }
-        const page = await response.json();
-        sessions.push(...(page.data || []));
-        nextUrl = page.links?.next || null;
-        pagesRead++;
-        if (!(page.data || []).length) break;
+        if (next) historyMayBePartial = true;
+      };
+
+      try {
+        console.log("[SERVER PLAYER SEARCH] Recent session history URL", recentSessionsUrl.toString());
+        console.log("[SERVER PLAYER SEARCH] Active session snapshot URL", activeSessionsUrl.toString());
+        await readSessionPages(recentSessionsUrl, "Recent session history");
+        await readSessionPages(activeSessionsUrl, "Active session snapshot");
+      } catch (sessionError) {
+        return send(res, sessionError.status === 403 ? 503 : 502, {
+          error: sessionError.message || "No se pudieron consultar las sesiones del servidor.",
+          detail: sessionError.detail || null
+        });
       }
-      if (nextUrl) historyMayBePartial = true;
+
+      // El snapshot y el intervalo pueden devolver la misma sesión.
+      const uniqueSessions = new Map();
+      for (const session of sessions) uniqueSessions.set(String(session.id), session);
+      sessions.length = 0;
+      sessions.push(...uniqueSessions.values());
 
       const matches = [];
       const seenSessions = new Set();
