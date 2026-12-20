@@ -85,62 +85,6 @@
   const formatStat = (value, suffix = "") => value === null || value === undefined || !Number.isFinite(Number(value))
     ? "No disponible" : Number(value).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + suffix;
 
-  let extensionAvailabilityPromise = null;
-  function hasRustLogixExtension() {
-    if (extensionAvailabilityPromise) return extensionAvailabilityPromise;
-    extensionAvailabilityPromise = new Promise(resolve => {
-      const requestId = "rl-server-ping-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-      const onMessage = event => {
-        if (event.source !== window || event.origin !== location.origin) return;
-        const message = event.data;
-        if (message?.source === "RUSTLOGIX_EXTENSION" &&
-            message.type === "EXTENSION_READY" &&
-            message.requestId === requestId) {
-          window.removeEventListener("message", onMessage);
-          clearTimeout(timer);
-          resolve(true);
-        }
-      };
-      const timer = setTimeout(() => {
-        window.removeEventListener("message", onMessage);
-        resolve(false);
-      }, 1200);
-      window.addEventListener("message", onMessage);
-      window.postMessage({ source: "RUSTLOGIX_WEB", type: "PING_EXTENSION", requestId }, location.origin);
-    });
-    return extensionAvailabilityPromise;
-  }
-  async function lookupOverviewWithExtension(playerId) {
-    const available = await hasRustLogixExtension();
-    if (!available) return { ok: false, error: "Extensión RustLogix no detectada." };
-    const requestId = "rl-server-" + Date.now() + "-" + Math.random().toString(36).slice(2);
-    const profileUrl = "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId);
-    return new Promise(resolve => {
-      let settled = false;
-      const finish = result => {
-        if (settled) return;
-        settled = true;
-        window.removeEventListener("message", onMessage);
-        clearTimeout(timer);
-        resolve(result);
-      };
-      const onMessage = event => {
-        if (event.source !== window || event.origin !== location.origin) return;
-        const message = event.data;
-        if (message?.source === "RUSTLOGIX_EXTENSION" &&
-            message.type === "BATTLEMETRICS_RESULT" &&
-            message.requestId === requestId) finish(message.result || { ok: false });
-      };
-      const timer = setTimeout(() => finish({ ok: false, error: "BattleMetrics no respondió con el Overview." }), 32000);
-      window.addEventListener("message", onMessage);
-      window.postMessage({
-        source: "RUSTLOGIX_WEB",
-        type: "LOOKUP_BATTLEMETRICS",
-        requestId,
-        profileUrl
-      }, location.origin);
-    });
-  }
   const formatDuration = seconds => {
     const totalMinutes = Math.floor(Number(seconds) / 60);
     return Math.floor(totalMinutes / 60).toLocaleString("es-CL") + ":" +
@@ -148,17 +92,15 @@
   };
   async function loadGlobalStats(match, data, target) {
     const endpoint = API + "/api/players/" + encodeURIComponent(match.playerId) + "/servers";
-    const [profileResult, overviewResult] = await Promise.allSettled([
-      fetch(endpoint, { signal: AbortSignal.timeout(45000) }).then(async response => {
-        if (!response.ok) throw new Error("No se pudieron consultar las estadísticas de BattleMetrics.");
-        return response.json();
-      }),
-      lookupOverviewWithExtension(match.playerId)
-    ]);
-    const profile = profileResult.status === "fulfilled" ? profileResult.value : null;
-    const overview = overviewResult.status === "fulfilled" ? overviewResult.value : null;
-    const bmHours = overview?.ok && Number.isFinite(Number(overview.totalSeconds))
-      ? Number(overview.totalSeconds) / 3600 : null;
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(45000) });
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || "No se pudieron consultar las estadísticas de BattleMetrics.");
+    }
+    const profile = await response.json();
+    // El backend entrega el total BattleMetrics en minutos, calculado con su API.
+    const bmHours = profile.totalRustPlaytime !== null && profile.totalRustPlaytime !== undefined && Number.isFinite(Number(profile.totalRustPlaytime))
+      ? Number(profile.totalRustPlaytime) / 60 : null;
     const steamHours = data.steamRustHours ?? null;
     const difference = bmHours !== null && steamHours !== null
       ? Math.round((steamHours - bmHours) * 10) / 10 : null;
@@ -166,12 +108,12 @@
     const firstSeenPartial = Boolean(profile?.profile?.firstSeenPartial);
     target.innerHTML = '<div class="rust-player-stats"><div class="rust-player-stats-heading"><span>ESTADÍSTICAS GENERALES DEL JUGADOR</span><small>DATOS GLOBALES · RUST</small></div><div class="rust-player-stats-grid">' +
       '<div class="rust-player-stat"><small>SERVIDORES REGISTRADOS</small><strong>' + formatStat(profile?.rustServerCount) + '</strong></div>' +
-      '<div class="rust-player-stat"><small>HORAS TOTALES BATTLEMETRICS</small><strong>' + (bmHours !== null ? escapeHtml(formatDuration(overview.totalSeconds)) + " h" : "No disponible") + '</strong></div>' +
+      '<div class="rust-player-stat"><small>HORAS TOTALES BATTLEMETRICS</small><strong>' + (bmHours !== null ? escapeHtml(formatDuration(Number(profile.totalRustPlaytime) * 60)) + " h" : "No disponible") + '</strong></div>' +
       '<div class="rust-player-stat"><small>HORAS TOTALES RUST · STEAM</small><strong>' + formatStat(steamHours, " h") + '</strong></div>' +
       '<div class="rust-player-stat"><small>DIFERENCIA STEAM / BM</small><strong>' + formatStat(difference, " h") + '</strong></div>' +
       '<div class="rust-player-stat"><small>HORAS REGISTRADAS · ÚLTIMOS 7 DÍAS</small><strong>' + formatStat(profile?.weekRustPlaytime, " h") + '</strong></div>' +
       '<div class="rust-player-stat"><small>' + (firstSeenPartial ? "SESIÓN MÁS ANTIGUA RECUPERADA · HISTORIAL PARCIAL" : "SESIÓN MÁS ANTIGUA EN HISTORIAL BM") + '</small><strong>' + (firstSeen ? escapeHtml(date(firstSeen)) : "No disponible") + '</strong></div>' +
-      '</div><p class="rust-player-stats-note">BattleMetrics: ' + (bmHours !== null ? "total leído del Overview del perfil." : escapeHtml(overview?.error || "total del Overview no disponible; activa la extensión RustLogix en Chrome.")) + ' Steam requiere SteamID64 y que el perfil permita consultar sus juegos. La fecha es la sesión más antigua recuperada; si el historial es parcial, puede haber sesiones anteriores no consultadas.</p></div>';
+      '</div><p class="rust-player-stats-note">BattleMetrics: ' + (bmHours !== null ? "total calculado desde todos los servidores Rust devueltos por la API; requiere cobertura completa." : "la API no devolvió tiempos completos de todos los servidores Rust.") + ' Steam requiere SteamID64 y que el perfil permita consultar sus juegos. La fecha es la sesión más antigua recuperada; si el historial es parcial, puede haber sesiones anteriores no consultadas.</p></div>';
   }
   function render(data) {
     const server = data.server;
