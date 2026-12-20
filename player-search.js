@@ -149,13 +149,20 @@
       ${cards || '<p class="rust-player-empty">No se encontraron perfiles con ese nombre exacto en BattleMetrics.</p>'}
       <p class="rust-player-disclaimer">La coincidencia se basa en el nombre público actual de Steam. No demuestra por sí sola que el perfil de BattleMetrics pertenezca a esa cuenta de Steam.</p>`;
     (async () => {
-      for (const player of (data.matches || [])) {
-        await loadServers(player);
-        await loadRustOverview(player);
-        // Evita superar el límite de solicitudes de BattleMetrics al consultar
-        // muchos perfiles idénticos en una sola búsqueda.
-        await new Promise(resolve => setTimeout(resolve, 350));
-      }
+      const players = data.matches || [];
+      let nextIndex = 0;
+      const worker = async () => {
+        while (nextIndex < players.length) {
+          const player = players[nextIndex++];
+          // Carga en paralelo los datos del servidor y el Overview de BattleMetrics.
+          await Promise.all([loadServers(player), loadRustOverview(player)]);
+        }
+      };
+      // Cinco perfiles simultáneos evitan la espera acumulada sin abrir diez pestañas a la vez.
+      await Promise.all(Array.from(
+        { length: Math.min(5, players.length) },
+        () => worker()
+      ));
     })();
   }
 
@@ -182,17 +189,7 @@
       if (lastSeen) lastSeen.textContent = relativeDate(profile.lastSeen);
       if (rustFirst) rustFirst.textContent = relativeDate(profile.firstSeen);
       if (rustLast) rustLast.textContent = relativeDate(profile.lastSeen);
-            const total = card.querySelector(".rust-player-rust-total");
-      if (total) {
-        const minutes = Number(data.totalRustPlaytime);
-        if (data.totalRustPlaytime !== null && data.totalRustPlaytime !== undefined && Number.isFinite(minutes)) {
-          const hours = Math.floor(minutes / 60);
-          const remainder = minutes % 60;
-          total.textContent = hours.toLocaleString("es-CL") + ":" + String(remainder).padStart(2, "0");
-        } else {
-          total.textContent = "No disponible";
-        }
-      }
+      // El total se muestra únicamente cuando lo confirma el Overview leído por la extensión.
       list.innerHTML = (data.servers || []).length
         ? data.servers.map((server, i) => {
           const lastSeen = server.active
