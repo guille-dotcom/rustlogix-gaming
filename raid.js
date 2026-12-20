@@ -128,7 +128,26 @@ const MELEE_EXTRA={
  "netting":{hard:[["Motopico",334,"50 s",5],["Cuchillo de combate",143,"1 min 40 s",11]]},
  "floor-grill":{hard:[["Martillo de chatarra",125,"2 min 5 s",3]]},
  "tool-cupboard":{hard:[["Motosierra",556,"1 min 51 s",19],["Espada recuperada",134,"2 min 48 s",5]]},
- "auto-turret":{hard:[["Martillo de chatarra",34,"34 s",1],["Hacha recuperada",50,"1 min 2 s",1],["Motopico",134,"20 s",2]]}
+ "auto-turret":{hard:[["Martillo de chatarra",34,"34 s",1],["Hacha recuperada",50,"1 min 2 s",1],["Motopico",134,"20 s",2]]},
+ "flame-turret":{hard:[["Hacha recuperada",15,"19 s",1],["Motopico",40,"6 s",1],["Martillo de chatarra",50,"50 s",2]]},
+ "shotgun-trap":{hard:[["Hacha recuperada",15,"19 s",1],["Motopico",40,"6 s",1],["Martillo de chatarra",50,"50 s",2]]},
+ "sam-site":{hard:[["Martillo de chatarra",34,"34 s",1],["Hacha recuperada",50,"1 min 2 s",1],["Motopico",134,"20 s",2]]},
+ "tool-cupboard":{hard:[["Martillo de chatarra",334,"5 min 34 s",9],["Hacha recuperada",182,"3 min 48 s",4],["Motopico",1334,"3 min 20 s",18]]},
+ "coffin":{hard:[["Martillo de chatarra",10,"10 s",1],["Hacha recuperada",15,"19 s",1],["Motopico",40,"6 s",1]]},
+ "large-box":{hard:[["Martillo de chatarra",10,"10 s",1],["Hacha recuperada",15,"19 s",1],["Motopico",40,"6 s",1]]},
+ "small-box":{hard:[["Martillo de chatarra",5,"5 s",1],["Hacha recuperada",8,"10 s",1],["Motopico",20,"3 s",1]]},
+ "fridge":{hard:[["Martillo de chatarra",7,"7 s",1],["Hacha recuperada",10,"12 s",1],["Motopico",27,"4 s",1]]},
+ "locker":{hard:[["Martillo de chatarra",17,"17 s",1],["Hacha recuperada",25,"31 s",1],["Motopico",67,"10 s",1]]},
+ "vending-machine":{hard:[["Martillo de chatarra",42,"42 s",2],["Hacha recuperada",63,"1 min 19 s",2],["Motopico",167,"25 s",3]]},
+ "workbench-1":{hard:[["Martillo de chatarra",17,"17 s",1],["Hacha recuperada",25,"31 s",1],["Motopico",67,"10 s",1]]},
+ "workbench-2":{hard:[["Martillo de chatarra",17,"17 s",1],["Hacha recuperada",25,"31 s",1],["Motopico",67,"10 s",1]]},
+ "workbench-3":{hard:[["Martillo de chatarra",25,"25 s",1],["Hacha recuperada",38,"47 s",1],["Motopico",100,"15 s",2]]},
+ "furnace":{hard:[["Martillo de chatarra",17,"17 s",1],["Hacha recuperada",25,"31 s",1],["Motopico",67,"10 s",1]]},
+ "large-furnace":{hard:[["Martillo de chatarra",50,"50 s",2],["Hacha recuperada",75,"1 min 34 s",2],["Motopico",200,"30 s",3]]},
+ "research-table":{hard:[["Martillo de chatarra",7,"7 s",1],["Hacha recuperada",10,"12 s",1],["Motopico",27,"4 s",1]]},
+ "oil-refinery":{hard:[["Martillo de chatarra",50,"50 s",2],["Hacha recuperada",75,"1 min 34 s",2],["Motopico",200,"30 s",3]]},
+ "metal-barricade":{hard:[["Martillo de chatarra",20,"20 s",1],["Hacha recuperada",30,"37 s",1],["Motopico",80,"12 s",2]]},
+ "concrete-barricade":{hard:[["Martillo de chatarra",17,"17 s",1],["Hacha recuperada",25,"31 s",1],["Motopico",67,"10 s",1]]}
 };
 const MELEE_NO_SOFT=new Set([
  "wood-door","sheet-door","garage-door","armored-door","factory-door","wood-double","sheet-double","armored-double","industrial-garage",
