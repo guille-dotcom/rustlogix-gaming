@@ -324,44 +324,78 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      // Consultar sesiones filtradas por el servidor seleccionado.
-      // La relación /servers/{id}/relationships/sessions devuelve HTTP 400
-      // en esta API; usamos el endpoint /sessions que ya acepta filter[servers]
-      // y pedimos include=player para recuperar el nombre público de BattleMetrics.
-      const sessionsUrl = new URL("https://api.battlemetrics.com/sessions");
-      sessionsUrl.searchParams.set("filter[servers]", selectedServer.id);
-      sessionsUrl.searchParams.set("include", "player");
-      sessionsUrl.searchParams.set("version", "^0.1.0");
-      sessionsUrl.searchParams.set("page[size]", "100");
+      // Resolver primero el perfil de BattleMetrics por nombre exacto.
+      const playerSearchUrl = new URL("https://api.battlemetrics.com/players");
+      playerSearchUrl.searchParams.set("filter[search]", resolvedPlayerName);
+      playerSearchUrl.searchParams.set("page[size]", "100");
+      const playerSearchResponse = await fetch(playerSearchUrl, { headers, signal: AbortSignal.timeout(9000) });
+      if (!playerSearchResponse.ok) {
+        const detail = (await playerSearchResponse.text()).slice(0, 500);
+        return send(res, playerSearchResponse.status === 403 ? 503 : 502, {
+          error: playerSearchResponse.status === 403
+            ? "BattleMetrics denegó la búsqueda del perfil del jugador (403)."
+            : "No se pudo localizar el perfil del jugador en BattleMetrics (HTTP " + playerSearchResponse.status + ").",
+          detail
+        });
+      }
+      const playerSearchJson = await playerSearchResponse.json();
+      const playerProfiles = (playerSearchJson?.data || []).filter(profile =>
+        normalize(profile?.attributes?.name) === normalize(resolvedPlayerName)
+      );
+      if (!playerProfiles.length) {
+        return send(res, 200, {
+          server: { ...selectedServer, url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(selectedServer.id) },
+          playerQuery, resolvedPlayerName,
+          searchType: isSteamId ? "steamid64_via_steam_name" : "name",
+          windowMinutes: 60, sessionsChecked: 0, pagesRead: 0,
+          historyMayBePartial: false, matches: [], playerProfileNotFound: true
+        });
+      }
+
+      // Consultar sesiones directamente por perfil Y servidor. Las sesiones
+      // activas no tienen stop; las cerradas solo cuentan si terminan en 60 min.
       const cutoff = Date.now() - 60 * 60_000;
-      let nextUrl = sessionsUrl.toString();
       const sessions = [];
       const playersById = new Map();
       let pagesRead = 0;
-      while (nextUrl && pagesRead < 10) {
-        const parsedNext = new URL(nextUrl);
-        if (parsedNext.origin !== "https://api.battlemetrics.com") {
-          throw new Error("BattleMetrics devolvió una paginación no válida.");
+      let historyMayBePartial = false;
+      for (const profile of playerProfiles.slice(0, 10)) {
+        const playerId = String(profile.id);
+        playersById.set(playerId, profile);
+        const sessionsUrl = new URL("https://api.battlemetrics.com/sessions");
+        sessionsUrl.searchParams.set("filter[players]", playerId);
+        sessionsUrl.searchParams.set("filter[servers]", selectedServer.id);
+        sessionsUrl.searchParams.set("include", "player");
+        sessionsUrl.searchParams.set("version", "^0.1.0");
+        sessionsUrl.searchParams.set("sort", "-start");
+        sessionsUrl.searchParams.set("page[size]", "100");
+        let nextUrl = sessionsUrl.toString();
+        let profilePages = 0;
+        while (nextUrl && profilePages < 3) {
+          const parsedNext = new URL(nextUrl);
+          if (parsedNext.origin !== "https://api.battlemetrics.com") throw new Error("BattleMetrics devolvió una paginación no válida.");
+          const response = await fetch(parsedNext, { headers, signal: AbortSignal.timeout(9000) });
+          if (!response.ok) {
+            const detail = (await response.text()).slice(0, 700);
+            console.error("[SERVER PLAYER SEARCH] Player session history HTTP", response.status, detail);
+            return send(res, response.status === 403 ? 503 : 502, {
+              error: response.status === 403
+                ? "BattleMetrics denegó el historial de sesiones del jugador (403)."
+                : "No se pudo consultar el historial del jugador en este servidor (HTTP " + response.status + ").",
+              detail
+            });
+          }
+          const page = await response.json();
+          sessions.push(...(page.data || []));
+          for (const resource of page.included || []) {
+            if (resource.type === "player") playersById.set(String(resource.id), resource);
+          }
+          nextUrl = page.links?.next || null;
+          profilePages++;
+          pagesRead++;
+          if (!(page.data || []).length) break;
         }
-        const response = await fetch(parsedNext, { headers, signal: AbortSignal.timeout(9000) });
-        if (!response.ok) {
-          const detail = (await response.text()).slice(0, 700);
-          console.error("[SERVER PLAYER SEARCH] Session history HTTP", response.status, detail);
-          return send(res, response.status === 403 ? 503 : 502, {
-            error: response.status === 403
-              ? "BattleMetrics denegó el historial de sesiones de ese servidor (403)."
-              : "No se pudo consultar el historial del servidor (HTTP " + response.status + ").",
-            detail
-          });
-        }
-        const page = await response.json();
-        sessions.push(...(page.data || []));
-        for (const resource of page.included || []) {
-          if (resource.type === "player") playersById.set(String(resource.id), resource);
-        }
-        nextUrl = page.links?.next || null;
-        pagesRead++;
-        if (!(page.data || []).length) break;
+        if (nextUrl) historyMayBePartial = true;
       }
       const matches = [];
       const seenSessions = new Set();
@@ -411,7 +445,7 @@ const server = http.createServer(async (req, res) => {
         windowMinutes: 60,
         sessionsChecked: sessions.length,
         pagesRead,
-        historyMayBePartial: Boolean(nextUrl),
+        historyMayBePartial,
         matches
       };
       return send(res, 200, payload);
