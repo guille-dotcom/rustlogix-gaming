@@ -401,8 +401,7 @@ const server = http.createServer(async (req, res) => {
         // La coincidencia se decide con los datos de la sesión de ESTE servidor.
         // Si se proporcionó SteamID64, también se compara con el ID de jugador BM.
         const nameMatches = normalize(sessionName) === normalize(resolvedPlayerName);
-        const steamIdMatches = isSteamId && playerId && String(playerId) === playerQuery;
-        if (!nameMatches && !steamIdMatches) continue;
+        if (!nameMatches) continue;
         const start = attrs.start || attrs.firstTime || null;
         const stop = attrs.stop ?? null;
         const startMs = start ? Date.parse(start) : NaN;
@@ -461,8 +460,7 @@ const server = http.createServer(async (req, res) => {
             const livePlayerName = String(player?.attributes?.name || "").trim();
             if (!livePlayerId) continue;
             const liveNameMatches = normalize(livePlayerName) === normalize(resolvedPlayerName);
-            const liveSteamIdMatches = isSteamId && livePlayerId === playerQuery;
-            if (!liveNameMatches && !liveSteamIdMatches) continue;
+            if (!liveNameMatches) continue;
             if (matchedPlayerIds.has(livePlayerId)) continue;
             matches.push({
               sessionId: "live-" + livePlayerId,
