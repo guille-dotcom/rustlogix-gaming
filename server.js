@@ -295,10 +295,10 @@ const server = http.createServer(async (req, res) => {
       const includedServers = [...(json?.included || [])];
       let nextPage = json?.links?.next || null;
       let pagesRead = 1;
-      while (nextPage && pagesRead < 20) {
+      while (nextPage && pagesRead < 8) {
         const nextUrl = typeof nextPage === "string" ? nextPage : nextPage.href;
         if (!nextUrl) break;
-        const pageResponse = await fetch(nextUrl, { headers, signal: AbortSignal.timeout(10000) });
+        const pageResponse = await fetch(nextUrl, { headers, signal: AbortSignal.timeout(3500) });
         if (!pageResponse.ok) break;
         const pageJson = await pageResponse.json();
         allSessions.push(...(pageJson?.data || []));
