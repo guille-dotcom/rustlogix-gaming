@@ -62,6 +62,23 @@
     </section>
 
 
+
+    <section class="section rust-detail-section rust-server-player-section" id="rust-server-player-search">
+      <div class="section-heading"><div><div class="eyebrow">BÚSQUEDA POR SERVIDOR / BATTLEMETRICS</div><h2>RASTREAR JUGADOR EN <em>UN SERVIDOR</em></h2><p class="section-intro">Indica un servidor Rust por nombre o IP y busca dentro de sus sesiones por nombre de jugador o SteamID64.</p></div><span class="section-note">SERVIDOR → JUGADOR</span></div>
+      <div class="rust-server-player-panel">
+        <form id="rust-server-player-form" class="rust-server-player-form">
+          <div class="rust-server-player-fields">
+            <div><label for="rust-server-player-server">SERVIDOR RUST · NOMBRE O IP</label><input id="rust-server-player-server" name="server" type="text" autocomplete="off" placeholder="Ej. Rustoria Main o 123.45.67.89:28015" required></div>
+            <div><label for="rust-server-player-player">JUGADOR · NOMBRE O STEAMID64</label><input id="rust-server-player-player" name="player" type="text" autocomplete="off" placeholder="Nombre de Steam o 7656119XXXXXXXXXX" required></div>
+          </div>
+          <button id="rust-server-player-submit" type="submit">BUSCAR EN ESTE SERVIDOR ↗</button>
+        </form>
+        <p class="rust-server-player-hint">Si no aparece conectado, RustLogix revisará las sesiones registradas durante los últimos 60 minutos. La consulta se limita al servidor indicado.</p>
+        <div id="rust-server-player-status" class="rust-server-player-status" role="status" aria-live="polite">Listo para buscar un jugador en un servidor concreto.</div>
+        <div id="rust-server-player-results" class="rust-server-player-results"></div>
+      </div>
+    </section>
+
     <section class="section rust-detail-section" id="rust-player-search">
       <div class="section-heading"><div><div class="eyebrow">IDENTIFICACIÓN / BATTLEMETRICS</div><h2>BUSCADOR DE <em>JUGADORES</em></h2><p class="section-intro">Introduce un SteamID64. RustLogix obtendrá el nombre público de Steam y buscará coincidencias exactas en BattleMetrics.</p></div><span class="section-note">STEAM → BATTLEMETRICS</span></div>
       <div class="rust-player-search-panel">
@@ -98,6 +115,7 @@
   </main>
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / NEWS / GUIDES / DROPS.</span><span>© 2026 RUSTLOGIX</span></footer>
   <script src="app.js?v=19"></script>
+  <script src="server-player-search.js?v=1"></script>
   <script src="player-search.js?v=19"></script>
 </body>
 </html>
