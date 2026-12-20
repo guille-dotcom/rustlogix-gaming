@@ -466,9 +466,20 @@ const server = http.createServer(async (req, res) => {
       const validRustTimes = rustServers
         .map(([, server]) => Number(server.meta?.timePlayed))
         .filter(seconds => Number.isFinite(seconds) && seconds >= 0);
+      const relationshipCoverageComplete = relationshipServerIds.size > 0 &&
+        !relationshipHasMorePages &&
+        [...relationshipServerIds].every(serverId => bmServersForPlaytime.has(serverId));
       const allRustTimesAvailable = rustServers.length > 0 &&
         validRustTimes.length === rustServers.length &&
-        !aggregateHasMorePages;
+        relationshipCoverageComplete;
+      // BattleMetrics Hour Summary obtiene el acumulado por juego de los registros
+      // completos player/server. Solo reconstruimos Overview si la relación está
+      // completa y cada servidor Rust tiene su timePlayed; nunca usamos una página parcial.
+      if (allRustTimesAvailable) {
+        const overviewRustSeconds = rustServers.reduce((sum, [, server]) =>
+          sum + Number(server.meta.timePlayed), 0);
+        totalRustPlaytime = Math.round(overviewRustSeconds / 60);
+      }
       // El tiempo de included.server es una suma parcial y NO representa el total
       // mostrado por BattleMetrics. Solo usamos el valor extraído del Overview.
       const serverRelations = [];
@@ -552,7 +563,13 @@ const server = http.createServer(async (req, res) => {
         aggregatePagesRead,
         aggregateHasMorePages,
         rustServerTimesAvailable: validRustTimes.length,
-        totalRustPlaytimeFromIncluded: totalRustPlaytime
+        totalRustPlaytimeFromIncluded: totalRustPlaytime,
+        relationshipServerCount: relationshipServerIds.size,
+        relationshipPagesRead,
+        relationshipHasMorePages,
+        relationshipCoverageComplete,
+        relationshipServerDetailsFetched,
+        relationshipError
       });
 
       // No usar la suma por servidor como sustituto: puede omitir servidores
