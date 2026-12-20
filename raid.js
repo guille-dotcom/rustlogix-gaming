@@ -153,7 +153,9 @@ const MELEE_NO_SOFT=new Set([
  "wood-door","sheet-door","garage-door","armored-door","factory-door","wood-double","sheet-double","armored-double","industrial-garage",
  "ladder-hatch","armored-ladder-hatch","armored-triangle-hatch","prison-gate","chainlink-gate","high-wood","high-wood-gate",
  "high-stone","high-stone-gate","high-ice","wood-window-bars","metal-window-bars","reinforced-glass","strengthened-glass",
- "wood-shutter","metal-embrasure","shop-front","prison-wall","chainlink-fence","netting","floor-grill","tool-cupboard"
+ "wood-shutter","metal-embrasure","shop-front","prison-wall","chainlink-fence","netting","floor-grill","tool-cupboard",
+ "auto-turret","flame-turret","sam-site","shotgun-trap","large-box","small-box","locker","vending-machine","fridge","coffin",
+ "workbench-1","workbench-2","workbench-3","furnace","large-furnace","research-table","oil-refinery","metal-barricade","concrete-barricade","large-battery"
 ]);
 const MELEE_ALIAS={
  "wood-double":"wood-door","sheet-double":"sheet-door","armored-double":"armored-door",
