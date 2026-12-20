@@ -183,18 +183,15 @@ const server = http.createServer(async (req, res) => {
         String(steamPlayer.personaname).trim().toLocaleLowerCase()
       ).slice(0, 10);
 
-      const results = [];
-      for (const player of exactMatches) {
+      const results = await Promise.all(exactMatches.map(async player => {
         const sessionsUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(player.id) + "/relationships/sessions");
         sessionsUrl.searchParams.set("page[size]", "100");
         sessionsUrl.searchParams.set("sort", "-start");
         sessionsUrl.searchParams.set("include", "server");
         let recentServers = [];
         try {
-          const sessionsResponse = await fetch(sessionsUrl, { headers: bmHeaders, signal: AbortSignal.timeout(12000) });
-          if (sessionsResponse.status === 403) {
-            recentServers = [];
-          } else if (sessionsResponse.ok) {
+          const sessionsResponse = await fetch(sessionsUrl, { headers: bmHeaders, signal: AbortSignal.timeout(10000) });
+          if (sessionsResponse.ok) {
             const sessionsJson = await sessionsResponse.json();
             const serverMap = new Map((sessionsJson?.included || [])
               .filter(item => item.type === "server")
@@ -215,13 +212,13 @@ const server = http.createServer(async (req, res) => {
         } catch (sessionError) {
           console.warn("BattleMetrics sessions:", sessionError.message);
         }
-        results.push({
+        return {
           id: String(player.id),
           name: player.attributes?.name || "Jugador",
           profileUrl: "https://www.battlemetrics.com/players/" + encodeURIComponent(player.id),
           servers: recentServers
-        });
-      }
+        };
+      }));
 
       return send(res, 200, {
         steam: {
