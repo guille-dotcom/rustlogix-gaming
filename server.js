@@ -10,29 +10,7 @@ const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 40;
 const buckets = new Map();
 const playerSearchCache = new Map();
-const battleMetricsOverviewCache = new Map();
 const PLAYER_SEARCH_CACHE_MS = 5 * 60_000;
-
-function extractBattleMetricsDuration(html) {
-  if (typeof html !== "string" || !html) return null;
-  const tags = [...html.matchAll(/<time\b([^>]*)>([\s\S]*?)<\/time>/gi)];
-  const candidates = [];
-  for (const match of tags) {
-    const attrs = match[1] || "";
-    const datetime = attrs.match(/\bdatetime=["'](P[^"']+)["']/i)?.[1];
-    if (!datetime) continue;
-    const parts = datetime.match(/^P(?:(\d+(?:\.\d+)?)D)?T?(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
-    if (!parts) continue;
-    const seconds = Number(parts[1] || 0) * 86400 + Number(parts[2] || 0) * 3600 + Number(parts[3] || 0) * 60 + Number(parts[4] || 0);
-    if (Number.isFinite(seconds) && seconds > 0) candidates.push({ seconds, index: match.index || 0 });
-  }
-  if (!candidates.length) return null;
-  if (candidates.length === 1) return Math.round(candidates[0].seconds / 60);
-  const rustIndex = html.search(/\bRust\b/i);
-  if (rustIndex < 0) return null;
-  candidates.sort((a, b) => Math.abs(a.index - rustIndex) - Math.abs(b.index - rustIndex));
-  return Math.round(candidates[0].seconds / 60);
-}
 
 function send(res, status, payload) {
   const body = JSON.stringify(payload);
@@ -46,9 +24,6 @@ function send(res, status, payload) {
 
 function cors(req, res) {
   const origin = req.headers.origin;
-  // La extensión se ejecuta como content script dentro de BattleMetrics,
-  // por lo que Chrome puede enviar el origen de la página y no el de la extensión.
-  // Solo autorizamos el origen exacto de BattleMetrics, además de los configurados.
   const allowed = !origin ||
     ALLOWED_ORIGINS.has(origin) ||
     origin === "https://www.battlemetrics.com" ||
@@ -172,43 +147,6 @@ const server = http.createServer(async (req, res) => {
     return res.end();
   }
   const url = new URL(req.url || "/", "http://localhost");
-  // Datos de Overview leídos por la extensión desde una sesión legítima del navegador.
-  if (req.method === "POST" && /^\/api\/players\/\d+\/overview-playtime$/.test(url.pathname)) {
-    if (!rateLimit(req)) return send(res, 429, { error: "Demasiados envíos. Espera un minuto." });
-    try {
-      const playerId = url.pathname.split("/")[3];
-      const body = await readBody(req);
-      const totalSeconds = Number(body.totalSeconds);
-      if (!Number.isSafeInteger(totalSeconds) || totalSeconds <= 0 || totalSeconds > 100_000_000) {
-        return send(res, 400, { error: "Tiempo total no válido." });
-      }
-      const record = {
-        playerId,
-        totalSeconds,
-        totalRustPlaytime: Math.round(totalSeconds / 60),
-        firstSeen: typeof body.firstSeen === "string" ? body.firstSeen : null,
-        lastSeen: typeof body.lastSeen === "string" ? body.lastSeen : null,
-        formatted: typeof body.formatted === "string" ? body.formatted.slice(0, 40) : null,
-        source: "battlemetrics-browser",
-        savedAt: Date.now()
-      };
-      battleMetricsOverviewCache.set(playerId, record);
-      return send(res, 200, { ok: true, record });
-    } catch (error) {
-      return send(res, 400, { error: error?.message || "No se pudieron guardar las estadísticas." });
-    }
-  }
-
-  if (req.method === "GET" && /^\/api\/players\/\d+\/overview-playtime$/.test(url.pathname)) {
-    const playerId = url.pathname.split("/")[3];
-    const record = battleMetricsOverviewCache.get(playerId);
-    if (!record || Date.now() - record.savedAt > 24 * 60 * 60_000) {
-      if (record) battleMetricsOverviewCache.delete(playerId);
-      return send(res, 404, { error: "Todavía no hay estadísticas recibidas desde BattleMetrics." });
-    }
-    return send(res, 200, record);
-  }
-
   if (req.method === "GET" && url.pathname === "/api/health") {
     return send(res, 200, { status: "ok", service: "rustlogix-metabot-api", timestamp: new Date().toISOString() });
   }
@@ -666,10 +604,9 @@ const server = http.createServer(async (req, res) => {
       }
       const profileAttributes = profileJson?.data?.attributes || {};
 
-      // BattleMetrics no ofrece aquí un total histórico fiable mediante este endpoint.
-      // El total consolidado se leerá del Overview visible del perfil con la extensión.
-      const totalRustPlaytime = null;
-      const overviewHtmlStatus = "overview_extension_required";
+      // Total calculado con los tiempos por servidor devueltos por la API oficial.
+      // Solo se publica cuando la relación de servidores está completa.
+      let totalRustPlaytime = null;
 
       // Horas de Rust de los últimos 7 días, calculadas por BattleMetrics.
       let weekRustPlaytime = null;
@@ -820,16 +757,10 @@ const server = http.createServer(async (req, res) => {
       const allRustTimesAvailable = rustServers.length > 0 &&
         validRustTimes.length === rustServers.length &&
         relationshipCoverageComplete;
-      // No sobrescribir el total consolidado de time-played-statistics
-      // con la suma de servidores: pueden existir diferencias históricas.
-      // El tiempo de included.server es una suma parcial y NO representa el total
-      // mostrado por BattleMetrics. Solo usamos el valor extraído del Overview.
-      const serverRelations = [];
+      // Sumar timePlayed de todos los servidores Rust solo si la API confirmó
+      // que recuperamos la relación completa y todos sus tiempos.
       const rustSeconds = validRustTimes.reduce((sum, seconds) => sum + seconds, 0);
-      const rustServerRecords = validRustTimes.length;
-      // Si BattleMetrics no entrega el total de Overview, mostrar la suma de
-      // los tiempos registrados en los servidores Rust como estimación.
-      if (totalRustPlaytime === null && validRustTimes.length > 0) {
+      if (allRustTimesAvailable) {
         totalRustPlaytime = Math.round(rustSeconds / 60);
       }
 
@@ -921,21 +852,6 @@ const server = http.createServer(async (req, res) => {
         relationshipCoverageComplete,
         relationshipServerDetailsFetched,
         relationshipError
-      });
-
-      const browserOverview = battleMetricsOverviewCache.get(playerId);
-      if (browserOverview && Date.now() - browserOverview.savedAt <= 24 * 60 * 60_000) {
-        totalRustPlaytime = browserOverview.totalRustPlaytime;
-        console.log("[PLAYER SERVERS] BattleMetrics Overview supplied by browser extension:", playerId, {
-          totalSeconds: browserOverview.totalSeconds,
-          formatted: browserOverview.formatted
-        });
-      }
-
-      // Si el endpoint consolidado no responde, no inventamos el total sumando servidores.
-      console.log("[PLAYER SERVERS] BattleMetrics Overview extraction status:", playerId, {
-        status: overviewHtmlStatus,
-        totalRustPlaytimeMinutes: totalRustPlaytime
       });
 
       const profileFlags = (flagsJson?.data || []).map(item => ({
