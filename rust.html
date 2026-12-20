@@ -82,7 +82,7 @@
     </section>
 
     <section class="section rust-detail-section" id="rust-player-search">
-      <div class="section-heading"><div><div class="eyebrow">IDENTIFICACIÓN / BATTLEMETRICS</div><h2>BUSCADOR DE <em>JUGADORES</em></h2><p class="section-intro">Introduce un SteamID64. RustLogix obtendrá el nombre público de Steam y buscará coincidencias exactas en BattleMetrics.</p></div><span class="section-note">STEAM → BATTLEMETRICS</span></div>
+      <div class="section-heading"><div><div class="eyebrow">IDENTIFICACIÓN / BATTLEMETRICS</div><h2>BUSCADOR DE <em>JUGADORES</em></h2><p class="section-intro">Introduce un SteamID64. RustLogix obtendrá el nombre público de Steam y buscará perfiles con nombre idéntico que hayan tenido actividad en el servidor seleccionado durante los últimos 60 minutos.</p></div><span class="section-note">STEAM → BATTLEMETRICS</span></div>
       <div class="rust-player-search-panel">
         <form id="rust-player-search-form" class="rust-player-search-form">
           <label for="rust-player-steamid">STEAM ID 64</label>
@@ -91,7 +91,7 @@
             <button id="rust-player-search-submit" type="submit">BUSCAR JUGADOR ↗</button>
           </div>
         </form>
-        <div id="rust-player-search-status" class="rust-player-search-status" role="status" aria-live="polite">La búsqueda muestra perfiles con nombre idéntico; compartir nombre no confirma que sea la misma cuenta.</div>
+        <div id="rust-player-search-status" class="rust-player-search-status" role="status" aria-live="polite">La búsqueda muestra perfiles con nombre idéntico que tengan una sesión activa o registrada durante los últimos 60 minutos en el servidor seleccionado.</div>
         <div id="rust-player-search-results" class="rust-player-search-results"></div>
       </div>
     </section>
@@ -118,6 +118,6 @@
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / NEWS / GUIDES / DROPS.</span><span>© 2026 RUSTLOGIX</span></footer>
   <script src="app.js?v=19"></script>
   <script src="server-player-search.js?v=13"></script>
-  <script src="player-search.js?v=21"></script>
+  <script src="player-search.js?v=22"></script>
 </body>
 </html>
