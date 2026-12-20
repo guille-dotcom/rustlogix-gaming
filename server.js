@@ -346,83 +346,82 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      // Consultar sesiones directamente por perfil Y servidor. Las sesiones
-      // activas no tienen stop; las cerradas solo cuentan si terminan en 60 min.
+      // Consultar las sesiones DESDE el servidor seleccionado. Así el propio
+      // endpoint garantiza que cada sesión pertenece a ese servidor.
+      // Después cruzamos esas sesiones con los perfiles globales de nombre exacto.
       const cutoff = Date.now() - 60 * 60_000;
+      const profileIds = new Set(playerProfiles.slice(0, 100).map(profile => String(profile.id)));
       const sessions = [];
-      const playersById = new Map();
       let pagesRead = 0;
       let historyMayBePartial = false;
-      for (const profile of playerProfiles.slice(0, 10)) {
-        const playerId = String(profile.id);
-        playersById.set(playerId, profile);
-        // BattleMetrics documenta el historial desde la relación del jugador.
-        // No combinar filtros en /sessions: esa combinación devuelve HTTP 400.
-        const sessionsUrl = new URL(
-          "https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/sessions"
-        );
-        sessionsUrl.searchParams.set("include", "server");
-        sessionsUrl.searchParams.set("version", "^0.1.0");
-        sessionsUrl.searchParams.set("page[size]", "100");
-        let nextUrl = sessionsUrl.toString();
-        let profilePages = 0;
-        while (nextUrl && profilePages < 3) {
-          const parsedNext = new URL(nextUrl);
-          if (parsedNext.origin !== "https://api.battlemetrics.com") throw new Error("BattleMetrics devolvió una paginación no válida.");
-          const response = await fetch(parsedNext, { headers, signal: AbortSignal.timeout(9000) });
-          if (!response.ok) {
-            const detail = (await response.text()).slice(0, 700);
-            console.error("[SERVER PLAYER SEARCH] Player session history HTTP", response.status, detail);
-            return send(res, response.status === 403 ? 503 : 502, {
-              error: response.status === 403
-                ? "BattleMetrics denegó el historial de sesiones del jugador (403)."
-                : "No se pudo consultar el historial del jugador en este servidor (HTTP " + response.status + ").",
-              detail
-            });
-          }
-          const page = await response.json();
-          sessions.push(...(page.data || []));
-          for (const resource of page.included || []) {
-            if (resource.type === "player") playersById.set(String(resource.id), resource);
-          }
-          nextUrl = page.links?.next || null;
-          profilePages++;
-          pagesRead++;
-          if (!(page.data || []).length) break;
+      const sessionsUrl = new URL(
+        "https://api.battlemetrics.com/servers/" +
+        encodeURIComponent(selectedServer.id) +
+        "/relationships/sessions"
+      );
+      sessionsUrl.searchParams.set("include", "player");
+      sessionsUrl.searchParams.set("version", "^0.1.0");
+      sessionsUrl.searchParams.set("page[size]", "100");
+      let nextUrl = sessionsUrl.toString();
+      while (nextUrl && pagesRead < 10) {
+        const parsedNext = new URL(nextUrl);
+        if (parsedNext.origin !== "https://api.battlemetrics.com") {
+          throw new Error("BattleMetrics devolvió una paginación no válida.");
         }
-        if (nextUrl) historyMayBePartial = true;
+        const response = await fetch(parsedNext, {
+          headers,
+          signal: AbortSignal.timeout(9000)
+        });
+        if (!response.ok) {
+          const detail = (await response.text()).slice(0, 700);
+          console.error("[SERVER PLAYER SEARCH] Server session history HTTP", response.status, detail);
+          return send(res, response.status === 403 ? 503 : 502, {
+            error: response.status === 403
+              ? "BattleMetrics denegó las sesiones del servidor (403)."
+              : "No se pudo consultar la lista de sesiones del servidor (HTTP " + response.status + ").",
+            detail
+          });
+        }
+        const page = await response.json();
+        sessions.push(...(page.data || []));
+        nextUrl = page.links?.next || null;
+        pagesRead++;
+        if (!(page.data || []).length) break;
       }
+      if (nextUrl) historyMayBePartial = true;
+
       const matches = [];
       const seenSessions = new Set();
       for (const session of sessions) {
         const attrs = session.attributes || {};
-        const sessionServerId = session.relationships?.server?.data?.id || null;
-        if (sessionServerId && String(sessionServerId) !== String(selectedServer.id)) continue;
         const playerId = session.relationships?.player?.data?.id || null;
-        // El nombre se obtiene del recurso player incluido por BattleMetrics.
-        // attributes.name de la sesión no es un campo garantizado.
-        const includedPlayer = playerId ? playersById.get(String(playerId)) : null;
-        const playerName = includedPlayer?.attributes?.name || attrs.name || "";
-        if (!playerName) continue;
-        // Tanto si se escribió un nombre como un SteamID64, se compara el
-        // nombre público resuelto contra el nombre observado en ESTE servidor.
-        const nameMatch = normalize(playerName) === normalize(resolvedPlayerName);
-        if (!nameMatch) continue;
+        const sessionName = String(attrs.name || "").trim();
+        // La sesión debe corresponder a un perfil global encontrado por nombre
+        // exacto. Si BattleMetrics incluye el ID, exigimos que también coincida.
+        if (normalize(sessionName) !== normalize(resolvedPlayerName)) continue;
+        if (playerId && !profileIds.has(String(playerId))) continue;
         const start = attrs.start || attrs.firstTime || null;
         const stop = attrs.stop || attrs.lastTime || null;
         const startMs = start ? Date.parse(start) : NaN;
         const stopMs = stop ? Date.parse(stop) : NaN;
-        const active = !stop && Number.isFinite(startMs) && startMs <= Date.now() + 5 * 60_000;
-        const activityMs = Number.isFinite(stopMs) ? stopMs : Number.isFinite(startMs) ? startMs : NaN;
-        if (!active && (!Number.isFinite(activityMs) || activityMs < cutoff || activityMs > Date.now() + 5 * 60_000)) continue;
+        // BattleMetrics documenta stop vacío como sesión aún activa.
+        const active = (stop === null || stop === undefined || stop === "") &&
+          Number.isFinite(startMs) && startMs <= Date.now() + 5 * 60_000;
+        const activityMs = active
+          ? Date.now()
+          : (Number.isFinite(stopMs) ? stopMs : Number.isFinite(startMs) ? startMs : NaN);
+        if (!active && (!Number.isFinite(activityMs) || activityMs < cutoff ||
+            activityMs > Date.now() + 5 * 60_000)) continue;
         const key = String(session.id);
         if (seenSessions.has(key)) continue;
         seenSessions.add(key);
         matches.push({
           sessionId: key,
-          playerId: String(playerId),
-          playerName,
-          profileUrl: "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId),
+          playerId: playerId ? String(playerId) : null,
+          playerName: sessionName,
+          profileUrl: playerId
+            ? "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId)
+            : null,
           start: Number.isFinite(startMs) ? new Date(startMs).toISOString() : null,
           end: Number.isFinite(stopMs) ? new Date(stopMs).toISOString() : null,
           active,
