@@ -458,6 +458,52 @@ const server = http.createServer(async (req, res) => {
           activityAt: Number.isFinite(activityMs) ? new Date(activityMs).toISOString() : null
         });
       }
+      // Snapshot de jugadores conectados ahora: BattleMetrics expone la lista
+      // actual mediante GET /servers/{id}?include=player. Esto cubre sesiones
+      // que comenzaron hace más de 60 minutos y no aparecen en el historial reciente.
+      try {
+        const livePlayersUrl = new URL(
+          "https://api.battlemetrics.com/servers/" +
+          encodeURIComponent(selectedServer.id)
+        );
+        livePlayersUrl.searchParams.set("include", "player");
+        console.log("[SERVER PLAYER SEARCH] Live player list URL", livePlayersUrl.toString());
+        const livePlayersResponse = await fetch(livePlayersUrl, {
+          headers,
+          signal: AbortSignal.timeout(9000)
+        });
+        if (!livePlayersResponse.ok) {
+          const detail = (await livePlayersResponse.text()).slice(0, 500);
+          console.warn("[SERVER PLAYER SEARCH] Live player list omitida HTTP", livePlayersResponse.status, detail);
+        } else {
+          const livePlayersJson = await livePlayersResponse.json();
+          const livePlayers = (livePlayersJson?.included || [])
+            .filter(item => item?.type === "player");
+          console.log("[SERVER PLAYER SEARCH] Live player list count", livePlayers.length);
+          const matchedPlayerIds = new Set(matches.filter(item => item.active && item.playerId).map(item => item.playerId));
+          for (const player of livePlayers) {
+            const livePlayerId = String(player?.id || "");
+            const livePlayerName = String(player?.attributes?.name || "").trim();
+            if (!livePlayerId || !profileIds.has(livePlayerId)) continue;
+            if (normalize(livePlayerName) !== normalize(resolvedPlayerName)) continue;
+            if (matchedPlayerIds.has(livePlayerId)) continue;
+            matches.push({
+              sessionId: "live-" + livePlayerId,
+              playerId: livePlayerId,
+              playerName: livePlayerName,
+              profileUrl: "https://www.battlemetrics.com/players/" + encodeURIComponent(livePlayerId),
+              start: null,
+              end: null,
+              active: true,
+              activityAt: new Date().toISOString()
+            });
+            matchedPlayerIds.add(livePlayerId);
+          }
+        }
+      } catch (livePlayersError) {
+        console.warn("[SERVER PLAYER SEARCH] Live player list unavailable; keeping session history:", livePlayersError?.message || livePlayersError);
+      }
+
       matches.sort((a, b) => Number(b.active) - Number(a.active) ||
         Date.parse(b.activityAt || b.start || 0) - Date.parse(a.activityAt || a.start || 0));
       const payload = {
