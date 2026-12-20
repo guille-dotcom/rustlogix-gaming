@@ -52,7 +52,14 @@
         throw new Error([data.error, diagnostics].filter(Boolean).join(" — ") || "No se pudieron cargar los servidores.");
       }
       list.innerHTML = (data.servers || []).length
-        ? data.servers.map((server, i) => `<li><span>${i + 1}</span><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a></li>`).join("")
+        ? data.servers.map((server, i) => {
+          const lastSeen = server.active
+            ? "Activo ahora (sesión sin hora de cierre)"
+            : server.lastSeen
+              ? "Última vez visto: " + new Date(server.lastSeen).toLocaleString("es-CL", { timeZone: "America/Santiago", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
+              : "Última actividad: fecha no disponible";
+          return `<li><span>${i + 1}</span><div class="rust-player-server-info"><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a><small>${escapeHtml(lastSeen)}</small></div></li>`;
+        }).join("")
         : '<li class="rust-player-no-server">No hay sesiones recientes disponibles.</li>';
     } catch (error) {
       list.innerHTML = '<li class="rust-player-no-server">' + escapeHtml(error.message || "No se pudieron cargar los servidores.") + '</li>';
