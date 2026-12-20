@@ -229,29 +229,31 @@ const server = http.createServer(async (req, res) => {
       if (!/^\d+$/.test(playerId)) return send(res, 400, { error: "ID de BattleMetrics no válido." });
       const headers = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
 
-      const relationshipUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/sessions");
-      relationshipUrl.searchParams.set("page[size]", "10");
-      relationshipUrl.searchParams.set("sort", "-start");
-      relationshipUrl.searchParams.set("include", "server");
-
+      // BattleMetrics JSON:API sessions endpoint. Avoid sort parameters here:
+      // unsupported sort fields cause HTTP 400 on some API versions.
       const filteredUrl = new URL("https://api.battlemetrics.com/sessions");
       filteredUrl.searchParams.set("filter[players]", playerId);
       filteredUrl.searchParams.set("version", "^0.1.0");
-      filteredUrl.searchParams.set("page[size]", "10");
-      filteredUrl.searchParams.set("sort", "-start");
       filteredUrl.searchParams.set("include", "server");
+      filteredUrl.searchParams.set("page[size]", "10");
+
+      const relationshipUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/sessions");
+      relationshipUrl.searchParams.set("include", "server");
+      relationshipUrl.searchParams.set("page[size]", "10");
 
       let json = null;
       let lastStatus = 502;
-      let lastError = "";
-      for (const sessionsUrl of [filteredUrl, relationshipUrl]) {
+      const attempts = [];
+      for (const [label, sessionsUrl] of [["sessions-filter", filteredUrl], ["player-relationships", relationshipUrl]]) {
         const response = await fetch(sessionsUrl, { headers, signal: AbortSignal.timeout(8000) });
         if (!response.ok) {
           lastStatus = response.status;
-          lastError = (await response.text()).slice(0, 300);
+          const detail = (await response.text()).slice(0, 500);
+          attempts.push({ endpoint: label, status: response.status, detail });
           continue;
         }
         const candidate = await response.json();
+        attempts.push({ endpoint: label, status: response.status, records: (candidate?.data || []).length });
         json = candidate;
         if ((candidate?.data || []).length) break;
       }
@@ -260,7 +262,7 @@ const server = http.createServer(async (req, res) => {
           error: lastStatus === 403
             ? "BattleMetrics denegó el historial (403)."
             : "BattleMetrics rechazó las consultas de historial (HTTP " + lastStatus + ").",
-          detail: lastError
+          attempts
         });
       }
       if (!(json?.data || []).length) return send(res, 200, { servers: [], message: "BattleMetrics no registra sesiones públicas para este perfil." });
