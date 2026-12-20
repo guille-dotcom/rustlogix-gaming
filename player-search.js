@@ -51,7 +51,7 @@
     results.innerHTML = `
       <div class="rust-player-steam-profile">
         ${steam.avatar ? `<img src="${escapeHtml(steam.avatar)}" alt="">` : '<div class="rust-player-avatar-fallback">STEAM</div>'}
-        <div><small>PERFIL DE STEAM</small><h3>${escapeHtml(steam.name)}</h3><a href="${escapeHtml(steam.profileUrl)}" target="_blank" rel="noopener noreferrer">VER PERFIL ↗</a></div>
+        <div><small>PERFIL DE STEAM</small><h3>${escapeHtml(steam.name)}</h3><p class="rust-player-steam-hours"><span>Rust en Steam</span><strong>${steam.rustHours !== null && steam.rustHours !== undefined ? Number(steam.rustHours).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + " h" : "No disponible"}</strong></p><a href="${escapeHtml(steam.profileUrl)}" target="_blank" rel="noopener noreferrer">VER PERFIL ↗</a></div>
       </div>
       <div class="rust-player-matches-heading"><b>${data.matches.length}</b> COINCIDENCIAS EXACTAS EN BATTLEMETRICS</div>
       ${cards || '<p class="rust-player-empty">No se encontraron perfiles con ese nombre exacto en BattleMetrics.</p>'}
@@ -82,7 +82,16 @@
       if (rustFirst) rustFirst.textContent = relativeDate(profile.firstSeen);
       if (rustLast) rustLast.textContent = relativeDate(profile.lastSeen);
             const total = card.querySelector(".rust-player-rust-total");
-      if (total) total.textContent = "No disponible";
+      if (total) {
+        const minutes = Number(data.totalRustPlaytime);
+        if (data.totalRustPlaytime !== null && data.totalRustPlaytime !== undefined && Number.isFinite(minutes)) {
+          const hours = Math.floor(minutes / 60);
+          const remainder = minutes % 60;
+          total.textContent = hours.toLocaleString("es-CL") + ":" + String(remainder).padStart(2, "0");
+        } else {
+          total.textContent = "No disponible";
+        }
+      }
       list.innerHTML = (data.servers || []).length
         ? data.servers.map((server, i) => {
           const lastSeen = server.active
