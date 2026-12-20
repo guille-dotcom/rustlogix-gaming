@@ -26,11 +26,11 @@ function extractBattleMetricsDuration(html) {
     if (Number.isFinite(seconds) && seconds > 0) candidates.push({ seconds, index: match.index || 0 });
   }
   if (!candidates.length) return null;
-  if (candidates.length === 1) return Math.floor(candidates[0].seconds / 60);
+  if (candidates.length === 1) return Math.round(candidates[0].seconds / 60);
   const rustIndex = html.search(/\bRust\b/i);
   if (rustIndex < 0) return null;
   candidates.sort((a, b) => Math.abs(a.index - rustIndex) - Math.abs(b.index - rustIndex));
-  return Math.floor(candidates[0].seconds / 60);
+  return Math.round(candidates[0].seconds / 60);
 }
 
 function send(res, status, payload) {
