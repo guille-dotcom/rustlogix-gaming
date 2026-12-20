@@ -12,6 +12,27 @@ const buckets = new Map();
 const playerSearchCache = new Map();
 const PLAYER_SEARCH_CACHE_MS = 5 * 60_000;
 
+function extractBattleMetricsDuration(html) {
+  if (typeof html !== "string" || !html) return null;
+  const tags = [...html.matchAll(/<time\b([^>]*)>([\s\S]*?)<\/time>/gi)];
+  const candidates = [];
+  for (const match of tags) {
+    const attrs = match[1] || "";
+    const datetime = attrs.match(/\bdatetime=["'](P[^"']+)["']/i)?.[1];
+    if (!datetime) continue;
+    const parts = datetime.match(/^P(?:(\d+(?:\.\d+)?)D)?T?(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/i);
+    if (!parts) continue;
+    const seconds = Number(parts[1] || 0) * 86400 + Number(parts[2] || 0) * 3600 + Number(parts[3] || 0) * 60 + Number(parts[4] || 0);
+    if (Number.isFinite(seconds) && seconds > 0) candidates.push({ seconds, index: match.index || 0 });
+  }
+  if (!candidates.length) return null;
+  if (candidates.length === 1) return Math.floor(candidates[0].seconds / 60);
+  const rustIndex = html.search(/\bRust\b/i);
+  if (rustIndex < 0) return null;
+  candidates.sort((a, b) => Math.abs(a.index - rustIndex) - Math.abs(b.index - rustIndex));
+  return Math.floor(candidates[0].seconds / 60);
+}
+
 function send(res, status, payload) {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
@@ -323,9 +344,32 @@ const server = http.createServer(async (req, res) => {
           }
         }
       }
-      const totalRustPlaytime = rustServerRecords > 0
+      let totalRustPlaytime = rustServerRecords > 0
         ? Math.floor(rustSeconds / 60)
         : null;
+
+      // Si la API no entrega el acumulado, leer el elemento <time datetime="PT...">
+      // que BattleMetrics muestra en la ficha pública del jugador.
+      if (totalRustPlaytime === null) {
+        try {
+          const publicProfileResponse = await fetch(
+            "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId),
+            {
+              headers: {
+                "User-Agent": "Mozilla/5.0 (compatible; RustLogix/1.0)",
+                "Accept": "text/html,application/xhtml+xml"
+              },
+              signal: AbortSignal.timeout(9000)
+            }
+          );
+          if (publicProfileResponse.ok) {
+            const profileHtml = await publicProfileResponse.text();
+            totalRustPlaytime = extractBattleMetricsDuration(profileHtml);
+          }
+        } catch (profilePageError) {
+          console.warn("BattleMetrics public playtime unavailable:", profilePageError?.message || profilePageError);
+        }
+      }
       const profileFlags = (flagsJson?.data || []).map(item => ({
         name: item.attributes?.name || item.attributes?.label || item.attributes?.description || "Flag"
       }));
