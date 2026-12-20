@@ -271,6 +271,7 @@ const server = http.createServer(async (req, res) => {
       // directamente desde Steam. BattleMetrics solo se consulta después,
       // dentro del historial del servidor seleccionado.
       let resolvedPlayerName = playerQuery;
+      let steamAvatar = null;
       if (isSteamId) {
         const steamKey = process.env.STEAM_API_KEY;
         if (!steamKey) {
@@ -284,7 +285,9 @@ const server = http.createServer(async (req, res) => {
           return send(res, 502, { error: "Steam no pudo consultar ese perfil (HTTP " + steamResponse.status + ")." });
         }
         const steamJson = await steamResponse.json();
-        resolvedPlayerName = steamJson?.response?.players?.[0]?.personaname || "";
+        const steamPlayer = steamJson?.response?.players?.[0];
+        resolvedPlayerName = steamPlayer?.personaname || "";
+        steamAvatar = steamPlayer?.avatarfull || steamPlayer?.avatarmedium || steamPlayer?.avatar || null;
         if (!resolvedPlayerName) {
           return send(res, 404, { error: "Steam no devolvió un nombre público para ese SteamID64. Comprueba que el perfil sea accesible." });
         }
@@ -437,6 +440,7 @@ const server = http.createServer(async (req, res) => {
         resolvedPlayerName,
         searchType: isSteamId ? "steamid64_via_steam_name" : "name",
         steamId: isSteamId ? playerQuery : null,
+        steamAvatar,
         steamRustHours,
         steamPlaytimeStatus,
         windowMinutes: 60,
