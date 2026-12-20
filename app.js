@@ -424,7 +424,7 @@ async function loadLolChampions(){
         return '<article class="lol-matchup-build-card"><h4>'+escapeHTML(title)+'</h4>'+(items.length?'<ul>'+items.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:JSON.stringify(item))+'</li>').join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>')+'</article>';
       }).join("");
       const entryHtml=entries.map((entry,index)=>{
-        const image=typeof entry?.imageUrl==="string"&&/^https:\\/\\//i.test(entry.imageUrl)?'<img src="'+escapeHTML(entry.imageUrl)+'" alt="" loading="lazy">':"";
+        const image=typeof entry?.imageUrl==="string"&&entry.imageUrl.startsWith("https://")?'<img src="'+escapeHTML(entry.imageUrl)+'" alt="" loading="lazy">':"";
         const itemStats=Array.isArray(entry?.stats)?entry.stats:[];
         return '<article class="lol-matchup-build-item">'+image+'<div><b>'+((index+1)+'. '+escapeHTML(entry?.name||"Objeto"))+'</b>'+(entry?.subtitle?'<p>'+escapeHTML(entry.subtitle)+'</p>':"")+(entry?.tier?'<small>'+escapeHTML(entry.tier)+'</small>':"")+(itemStats.length?'<p>'+itemStats.map(x=>escapeHTML((x.label||"")+" "+(x.value||""))).join(" · ")+'</p>':"")+'</div></article>';
       }).join("");
