@@ -42,7 +42,12 @@
     window.addEventListener("message", event => {
       if (event.source !== window || event.origin !== location.origin) return;
       const message = event.data;
-      if (!message || message.source !== "RUSTLOGIX_WEB" || message.type !== "LOOKUP_BATTLEMETRICS") return;
+      if (!message || message.source !== "RUSTLOGIX_WEB") return;
+      if (message.type === "PING_EXTENSION") {
+        window.postMessage({ source: "RUSTLOGIX_EXTENSION", type: "EXTENSION_READY", requestId: message.requestId }, location.origin);
+        return;
+      }
+      if (message.type !== "LOOKUP_BATTLEMETRICS") return;
 
       chrome.runtime.sendMessage({
         type: "RUSTLOGIX_LOOKUP_PROFILE",
