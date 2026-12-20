@@ -14,9 +14,11 @@
   function render(data) {
     const steam = data.steam;
     const cards = (data.matches || []).map((player, index) => {
-      const servers = (player.servers || []).length
-        ? player.servers.map((server, i) => `<li><span>${i + 1}</span><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a></li>`).join("")
-        : '<li class="rust-player-no-server">No hay sesiones recientes disponibles para mostrar.</li>';
+      const servers = player.servers === null
+        ? '<li class="rust-player-no-server">Consultando servidores…</li>'
+        : (player.servers || []).length
+          ? player.servers.map((server, i) => `<li><span>${i + 1}</span><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a></li>`).join("")
+          : '<li class="rust-player-no-server">No hay sesiones recientes disponibles para mostrar.</li>';
       return `
         <article class="rust-player-result">
           <div class="rust-player-result-heading"><div><small>COINCIDENCIA #${index + 1}</small><h3>${escapeHtml(player.name)}</h3></div><span> NOMBRE IDÉNTICO </span></div>
@@ -33,7 +35,25 @@
       <div class="rust-player-matches-heading"><b>${data.matches.length}</b> COINCIDENCIAS EXACTAS EN BATTLEMETRICS</div>
       ${cards || '<p class="rust-player-empty">No se encontraron perfiles con ese nombre exacto en BattleMetrics.</p>'}
       <p class="rust-player-disclaimer">La coincidencia se basa en el nombre público actual de Steam. No demuestra por sí sola que el perfil de BattleMetrics pertenezca a esa cuenta de Steam.</p>`;
+    (data.matches || []).forEach(player => loadServers(player));
   }
+
+  async function loadServers(player) {
+    const card = [...results.querySelectorAll(".rust-player-result")].find(el => el.querySelector(".rust-player-profile-link")?.href === player.profileUrl);
+    if (!card) return;
+    const list = card.querySelector("ol");
+    try {
+      const response = await fetch(API.replace("/search", "/" + encodeURIComponent(player.id) + "/servers"), { signal: AbortSignal.timeout(12000) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudieron cargar los servidores.");
+      list.innerHTML = (data.servers || []).length
+        ? data.servers.map((server, i) => `<li><span>${i + 1}</span><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a></li>`).join("")
+        : '<li class="rust-player-no-server">No hay sesiones recientes disponibles.</li>';
+    } catch (error) {
+      list.innerHTML = '<li class="rust-player-no-server">No se pudieron cargar los servidores.</li>';
+    }
+  }
+
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -49,7 +69,7 @@
     status.textContent = "Consultando Steam y buscando coincidencias en BattleMetrics…";
     results.innerHTML = "";
     try {
-      const response = await fetch(API, {
+      const response = await fetch(API, { signal: AbortSignal.timeout(22000),
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ steamid })
