@@ -26,7 +26,8 @@ function findRustTime(){
 function refresh(){
  const panel=document.getElementById(PANEL);if(!panel)return;
  const r=findRustTime();panel.dataset.seconds=r?String(r.seconds):"";
- panel.querySelector(".rl-status").textContent=r?"Rust: "+fmt(r.seconds):"No se encontró el tiempo de Rust.";
+ const message=r?"Rust: "+fmt(r.seconds):"No se encontró el tiempo de Rust.";
+ const status=panel.querySelector(".rl-status");if(status.textContent!==message)status.textContent=message;
  panel.querySelector("button").disabled=!r;
 }
 function start(){
