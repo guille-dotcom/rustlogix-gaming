@@ -255,17 +255,23 @@ const server = http.createServer(async (req, res) => {
       const headers = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
 
       // Datos de la ficha pública del jugador, flags y notas disponibles para el token.
-      const playerOverviewUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId));
+      const playerUrl = "https://api.battlemetrics.com/players/" + encodeURIComponent(playerId);
+      const playerOverviewUrl = new URL(playerUrl);
       playerOverviewUrl.searchParams.set("include", "server,game");
       playerOverviewUrl.searchParams.set("fields[server]", "name,address,status,private");
       const profileRequests = await Promise.allSettled([
+        // Perfil base por separado: conserva los atributos First Seen / Last Seen.
+        fetch(playerUrl, {
+          headers, signal: AbortSignal.timeout(9000)
+        }),
+        // Datos incluidos de servidores/juegos para intentar calcular el tiempo de Rust.
         fetch(playerOverviewUrl, {
           headers, signal: AbortSignal.timeout(9000)
         }),
-        fetch("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/flags?page[size]=50", {
+        fetch(playerUrl + "/relationships/flags?page[size]=50", {
           headers, signal: AbortSignal.timeout(7000)
         }),
-        fetch("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/notes?page[size]=50", {
+        fetch(playerUrl + "/relationships/notes?page[size]=50", {
           headers, signal: AbortSignal.timeout(7000)
         })
       ]);
@@ -273,12 +279,12 @@ const server = http.createServer(async (req, res) => {
         if (result.status !== "fulfilled" || !result.value.ok) return null;
         try { return await result.value.json(); } catch { return null; }
       }
-      const [profileJson, flagsJson, notesJson] = await Promise.all(profileRequests.map(settledJson));
+      const [profileJson, aggregateJson, flagsJson, notesJson] = await Promise.all(profileRequests.map(settledJson));
       const profileAttributes = profileJson?.data?.attributes || {};
 
       // BattleMetrics incluye el tiempo acumulado por servidor en meta.timePlayed.
       // Se suman únicamente servidores cuyo juego se identifica como Rust.
-      const included = profileJson?.included || [];
+      const included = aggregateJson?.included || [];
       const gameNames = new Map(included
         .filter(item => item.type === "game")
         .map(item => [String(item.id), String(item.attributes?.name || "").toLowerCase()]));
