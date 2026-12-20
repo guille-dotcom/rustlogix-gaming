@@ -10,12 +10,26 @@ const RAID_DATA = [
   {id:"high-stone",name:"Muro externo de piedra",group:"EXTERIORES",hp:500,counts:{rocket:4,c4:2,satchel:10,ammo:173,beancan:46},best:{c4:1,rocket:0,satchel:0,ammo:78,beancan:0},sulfur:4150,plan:"1 C4 + 78 municiones explosivas"}
 ];
 const EXPLOSIVES = [
-  {id:"rocket",name:"Cohetes",sulfur:1400},
-  {id:"c4",name:"C4",sulfur:2200},
-  {id:"satchel",name:"Satchels",sulfur:480},
-  {id:"ammo",name:"Munición explosiva",sulfur:25},
-  {id:"beancan",name:"Granadas de lata",sulfur:120}
+  {id:"rocket",name:"Cohete",sulfur:1400},{id:"c4",name:"C4",sulfur:2200},
+  {id:"satchel",name:"Carga explosiva (Satchel)",sulfur:480},{id:"ammo",name:"Munición explosiva 5.56",sulfur:25},
+  {id:"beancan",name:"Granada de lata",sulfur:120},{id:"hv",name:"Cohete de alta velocidad",sulfur:200},
+  {id:"f1",name:"Granada F1",sulfur:60},{id:"he40",name:"Granada HE de 40 mm",sulfur:null},
+  {id:"mlrs",name:"Cohete MLRS",sulfur:null},{id:"propane",name:"Bomba explosiva de propano",sulfur:900},
+  {id:"mortar",name:"Proyectil de mortero",sulfur:300},{id:"incrocket",name:"Cohete incendiario",sulfur:300,ineffective:true},
+  {id:"molotov",name:"Cóctel molotov",sulfur:null,ineffective:true},{id:"landmine",name:"Mina terrestre",sulfur:60},
+  {id:"homing",name:"Misil teledirigido",sulfur:100},{id:"cannonball",name:"Bala de cañón",sulfur:15},
+  {id:"torpedo",name:"Torpedo",sulfur:12},{id:"survey",name:"Carga de prospección",sulfur:60,ineffective:true},
+  {id:"firebomb",name:"Bomba incendiaria",sulfur:300,ineffective:true},{id:"flashbang",name:"Granada cegadora",sulfur:50,ineffective:true},
+  {id:"smoke",name:"Cohete de humo",sulfur:null,ineffective:true},{id:"scattershot",name:"Munición scattershot",sulfur:null,ineffective:true}
 ];
+const EXTRA_COUNTS={"wood-wall":{hv:9,f1:189,he40:8,mlrs:1,propane:2},"stone-wall":{hv:32,f1:870,he40:29,mlrs:3,propane:4},"metal-wall":{hv:67,f1:9639,he40:57,mlrs:6,propane:8},"armored-wall":{hv:134,f1:19278,he40:114,mlrs:12,propane:15},"high-stone":{hv:32,f1:870,he40:29,mlrs:3,propane:4}};
+const MELEE_DATA={
+"wood-wall":{
+soft:[["Motosierra",105,"21 s",3],["Motopico",167,"25 s",3],["Espada recuperada",25,"31 s",1],["Espada larga",17,"34 s",2],["Cuchillo de combate",48,"34 s",4],["Machete",36,"36 s",2],["Hoz",42,"38 s",1],["Hacha recuperada",34,"43 s",1],["Pico recuperado",42,"53 s",1],["Hacha",79,"1 min 11 s",2],["Pico",63,"1 min 35 s",2],["Hacha de piedra",120,"1 min 48 s",5],["Pico de piedra",220,"3 min 18 s",10],["Roca",1250,"27 min 5 s",37]],
+hard:[["Motosierra",1042,"3 min 28 s",35],["Motopico",1667,"4 min 10 s",22],["Espada recuperada",250,"5 min 12 s",8],["Espada larga",167,"5 min 34 s",10],["Cuchillo de combate",480,"5 min 40 s",37],["Machete",358,"5 min 58 s",20],["Hoz",417,"6 min 15 s",8],["Hacha recuperada",334,"7 min 10 s",10],["Pico recuperado",417,"8 min 41 s",8],["Hacha",782,"11 min 44 s",12],["Pico",625,"15 min 38 s",11],["Hacha de piedra",1191,"17 min 52 s",46],["Pico de piedra",2193,"32 min 54 s",96],["Roca",12500,"4 h 30 min",368]]},
+"stone-wall":{
+soft:[["Motopico",667,"1 min 40 s",9],["Cuchillo de combate",409,"4 min 46 s",32],["Horca",250,"6 min 15 s",21],["Pico recuperado",358,"7 min 28 s",7],["Pico",417,"10 min 26 s",8],["Hacha recuperada",527,"10 min 59 s",10],["Espada larga",334,"11 min 8 s",23],["Machete",715,"11 min 55 s",29],["Hoz",834,"12 min 31 s",15],["Hacha",1000,"15 min",16],["Pico de piedra",782,"11 min 44 s",36],["Roca",2500,"54 min 10 s",76]],
+hard:[["Motopico",6667,"16 min 40 s",88],["Cuchillo de combate",4082,"47 min 37 s",314],["Horca",2500,"62 min 30 s",209],["Pico recuperado",3572,"1 h 14 min",65],["Pico",4167,"1 h 44 min",74],["Hacha recuperada",5264,"1 h 49 min",96],["Espada larga",3334,"1 h 51 min",223],["Machete",7143,"1 h 59 min",286],["Hoz",8334,"2 h 5 min",147],["Hacha",10000,"2 h 30 min",152],["Pico de piedra",7813,"1 h 57 min",356],["Roca",25000,"9 h 1 min",758]]}};
 const fmt = n => Math.round(n).toLocaleString("es-CL");
 const plan = [];
 const targetSelect = document.querySelector("#raid-target");
@@ -57,14 +71,26 @@ function renderPlan(){
   }).join("");
 }
 function renderCompare(){
-  const item=RAID_DATA.find(x=>x.id===targetSelect.value)||RAID_DATA[0];
-  const targetLabel=document.querySelector("#raid-compare-target");
-  if(targetLabel)targetLabel.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+fmt(item.hp)+" HP";
-  compareBody.innerHTML=EXPLOSIVES.map(explosive=>{
-    const count=item.counts[explosive.id]||0;
-    const sulfur=explosive.id==="ammo"?Math.ceil(count/2)*50:count*explosive.sulfur;
-    return '<tr><td><b>'+escapeHtml(explosive.name)+'</b></td><td>'+count+'</td><td class="raid-cost">'+fmt(sulfur)+' azufre</td></tr>';
-  }).join("");
+ const item=RAID_DATA.find(x=>x.id===targetSelect.value)||RAID_DATA[0],extra=EXTRA_COUNTS[item.id]||{};
+ const label=document.querySelector("#raid-compare-target");
+ if(label)label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+fmt(item.hp)+" HP · LADO FUERTE";
+ compareBody.innerHTML=EXPLOSIVES.map(e=>{
+  const count=item.counts[e.id]??extra[e.id]??null;
+  let cost="—",note="";
+  if(e.ineffective)note="No es un método efectivo para raidear";
+  else if(count===null)note="Sin cantidad verificada para esta estructura";
+  else if(e.sulfur===null)note="Botín / munición especial; sin coste de fabricación";
+  else{cost=fmt(e.id==="ammo"?Math.ceil(count/2)*50:count*e.sulfur)+" azufre";note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"?"Puede fallar (dud)":e.id==="beancan"?"Puede fallar (dud)":"";}
+  return '<tr><td><b>'+escapeHtml(e.name)+'</b><small>'+(e.sulfur===null?"Sin receta de azufre":fmt(e.sulfur)+" azufre por unidad")+'</small></td><td>'+(count===null?"—":fmt(count))+'</td><td class="raid-cost">'+cost+'</td><td>'+note+'</td></tr>';
+ }).join("");
+ renderMelee();
+}
+function renderMelee(){
+ const item=RAID_DATA.find(x=>x.id===targetSelect.value)||RAID_DATA[0],side=document.querySelector("#raid-melee-side").value;
+ const body=document.querySelector("#raid-melee-body"),label=document.querySelector("#raid-melee-target"),data=MELEE_DATA[item.id];
+ if(!data){label.textContent="OBJETIVO: "+item.name.toUpperCase();body.innerHTML='<tr><td colspan="4">Todavía no hay datos de golpes verificados para esta estructura. No mostraremos estimaciones inventadas.</td></tr>';return;}
+ label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+(side==="soft"?"LADO DÉBIL / INTERIOR":"LADO FUERTE / EXTERIOR");
+ body.innerHTML=data[side].map(([tool,hits,time,worn],i)=>'<tr><td><b>'+escapeHtml(tool)+'</b>'+(i===0?'<small>Más rápido en esta lista</small>':'')+'</td><td>'+fmt(hits)+'</td><td>'+time+'</td><td>'+fmt(worn)+'</td></tr>').join("");
 }
 function getCraftingMaterials(){
   const totals={sulfur:0,charcoal:0,fragments:0,gunpowder:0,lowGrade:0,animalFat:0,cloth:0,techTrash:0,metalPipes:0,rope:0,stash:0};
@@ -104,6 +130,7 @@ function populateSelect(){
   renderCompare();
 }
 targetSelect.addEventListener("change",renderCompare);
+document.querySelector("#raid-melee-side").addEventListener("change",renderMelee);
 addButton.addEventListener("click",()=>addTarget(targetSelect.value));
 planList.addEventListener("click",event=>{
   const button=event.target.closest("button");if(!button)return;
