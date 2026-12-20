@@ -194,7 +194,7 @@ async function loadDrops() {
         ? escapeHTML(platform.startChile+" — "+platform.endChile+" (Chile)")
         : "Fechas oficiales no disponibles";
       const rewards=(platform.drops||[]).map(drop=>{
-        const image=drop.image&&/^https?:\\/\\//i.test(drop.image)
+        const image=drop.image&&String(drop.image).startsWith("https://")
           ? '<img src="'+escapeHTML(drop.image)+'" alt="" loading="lazy">'
           : '<span class="reward-placeholder">✦</span>';
         return '<li class="reward-tile">'+image+'<span class="reward-info"><strong>'+escapeHTML(drop.name)+'</strong><small>'+escapeHTML(drop.watch||"Tiempo no indicado")+'</small></span></li>';
