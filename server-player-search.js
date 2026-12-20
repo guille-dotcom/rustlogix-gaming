@@ -113,7 +113,7 @@
       '<div class="rust-player-stat"><small>DIFERENCIA STEAM / BM</small><strong>' + formatStat(difference, " h") + '</strong></div>' +
       '<div class="rust-player-stat"><small>HORAS REGISTRADAS · ÚLTIMOS 7 DÍAS</small><strong>' + formatStat(profile?.weekRustPlaytime, " h") + '</strong></div>' +
       '<div class="rust-player-stat"><small>' + (firstSeenPartial ? "SESIÓN MÁS ANTIGUA RECUPERADA · HISTORIAL PARCIAL" : "SESIÓN MÁS ANTIGUA EN HISTORIAL BM") + '</small><strong>' + (firstSeen ? escapeHtml(date(firstSeen)) : "No disponible") + '</strong></div>' +
-      '</div><p class="rust-player-stats-note">BattleMetrics: ' + (bmHours !== null ? "total calculado desde todos los servidores Rust devueltos por la API; requiere cobertura completa." : "la API no devolvió tiempos completos de todos los servidores Rust.") + ' Steam requiere SteamID64 y que el perfil permita consultar sus juegos. La fecha es la sesión más antigua recuperada; si el historial es parcial, puede haber sesiones anteriores no consultadas.</p></div>';
+      '</div><p class="rust-player-stats-note">BattleMetrics: ' + (profile?.totalRustPlaytimeSource === "overview" ? "horas obtenidas directamente de las estadísticas Overview del perfil." : (bmHours !== null ? "horas estimadas mediante los tiempos registrados por servidor; se usa como respaldo." : "BattleMetrics no devolvió estadísticas de tiempo jugado para este perfil.")) + ' Steam requiere SteamID64 y que el perfil permita consultar sus juegos. La fecha es la sesión más antigua recuperada; si el historial es parcial, puede haber sesiones anteriores no consultadas.</p></div>';
   }
   function render(data) {
     const server = data.server;
