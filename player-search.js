@@ -56,7 +56,7 @@
           const lastSeen = server.active
             ? "Activo ahora (sesión sin hora de cierre)"
             : server.lastSeen
-              ? "Última vez visto: " + new Date(server.lastSeen).toLocaleString("es-CL", { timeZone: "America/Santiago", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })
+              ? "Última vez visto: " + new Date(server.lastSeen).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })
               : "Última actividad: fecha no disponible";
           return `<li><span>${i + 1}</span><div class="rust-player-server-info"><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a><small>${escapeHtml(lastSeen)}</small></div></li>`;
         }).join("")
