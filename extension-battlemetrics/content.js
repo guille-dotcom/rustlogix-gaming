@@ -19,17 +19,18 @@
       String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
   }
 
-  // Vincula el tiempo únicamente al bloque que contiene tanto "Rust"
-  // como "Total Time Played"; nunca toma fechas u otros contadores del perfil.
+  // BattleMetrics muestra "Total Time Played" en la tarjeta Overview.
+  // El bloque no incluye necesariamente la palabra "Rust", por eso vinculamos
+  // el duration ISO al ancestro más cercano que contiene esa etiqueta.
   function findRustOverview() {
     for (const time of document.querySelectorAll("time[datetime]")) {
       const seconds = secondsFromDuration(time.getAttribute("datetime"));
       if (!seconds) continue;
+
       let container = time.parentElement;
-      for (let depth = 0; container && depth < 8; depth++, container = container.parentElement) {
+      for (let depth = 0; container && depth < 6; depth++, container = container.parentElement) {
         const text = normalize(container.innerText || container.textContent);
-        if (text.length <= 500 &&
-            /rust[\s\S]{0,120}total time played|total time played[\s\S]{0,120}rust/i.test(text)) {
+        if (text.length <= 500 && text.includes("total time played")) {
           return { seconds, formatted: formatTime(seconds) };
         }
       }
