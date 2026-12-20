@@ -375,7 +375,7 @@ const server = http.createServer(async (req, res) => {
         totalRustPlaytimeFromIncluded: totalRustPlaytime
       });
 
-      if (totalRustPlaytime === null && rustServerIds.length > 0 && rustServerIds.length <= 100) {
+      if (totalRustPlaytime === null && !aggregateHasMorePages && rustServerIds.length > 0 && rustServerIds.length <= 100) {
         const perServerSeconds = [];
         let allServerTimesAvailable = true;
         // Lotes pequeños para no saturar la API ni disparar límites de solicitudes.
