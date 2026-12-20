@@ -103,11 +103,11 @@ function renderMelee(){
 }
 function getExplosiveMaterials(id,count){
   const recipes={
-    c4:{sulfur:2200,gunpowder:1000,lowGrade:60,components:[["Explosivos",20],["Fragmentos metálicos",200],["Tela",5],["Chatarra tecnológica",2]]},
-    rocket:{sulfur:1400,gunpowder:650,lowGrade:30,components:[["Explosivos",10],["Fragmentos metálicos",100],["Tubo metálico",2]]},
-    satchel:{sulfur:480,gunpowder:240,components:[["Granadas de lata",4],["Bolsa pequeña",1],["Fragmentos metálicos",80],["Tela",10],["Cuerda",1]]},
-    ammo:{sulfur:50,gunpowder:20,batch:2,components:[["Fragmentos metálicos",10]]},
-    beancan:{sulfur:120,gunpowder:60,components:[["Fragmentos metálicos",20]]},
+    c4:{sulfur:2200,gunpowder:1000,lowGrade:60,components:[["Explosivos",20],["Fragmentos de metal",200],["Tela",5],["Basura electrónica",2]]},
+    rocket:{sulfur:1400,gunpowder:650,lowGrade:30,components:[["Explosivos",10],["Fragmentos de metal",100],["Tubería",2]]},
+    satchel:{sulfur:480,gunpowder:240,components:[["Granadas de lata",4],["Alijo",1],["Fragmentos de metal",80],["Tela",10],["Cuerda",1]]},
+    ammo:{sulfur:50,gunpowder:20,batch:2,components:[["Fragmentos de metal",10]]},
+    beancan:{sulfur:120,gunpowder:60,components:[["Fragmentos de metal",20]]},
     propane:{sulfur:900,gunpowder:450,lowGrade:20,components:[["Bombona de propano vacía",1]]}
   };
   const recipe=recipes[id];
