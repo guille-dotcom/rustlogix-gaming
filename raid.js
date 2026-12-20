@@ -102,6 +102,47 @@ hard:[["Motopico",6667,"16 min 40 s",88],["Cuchillo de combate",4082,"47 min 37 
 "sheet-door":{hard:[["Martillo de chatarra",1250,"20 min 50 s",23]]},
 "garage-door":{hard:[["Martillo de chatarra",3000,"50 min",54]]},
 "armored-door":{hard:[["Martillo de chatarra",5000,"83 min 20 s",90],["Lucero del alba",3334,"111 min 8 s",209],["Remo",6667,"138 min 54 s",152],["Porra de caramelo",11112,"185 min 12 s",506],["Porra de hueso",16667,"194 min 27 s",695]]}};
+
+const MELEE_EXTRA={
+ "high-wood":{hard:[["Motosierra",2084,"6 min 57 s",70],["Espada recuperada",500,"10 min 25 s",16]]},
+ "high-wood-gate":{hard:[["Motosierra",2084,"6 min 57 s",70],["Espada recuperada",500,"10 min 25 s",16]]},
+ "high-stone":{hard:[["Motopico",6667,"16 min 40 s",88],["Cuchillo de combate",4082,"47 min 37 s",314]]},
+ "high-stone-gate":{hard:[["Motopico",6667,"16 min 40 s",88],["Cuchillo de combate",4082,"47 min 37 s",314]]},
+ "high-ice":{hard:[["Motopico",6667,"16 min 40 s",88],["Cuchillo de combate",4082,"47 min 37 s",314]]},
+ "wood-window-bars":{hard:[["Motosierra",1042,"3 min 28 s",35],["Espada recuperada",250,"5 min 12 s",8]]},
+ "metal-window-bars":{hard:[["Motopico",16667,"41 min 40 s",220],["Cuchillo de combate",9524,"1 h 51 min 7 s",733]]},
+ "reinforced-glass":{hard:[["Motopico",16667,"41 min 40 s",220],["Cuchillo de combate",9524,"1 h 51 min 7 s",733]]},
+ "strengthened-glass":{hard:[["Motopico",11667,"29 min 10 s",154],["Cuchillo de combate",6667,"1 h 17 min 47 s",513]]},
+ "wood-shutter":{hard:[["Motopico",27,"4 s",1],["Cuchillo de combate",12,"8 s",1]]},
+ "shop-front":{hard:[["Motosierra",2778,"9 min 16 s",93],["Espada recuperada",667,"13 min 54 s",21]]},
+ "prison-wall":{hard:[["Martillo de chatarra",1500,"25 min",27]]},
+ "prison-gate":{hard:[["Martillo de chatarra",1500,"25 min",27]]},
+ "chainlink-fence":{hard:[["Martillo de chatarra",500,"8 min 20 s",9]]},
+ "chainlink-gate":{hard:[["Martillo de chatarra",375,"6 min 15 s",7]]},
+ "netting":{hard:[["Motopico",334,"50 s",5],["Cuchillo de combate",143,"1 min 40 s",11]]},
+ "floor-grill":{hard:[["Martillo de chatarra",125,"2 min 5 s",3]]},
+ "tool-cupboard":{hard:[["Motosierra",556,"1 min 51 s",19],["Espada recuperada",134,"2 min 48 s",5]]}
+};
+const MELEE_NO_SOFT=new Set([
+ "wood-door","sheet-door","garage-door","armored-door","wood-double","sheet-double","armored-double","industrial-garage",
+ "ladder-hatch","armored-ladder-hatch","armored-triangle-hatch","prison-gate","chainlink-gate","high-wood","high-wood-gate",
+ "high-stone","high-stone-gate","high-ice","wood-window-bars","metal-window-bars","reinforced-glass","strengthened-glass",
+ "wood-shutter","metal-embrasure","shop-front","prison-wall","chainlink-fence","netting","floor-grill","tool-cupboard"
+]);
+const MELEE_ALIAS={
+ "wood-double":"wood-door","sheet-double":"sheet-door","armored-double":"armored-door",
+ "industrial-garage":"garage-door","ladder-hatch":"sheet-door","armored-ladder-hatch":"armored-door",
+ "armored-triangle-hatch":"armored-door","factory-door":"sheet-door"
+};
+function resolveMeleeData(item){
+ if(MELEE_DATA[item.id])return MELEE_DATA[item.id];
+ if(MELEE_EXTRA[item.id])return MELEE_EXTRA[item.id];
+ if(MELEE_ALIAS[item.id])return MELEE_DATA[MELEE_ALIAS[item.id]];
+ const tier=item.id.match(/^(wood|stone|metal|armored)-/);
+ if(tier)return MELEE_DATA[({wood:"wood-wall",stone:"stone-wall",metal:"metal-wall",armored:"armored-wall"})[tier[1]]];
+ return null;
+}
+
 const fmt = n => Math.round(n).toLocaleString("es-CL");
 const plan = [];
 const targetSelect = document.querySelector("#raid-target");
@@ -161,11 +202,11 @@ function renderCompare(){
 }
 function renderMelee(){
  const item=RAID_DATA.find(x=>x.id===targetSelect.value)||RAID_DATA[0],sideControl=document.querySelector("#raid-melee-side-control"),sideSelect=document.querySelector("#raid-melee-side");
- const isDoor=item.group==="PUERTAS",side=isDoor?"hard":sideSelect.value;
- const body=document.querySelector("#raid-melee-body"),label=document.querySelector("#raid-melee-target"),data=MELEE_DATA[item.id];
- sideControl.hidden=isDoor;sideControl.style.display=isDoor?"none":"flex";
- if(!data||!data[side]){label.textContent="OBJETIVO: "+item.name.toUpperCase()+(isDoor?" · SIN LADO DÉBIL":"");body.innerHTML='<tr><td colspan="4">Todavía no hay datos de golpes verificados para esta estructura. No mostraremos estimaciones inventadas.</td></tr>';return;}
- label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+(isDoor?"SIN LADO DÉBIL (PROTECCIÓN EXTERIOR)":side==="soft"?"LADO DÉBIL / INTERIOR":"LADO FUERTE / EXTERIOR");
+ const noSoft=MELEE_NO_SOFT.has(item.id),side=noSoft?"hard":sideSelect.value;
+ const body=document.querySelector("#raid-melee-body"),label=document.querySelector("#raid-melee-target"),data=resolveMeleeData(item);
+ sideControl.hidden=noSoft;sideControl.style.display=noSoft?"none":"flex";
+ if(!data||!data[side]){label.textContent="OBJETIVO: "+item.name.toUpperCase()+(noSoft?" · SIN LADO DÉBIL":"");body.innerHTML='<tr><td colspan="4">Todavía no hay datos de golpes verificados para esta estructura. No mostraremos estimaciones inventadas.</td></tr>';return;}
+ label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+(noSoft?"SIN LADO DÉBIL (PROTECCIÓN EXTERIOR)":side==="soft"?"LADO DÉBIL / INTERIOR":"LADO FUERTE / EXTERIOR");
  body.innerHTML=data[side].map(([tool,hits,time,worn],i)=>'<tr><td><b>'+escapeHtml(tool)+'</b>'+(i===0?'<small>Más rápido en esta lista</small>':'')+'</td><td>'+fmt(hits)+'</td><td>'+time+'</td><td>'+fmt(worn)+'</td></tr>').join("");
 }
 function getExplosiveMaterials(id,count){
