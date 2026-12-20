@@ -214,6 +214,34 @@ const server = http.createServer(async (req, res) => {
   }
 
 
+  if (req.method === "GET" && url.pathname === "/api/servers/suggest") {
+    if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas consultas. Espera un minuto." });
+    try {
+      const query = String(url.searchParams.get("q") || "").trim();
+      if (query.length < 2 || query.length > 100) return send(res, 200, { servers: [] });
+      const token = process.env.BATTLEMETRICS_TOKEN;
+      if (!token) return send(res, 503, { error: "Falta BATTLEMETRICS_TOKEN en Render." });
+      const searchUrl = new URL("https://api.battlemetrics.com/servers");
+      searchUrl.searchParams.set("filter[search]", query);
+      searchUrl.searchParams.set("filter[game]", "rust");
+      searchUrl.searchParams.set("page[size]", "8");
+      const response = await fetch(searchUrl, { headers: { Authorization: "Bearer " + token, Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+      if (!response.ok) {
+        const detail = (await response.text()).slice(0, 300);
+        console.error("[SERVER AUTOCOMPLETE] BattleMetrics HTTP", response.status, detail);
+        return send(res, response.status === 403 ? 503 : 502, { error: "No se pudieron cargar sugerencias de BattleMetrics (HTTP " + response.status + ")." });
+      }
+      const json = await response.json();
+      const servers = (json.data || []).map(item => {
+        const a = item.attributes || {};
+        return { id: String(item.id), name: a.name || "Servidor Rust", ip: a.ip || a.address || "", port: a.port || null, players: a.players ?? null, maxPlayers: a.maxPlayers ?? null };
+      });
+      return send(res, 200, { servers });
+    } catch (error) {
+      console.error("[SERVER AUTOCOMPLETE]", error);
+      return send(res, 502, { error: error?.message || "No se pudieron cargar los servidores." });
+    }
+  }
   if (req.method === "POST" && url.pathname === "/api/servers/player-search") {
     console.log("[SERVER PLAYER SEARCH] Solicitud recibida");
     if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas búsquedas. Espera un minuto." });
@@ -237,8 +265,8 @@ const server = http.createServer(async (req, res) => {
       // Aceptar URL de BattleMetrics (/servers/rust/ID), URL corta
       // (/servers/ID) o ID numérico; si hay ID consultamos directamente.
       const battleMetricsUrlMatch = serverQuery.match(/^https?:\/\/(?:www\.)?battlemetrics\.com\/servers\/(?:rust\/)?(\d+)\/?(?:[?#].*)?$/i);
-      const directServerId = battleMetricsUrlMatch?.[1] ||
-        (/^\\d+$/.test(serverQuery) ? serverQuery : null);
+      const directServerId = String(body.serverId || "").match(/^\d+$/)?.[0] || battleMetricsUrlMatch?.[1] ||
+        (/^\d+$/.test(serverQuery) ? serverQuery : null);
       let serverJson;
       let serverResponse;
       if (directServerId) {
