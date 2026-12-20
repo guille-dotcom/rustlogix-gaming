@@ -133,7 +133,7 @@
           <div class="rust-player-overview" aria-label="BattleMetrics player overview">
             <h4>Resumen de ${escapeHtml(player.name)}</h4>
             <section><h5>Detalles</h5><dl><div><dt>Primera vez visto</dt><dd class="rust-player-first-seen">Consultando…</dd></div><div><dt>Última vez visto</dt><dd class="rust-player-last-seen">Consultando…</dd></div></dl></section>
-            <section class="rust-player-game-section"><h5>Tiempo jugado por juego</h5><div class="rust-player-game-card"><b>Rust</b><small>Tiempo total jugado</small><strong class="rust-player-rust-total">Esperando extensión…</strong><dl><div><dt>Primera vez visto</dt><dd class="rust-player-rust-first">No disponible</dd></div><div><dt>Última vez visto</dt><dd class="rust-player-rust-last">No disponible</dd></div></dl></div></section>
+            <section class="rust-player-game-section"><h5>Tiempo jugado por juego</h5><div class="rust-player-game-card"><b>Rust</b><small>Tiempo registrado en servidores (aprox.)</small><strong class="rust-player-rust-total">Consultando…</strong><dl><div><dt>Primera vez visto</dt><dd class="rust-player-rust-first">No disponible</dd></div><div><dt>Última vez visto</dt><dd class="rust-player-rust-last">No disponible</dd></div></dl></div></section>
           </div>
           <div class="rust-player-server-heading">ÚLTIMOS 3 SERVIDORES REGISTRADOS</div>
           <ol>${servers}</ol>
@@ -154,8 +154,8 @@
       const worker = async () => {
         while (nextIndex < players.length) {
           const player = players[nextIndex++];
-          // Carga en paralelo los datos del servidor y el Overview de BattleMetrics.
-          await Promise.all([loadServers(player), loadRustOverview(player)]);
+          // Los servidores devuelven también la suma estimada de tiempo Rust.
+          await loadServers(player);
         }
       };
       // Cinco perfiles simultáneos evitan la espera acumulada sin abrir diez pestañas a la vez.
@@ -181,6 +181,19 @@
         throw new Error([data.error, diagnostics].filter(Boolean).join(" — ") || "No se pudieron cargar los servidores.");
       }
       const profile = data.profile || {};
+      const rustTotal = card.querySelector(".rust-player-rust-total");
+      if (rustTotal) {
+        if (Number.isFinite(Number(data.totalRustPlaytime)) && data.totalRustPlaytime !== null) {
+          const totalMinutes = Number(data.totalRustPlaytime);
+          const totalHours = Math.floor(totalMinutes / 60);
+          const remainingMinutes = totalMinutes % 60;
+          rustTotal.textContent = totalHours.toLocaleString("es-CL") + ":" + String(remainingMinutes).padStart(2, "0");
+          rustTotal.title = "Suma aproximada del tiempo registrado en servidores Rust; puede ser inferior al Overview de BattleMetrics.";
+        } else {
+          rustTotal.textContent = "No disponible";
+          rustTotal.title = "BattleMetrics no entregó tiempos de servidor para calcular una estimación.";
+        }
+      }
       const firstSeen = card.querySelector(".rust-player-first-seen");
       const lastSeen = card.querySelector(".rust-player-last-seen");
       const rustFirst = card.querySelector(".rust-player-rust-first");
@@ -189,7 +202,7 @@
       if (lastSeen) lastSeen.textContent = relativeDate(profile.lastSeen);
       if (rustFirst) rustFirst.textContent = relativeDate(profile.firstSeen);
       if (rustLast) rustLast.textContent = relativeDate(profile.lastSeen);
-      // El total se muestra únicamente cuando lo confirma el Overview leído por la extensión.
+      // El tiempo mostrado es una suma aproximada de los registros por servidor.
       list.innerHTML = (data.servers || []).length
         ? data.servers.map((server, i) => {
           const lastSeen = server.active
