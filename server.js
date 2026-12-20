@@ -604,30 +604,58 @@ const server = http.createServer(async (req, res) => {
       }
       const profileAttributes = profileJson?.data?.attributes || {};
 
-      // Total calculado con los tiempos por servidor devueltos por la API oficial.
-      // Solo se publica cuando la relación de servidores está completa.
+      // BattleMetrics Overview: consulta directamente las estadísticas del perfil,
+      // igual que la vista de estadísticas del jugador, sin sumar servidores.
       let totalRustPlaytime = null;
-
-      // Horas de Rust de los últimos 7 días, calculadas por BattleMetrics.
+      let totalRustPlaytimeSource = null;
       let weekRustPlaytime = null;
-      try {
-        const weekStop = new Date();
-        const weekStart = new Date(weekStop.getTime() - 7 * 24 * 60 * 60 * 1000);
-        const weekUrl = new URL("https://www.battlemetrics.com/_api/players/" + encodeURIComponent(playerId) + "/time-played-statistics");
-        weekUrl.searchParams.set("start", weekStart.toISOString());
-        weekUrl.searchParams.set("stop", weekStop.toISOString());
-        const weekResponse = await fetch(weekUrl, {
-          headers: { ...headers, "Accept": "application/json", "Referer": "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId) },
-          signal: AbortSignal.timeout(9000)
+      const statisticsStop = new Date();
+      const statisticsHeaders = {
+        ...headers,
+        "Accept": "application/json",
+        "Referer": "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId)
+      };
+      async function fetchRustTimePlayed(startDate, label) {
+        const statisticsUrl = new URL(
+          "https://www.battlemetrics.com/_api/players/" +
+          encodeURIComponent(playerId) + "/time-played-statistics"
+        );
+        statisticsUrl.searchParams.set("start", startDate.toISOString());
+        statisticsUrl.searchParams.set("stop", statisticsStop.toISOString());
+        const statisticsResponse = await fetch(statisticsUrl, {
+          headers: statisticsHeaders,
+          signal: AbortSignal.timeout(12000)
         });
-        if (weekResponse.ok) {
-          const weekJson = await weekResponse.json();
-          const weekResource = (weekJson?.data || []).find(item =>
-            item?.type === "playerTimePlayedStatistics" && String(item?.id) === playerId + ":rust"
-          );
-          const seconds = Number(weekResource?.attributes?.timePlayed);
-          if (Number.isFinite(seconds) && seconds >= 0) weekRustPlaytime = Math.round(seconds / 3600 * 10) / 10;
+        if (!statisticsResponse.ok) {
+          const detail = (await statisticsResponse.text().catch(() => "")).slice(0, 500);
+          console.warn("[PLAYER SERVERS] BattleMetrics Overview " + label + " HTTP " +
+            statisticsResponse.status + ":", playerId, detail);
+          return null;
         }
+        const statisticsJson = await statisticsResponse.json();
+        const resource = (statisticsJson?.data || []).find(item =>
+          item?.type === "playerTimePlayedStatistics" &&
+          String(item?.id) === playerId + ":rust"
+        );
+        const seconds = Number(resource?.attributes?.timePlayed);
+        return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+      }
+      try {
+        const lifetimeSeconds = await fetchRustTimePlayed(
+          new Date("2013-12-11T00:00:00.000Z"),
+          "lifetime"
+        );
+        if (lifetimeSeconds !== null) {
+          totalRustPlaytime = Math.round(lifetimeSeconds / 60);
+          totalRustPlaytimeSource = "overview";
+        }
+      } catch (error) {
+        console.warn("[PLAYER SERVERS] Lifetime Rust playtime unavailable:", playerId, error?.message || error);
+      }
+      try {
+        const weekStart = new Date(statisticsStop.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const weekSeconds = await fetchRustTimePlayed(weekStart, "weekly");
+        if (weekSeconds !== null) weekRustPlaytime = Math.round(weekSeconds / 3600 * 10) / 10;
       } catch (error) {
         console.warn("[PLAYER SERVERS] Weekly Rust playtime unavailable:", playerId, error?.message || error);
       }
@@ -757,11 +785,11 @@ const server = http.createServer(async (req, res) => {
       const allRustTimesAvailable = rustServers.length > 0 &&
         validRustTimes.length === rustServers.length &&
         relationshipCoverageComplete;
-      // Sumar timePlayed de todos los servidores Rust solo si la API confirmó
-      // que recuperamos la relación completa y todos sus tiempos.
+      // Fallback conservador si el Overview directo no entrega estadísticas.
       const rustSeconds = validRustTimes.reduce((sum, seconds) => sum + seconds, 0);
-      if (allRustTimesAvailable) {
+      if (totalRustPlaytime === null && allRustTimesAvailable) {
         totalRustPlaytime = Math.round(rustSeconds / 60);
+        totalRustPlaytimeSource = "server_relationships_fallback";
       }
 
       // Diagnóstico puntual para comprobar si BattleMetrics expone el total
@@ -962,13 +990,15 @@ const server = http.createServer(async (req, res) => {
       }, 0);
       const totalPlaytimeHours = Math.round((sessionSeconds / 3600) * 10) / 10;
 
-      const rustPlaytimeStatus = totalRustPlaytime !== null
-        ? "estimated"
-        : (aggregateJson?.data && rustServerIds.length === 0 ? "no_rust_servers" : "unavailable");
+      const rustPlaytimeStatus = totalRustPlaytimeSource === "overview"
+        ? "available"
+        : (totalRustPlaytime !== null
+          ? "estimated"
+          : (aggregateJson?.data && rustServerIds.length === 0 ? "no_rust_servers" : "unavailable"));
 
       if (!allSessions.length) return send(res, 200, {
         profile, servers: [], totalPlaytimeHours: null, totalRustPlaytime,
-        rustServerCount: rustServerIds.length, rustPlaytimeStatus, weekRustPlaytime,
+        totalRustPlaytimeSource, rustServerCount: rustServerIds.length, rustPlaytimeStatus, weekRustPlaytime,
         sessionCount: 0, playtimePartial: false,
         gameTime: null,
         message: "BattleMetrics no registra sesiones públicas para este perfil."
@@ -1013,7 +1043,7 @@ const server = http.createServer(async (req, res) => {
       // la ficha pública de BattleMetrics. No se presenta como total de juego.
       return send(res, 200, {
         profile, servers, totalPlaytimeHours: null, totalRustPlaytime,
-        rustServerCount: rustServerIds.length, rustPlaytimeStatus, weekRustPlaytime,
+        totalRustPlaytimeSource, rustServerCount: rustServerIds.length, rustPlaytimeStatus, weekRustPlaytime,
         sessionCount: allSessions.length,
         playtimePartial: Boolean(nextPage), gameTime: null
       });
