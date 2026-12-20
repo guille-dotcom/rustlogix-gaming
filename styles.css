@@ -485,9 +485,9 @@ body.lol-modal-open{overflow:hidden}
 .rust-player-result{margin:12px 0;padding:16px;border:1px solid #ffffff18;border-radius:4px;background:#090d16a8}
 .rust-player-result-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .rust-player-result-heading>span{color:#d8c18b;font-size:8px;font-weight:900;letter-spacing:.6px}
-.rust-player-result ol{display:grid;gap:8px;margin:10px 0 14px;padding:0;list-style:none}
+.rust-player-result ol{display:grid;gap:8px;margin:10px 0 14px;padding-left:24px;list-style:decimal}.rust-player-result ol>li{display:list-item;padding-left:3px}.rust-player-result ol>li::marker{color:#e2c98e;font-weight:800}
 .rust-player-result li{display:flex;align-items:center;gap:10px;color:#d6d9e0;font-size:11px}
-.rust-player-result li span{display:grid;place-items:center;width:22px;height:22px;border:1px solid #c8ad7040;border-radius:3px;color:#e2c98e;font-size:9px}
+
 .rust-player-result li a{color:#d6d9e0;text-decoration:none}
 .rust-player-result li a:hover{color:#e2c98e}
 .rust-player-server-info{display:flex;flex-direction:column;gap:4px;min-width:0}.rust-player-server-info small{color:#929baa;font-size:9px;line-height:1.4}.rust-player-server-info a{font-weight:700}.rust-player-server-info small.is-active{display:flex;align-items:center;gap:7px;color:#72e6a0;font-weight:800}.rust-player-active-dot{display:inline-block;flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:#35e879;box-shadow:0 0 7px #35e879,0 0 14px #35e879;animation:rust-player-pulse 1.25s ease-in-out infinite}@keyframes rust-player-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.72)}}@media(prefers-reduced-motion:reduce){.rust-player-active-dot{animation:none}}
