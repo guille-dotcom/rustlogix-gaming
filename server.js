@@ -316,6 +316,37 @@ const server = http.createServer(async (req, res) => {
       }
       const profileAttributes = profileJson?.data?.attributes || {};
 
+      // El Overview público de BattleMetrics contiene el total que muestra la web.
+      // Leemos únicamente la página pública del jugador; no usamos la API interna
+      // bloqueada por Cloudflare ni sumamos una lista incompleta de servidores.
+      let totalRustPlaytime = null;
+      let overviewHtmlStatus = "not_checked";
+      try {
+        const overviewResponse = await fetch(playerUrl.replace("api.battlemetrics.com/players/", "www.battlemetrics.com/players/"), {
+          headers: {
+            "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "accept-language": "es-ES,es;q=0.9,en;q=0.8",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+          },
+          signal: AbortSignal.timeout(12000)
+        });
+        overviewHtmlStatus = overviewResponse.status;
+        if (overviewResponse.ok) {
+          const overviewHtml = await overviewResponse.text();
+          totalRustPlaytime = extractBattleMetricsDuration(overviewHtml);
+          console.log("[PLAYER SERVERS] BattleMetrics public Overview total:", playerId, {
+            status: overviewResponse.status,
+            htmlLength: overviewHtml.length,
+            rustTotalMinutes: totalRustPlaytime
+          });
+        } else {
+          console.warn("[PLAYER SERVERS] BattleMetrics public Overview unavailable:", playerId, overviewResponse.status);
+        }
+      } catch (overviewError) {
+        overviewHtmlStatus = overviewError?.name === "TimeoutError" ? "timeout" : (overviewError?.message || "error");
+        console.warn("[PLAYER SERVERS] BattleMetrics public Overview fetch failed:", playerId, overviewHtmlStatus);
+      }
+
       // BattleMetrics incluye cada servidor con la relación game y el tiempo del jugador en meta.timePlayed.
       // El game ID "rust" viene directamente en server.relationships.game.data.id.
       let included = [...(aggregateJson?.included || [])];
@@ -349,9 +380,8 @@ const server = http.createServer(async (req, res) => {
       const allRustTimesAvailable = rustServers.length > 0 &&
         validRustTimes.length === rustServers.length &&
         !aggregateHasMorePages;
-      let totalRustPlaytime = allRustTimesAvailable
-        ? Math.floor(validRustTimes.reduce((sum, seconds) => sum + seconds, 0) / 60)
-        : null;
+      // El tiempo de included.server es una suma parcial y NO representa el total
+      // mostrado por BattleMetrics. Solo usamos el valor extraído del Overview.
       const serverRelations = [];
       const rustSeconds = validRustTimes.reduce((sum, seconds) => sum + seconds, 0);
       const rustServerRecords = validRustTimes.length;
@@ -431,62 +461,13 @@ const server = http.createServer(async (req, res) => {
         totalRustPlaytimeFromIncluded: totalRustPlaytime
       });
 
-      if (totalRustPlaytime === null && !aggregateHasMorePages && rustServerIds.length > 0 && rustServerIds.length <= 100) {
-        const perServerSeconds = [];
-        let allServerTimesAvailable = true;
-        // Lotes pequeños para no saturar la API ni disparar límites de solicitudes.
-        for (let offset = 0; offset < rustServerIds.length; offset += 5) {
-          const batch = rustServerIds.slice(offset, offset + 5);
-          const batchResults = await Promise.all(batch.map(async serverId => {
-            try {
-              const endpoint = "https://api.battlemetrics.com/players/" +
-                encodeURIComponent(playerId) + "/servers/" + encodeURIComponent(serverId);
-              const response = await fetch(endpoint, {
-                headers,
-                signal: AbortSignal.timeout(8000)
-              });
-              if (!response.ok) {
-                console.warn("BattleMetrics player-server time HTTP:", response.status, playerId, serverId);
-                return null;
-              }
-              const json = await response.json();
-              const resource = json?.data || {};
-              const candidates = [
-                resource.meta?.timePlayed,
-                resource.attributes?.timePlayed,
-                resource.meta?.time_played,
-                resource.attributes?.time_played
-              ];
-              const seconds = candidates.map(Number).find(value =>
-                Number.isFinite(value) && value >= 0
-              );
-              return seconds === undefined ? null : seconds;
-            } catch (error) {
-              console.warn("BattleMetrics player-server time unavailable:", playerId, serverId, error?.message || error);
-              return null;
-            }
-          }));
-          for (const seconds of batchResults) {
-            if (seconds === null) allServerTimesAvailable = false;
-            else perServerSeconds.push(seconds);
-          }
-        }
-
-        // Solo mostrar el total si se obtuvo el tiempo de TODOS los servidores Rust
-        // relacionados; nunca presentar una suma parcial como total histórico.
-        if (allServerTimesAvailable && perServerSeconds.length === rustServerIds.length) {
-          const lifetimeSeconds = perServerSeconds.reduce((sum, value) => sum + value, 0);
-          totalRustPlaytime = Math.round(lifetimeSeconds / 60);
-          console.log("BattleMetrics official per-server Rust playtime loaded:",
-            playerId, rustServerIds.length, lifetimeSeconds, "seconds");
-        } else {
-          console.warn("BattleMetrics official per-server Rust playtime incomplete:",
-            playerId, perServerSeconds.length, "of", rustServerIds.length);
-        }
-      } else if (totalRustPlaytime === null && rustServerIds.length > 100) {
-        console.warn("BattleMetrics Rust server count exceeds safe lookup limit:",
-          playerId, rustServerIds.length);
-      }
+      // No usar la suma por servidor como sustituto: puede omitir servidores
+      // y producir un total distinto del Overview. Si el HTML no está accesible,
+      // la interfaz mostrará "No disponible" en vez de una cifra engañosa.
+      console.log("[PLAYER SERVERS] BattleMetrics Overview extraction status:", playerId, {
+        status: overviewHtmlStatus,
+        totalRustPlaytimeMinutes: totalRustPlaytime
+      });
 
       const profileFlags = (flagsJson?.data || []).map(item => ({
         name: item.attributes?.name || item.attributes?.label || item.attributes?.description || "Flag"
