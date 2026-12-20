@@ -352,6 +352,31 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
+      let steamRustHours = null;
+      let steamPlaytimeStatus = "unavailable";
+      if (isSteamId) {
+        try {
+          const gamesUrl = new URL("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/");
+          gamesUrl.searchParams.set("key", process.env.STEAM_API_KEY);
+          gamesUrl.searchParams.set("steamid", playerQuery);
+          gamesUrl.searchParams.set("include_appinfo", "false");
+          gamesUrl.searchParams.set("include_played_free_games", "true");
+          const gamesResponse = await fetch(gamesUrl, { signal: AbortSignal.timeout(7000) });
+          if (gamesResponse.ok) {
+            const gamesJson = await gamesResponse.json();
+            const rustGame = (gamesJson?.response?.games || []).find(game => Number(game.appid) === 252490);
+            if (rustGame && Number.isFinite(Number(rustGame.playtime_forever))) {
+              steamRustHours = Math.round(Number(rustGame.playtime_forever) / 60 * 10) / 10;
+              steamPlaytimeStatus = "available";
+            } else if (gamesJson?.response?.game_count !== undefined) {
+              steamPlaytimeStatus = "hidden_or_not_listed";
+            }
+          }
+        } catch (error) {
+          console.warn("[SERVER PLAYER SEARCH] Steam Rust hours unavailable:", error?.message || error);
+        }
+      }
+
       // Resolver primero el perfil de BattleMetrics por nombre exacto.
       const playerSearchUrl = new URL("https://api.battlemetrics.com/players");
       playerSearchUrl.searchParams.set("filter[search]", resolvedPlayerName);
@@ -473,6 +498,9 @@ const server = http.createServer(async (req, res) => {
         playerQuery,
         resolvedPlayerName,
         searchType: isSteamId ? "steamid64_via_steam_name" : "name",
+        steamId: isSteamId ? playerQuery : null,
+        steamRustHours,
+        steamPlaytimeStatus,
         windowMinutes: 60,
         sessionsChecked: sessions.length,
         pagesRead,
@@ -689,6 +717,30 @@ const server = http.createServer(async (req, res) => {
       } catch (statisticsError) {
         overviewHtmlStatus = statisticsError?.name === "TimeoutError" ? "timeout" : (statisticsError?.message || "error");
         console.warn("[PLAYER SERVERS] BattleMetrics time-played-statistics failed:", playerId, overviewHtmlStatus);
+      }
+
+      // Horas de Rust de los últimos 7 días, calculadas por BattleMetrics.
+      let weekRustPlaytime = null;
+      try {
+        const weekStop = new Date();
+        const weekStart = new Date(weekStop.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const weekUrl = new URL("https://www.battlemetrics.com/_api/players/" + encodeURIComponent(playerId) + "/time-played-statistics");
+        weekUrl.searchParams.set("start", weekStart.toISOString());
+        weekUrl.searchParams.set("stop", weekStop.toISOString());
+        const weekResponse = await fetch(weekUrl, {
+          headers: { ...headers, "Accept": "application/json", "Referer": "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId) },
+          signal: AbortSignal.timeout(9000)
+        });
+        if (weekResponse.ok) {
+          const weekJson = await weekResponse.json();
+          const weekResource = (weekJson?.data || []).find(item =>
+            item?.type === "playerTimePlayedStatistics" && String(item?.id) === playerId + ":rust"
+          );
+          const seconds = Number(weekResource?.attributes?.timePlayed);
+          if (Number.isFinite(seconds) && seconds >= 0) weekRustPlaytime = Math.round(seconds / 3600 * 10) / 10;
+        }
+      } catch (error) {
+        console.warn("[PLAYER SERVERS] Weekly Rust playtime unavailable:", playerId, error?.message || error);
       }
 
       // BattleMetrics incluye cada servidor con la relación game y el tiempo del jugador en meta.timePlayed.
@@ -1045,7 +1097,7 @@ const server = http.createServer(async (req, res) => {
 
       if (!allSessions.length) return send(res, 200, {
         profile, servers: [], totalPlaytimeHours: null, totalRustPlaytime,
-        rustServerCount: rustServerIds.length, rustPlaytimeStatus,
+        rustServerCount: rustServerIds.length, rustPlaytimeStatus, weekRustPlaytime,
         sessionCount: 0, playtimePartial: false,
         gameTime: null,
         message: "BattleMetrics no registra sesiones públicas para este perfil."
@@ -1090,7 +1142,7 @@ const server = http.createServer(async (req, res) => {
       // la ficha pública de BattleMetrics. No se presenta como total de juego.
       return send(res, 200, {
         profile, servers, totalPlaytimeHours: null, totalRustPlaytime,
-        rustServerCount: rustServerIds.length, rustPlaytimeStatus,
+        rustServerCount: rustServerIds.length, rustPlaytimeStatus, weekRustPlaytime,
         sessionCount: allSessions.length,
         playtimePartial: Boolean(nextPage), gameTime: null
       });
