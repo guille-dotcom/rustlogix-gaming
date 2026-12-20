@@ -144,6 +144,101 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/api/health") {
     return send(res, 200, { status: "ok", service: "rustlogix-metabot-api", timestamp: new Date().toISOString() });
   }
+
+  if (req.method === "POST" && url.pathname === "/api/players/search") {
+    if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas búsquedas. Espera un minuto e inténtalo de nuevo." });
+    try {
+      const body = await readBody(req);
+      const steamId = String(body.steamid || "").trim();
+      if (!/^7656119\\d{10}$/.test(steamId)) {
+        return send(res, 400, { error: "Introduce un SteamID64 válido de 17 dígitos." });
+      }
+      const steamKey = process.env.STEAM_API_KEY;
+      const bmToken = process.env.BATTLEMETRICS_TOKEN;
+      if (!steamKey || !bmToken) {
+        return send(res, 503, { error: "El buscador aún no está configurado. Faltan STEAM_API_KEY o BATTLEMETRICS_TOKEN en las variables de Render." });
+      }
+
+      const steamUrl = new URL("https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/");
+      steamUrl.searchParams.set("key", steamKey);
+      steamUrl.searchParams.set("steamids", steamId);
+      const steamResponse = await fetch(steamUrl, { signal: AbortSignal.timeout(12000) });
+      if (!steamResponse.ok) throw new Error("Steam respondió HTTP " + steamResponse.status + ".");
+      const steamJson = await steamResponse.json();
+      const steamPlayer = steamJson?.response?.players?.[0];
+      if (!steamPlayer?.personaname) return send(res, 404, { error: "Steam no devolvió un perfil público para ese ID." });
+
+      const bmHeaders = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
+      const searchUrl = new URL("https://api.battlemetrics.com/players");
+      searchUrl.searchParams.set("filter[search]", steamPlayer.personaname);
+      searchUrl.searchParams.set("page[size]", "100");
+      const bmResponse = await fetch(searchUrl, { headers: bmHeaders, signal: AbortSignal.timeout(15000) });
+      if (bmResponse.status === 403) {
+        return send(res, 503, { error: "BattleMetrics rechazó la consulta (403). La búsqueda global de jugadores requiere una suscripción y permisos API compatibles." });
+      }
+      if (!bmResponse.ok) throw new Error("BattleMetrics respondió HTTP " + bmResponse.status + ".");
+      const bmJson = await bmResponse.json();
+      const exactMatches = (bmJson?.data || []).filter(player =>
+        String(player?.attributes?.name || "").trim().toLocaleLowerCase() ===
+        String(steamPlayer.personaname).trim().toLocaleLowerCase()
+      ).slice(0, 10);
+
+      const results = [];
+      for (const player of exactMatches) {
+        const sessionsUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(player.id) + "/relationships/sessions");
+        sessionsUrl.searchParams.set("page[size]", "100");
+        sessionsUrl.searchParams.set("sort", "-start");
+        sessionsUrl.searchParams.set("include", "server");
+        let recentServers = [];
+        try {
+          const sessionsResponse = await fetch(sessionsUrl, { headers: bmHeaders, signal: AbortSignal.timeout(12000) });
+          if (sessionsResponse.status === 403) {
+            recentServers = [];
+          } else if (sessionsResponse.ok) {
+            const sessionsJson = await sessionsResponse.json();
+            const serverMap = new Map((sessionsJson?.included || [])
+              .filter(item => item.type === "server")
+              .map(item => [String(item.id), item.attributes?.name || "Servidor sin nombre"]));
+            const seen = new Set();
+            for (const session of sessionsJson?.data || []) {
+              const serverId = session?.relationships?.server?.data?.id;
+              if (!serverId || seen.has(String(serverId))) continue;
+              seen.add(String(serverId));
+              recentServers.push({
+                id: String(serverId),
+                name: serverMap.get(String(serverId)) || "Servidor " + serverId,
+                url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(serverId)
+              });
+              if (recentServers.length === 3) break;
+            }
+          }
+        } catch (sessionError) {
+          console.warn("BattleMetrics sessions:", sessionError.message);
+        }
+        results.push({
+          id: String(player.id),
+          name: player.attributes?.name || "Jugador",
+          profileUrl: "https://www.battlemetrics.com/players/" + encodeURIComponent(player.id),
+          servers: recentServers
+        });
+      }
+
+      return send(res, 200, {
+        steam: {
+          id: steamPlayer.steamid,
+          name: steamPlayer.personaname,
+          avatar: steamPlayer.avatarfull || steamPlayer.avatarmedium || steamPlayer.avatar || "",
+          profileUrl: steamPlayer.profileurl
+        },
+        matches: results,
+        exactMatch: true
+      });
+    } catch (error) {
+      console.error("Player search:", error);
+      return send(res, 502, { error: error?.name === "TimeoutError" ? "La consulta tardó demasiado. Inténtalo de nuevo." : (error.message || "No se pudo completar la búsqueda.") });
+    }
+  }
+
   if (!url.pathname.startsWith("/api/metabot/")) return send(res, 404, { error: "Ruta no encontrada." });
   if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas consultas. Espera un minuto e inténtalo de nuevo." });
 
