@@ -373,8 +373,12 @@ const server = http.createServer(async (req, res) => {
         .map(relation => String(relation.id || ""))
         .filter(Boolean))];
       console.log("[PLAYER SERVERS] Rust playtime diagnostics:", playerId, {
+        dataRelationshipKeys: Object.keys(aggregateJson?.data?.relationships || {}),
+        dataRelationshipPreview: aggregateJson?.data?.relationships || {},
         includedCount: included.length,
+        includedTypes: [...new Set(included.map(item => item.type))],
         includedServerCount: bmServersForPlaytime.size,
+        firstIncludedServer: included.find(item => item.type === "server") || null,
         includedGameIds: [...gameNames.keys()],
         rustGameIds: [...rustGameIds],
         serverRelationshipCount: serverRelations.length,
