@@ -157,7 +157,7 @@
       data.matches.map((match, index) => {
         const state = match.active
           ? '<div class="rust-server-player-state is-online"><i class="rust-player-active-dot"></i> CONECTADO AHORA</div>'
-          : '<div class="rust-server-player-state is-recent">ACTIVIDAD EN LOS ÚLTIMOS 60 MINUTOS</div>';
+          : '<div class="rust-server-player-state is-recent"><i class="rust-player-offline-dot"></i> OFFLINE</div>';
         return '<section class="rust-server-player-match">' + state +
           (data.steamAvatar ? '<div class="rust-server-player-identity"><img class="rust-server-player-steam-avatar" src="' + escapeHtml(data.steamAvatar) + '" alt="Avatar de Steam de ' + escapeHtml(match.playerName) + '" loading="lazy" referrerpolicy="no-referrer"><strong>' + escapeHtml(match.playerName) + '</strong></div>' : '<strong>' + escapeHtml(match.playerName) + '</strong>') +
           '<p class="rust-server-player-meta">Inicio: ' + escapeHtml(date(match.start)) +
