@@ -369,20 +369,23 @@ const server = http.createServer(async (req, res) => {
             const response = await fetch("https://api.battlemetrics.com" + path, {
               headers, signal: AbortSignal.timeout(7000)
             });
-            const body = response.ok ? await response.json() : null;
+            const rawBody = await response.text().catch(() => "");
+            let body = null;
+            try { body = rawBody ? JSON.parse(rawBody) : null; } catch {}
             const resource = body?.data || {};
             return {
               path,
               status: response.status,
+              errorBody: response.ok ? null : rawBody.slice(0, 1800),
               dataType: resource.type || null,
               dataKeys: Object.keys(resource),
               attributesKeys: Object.keys(resource.attributes || {}),
               meta: resource.meta || null,
-              attributes: resource.attributes || null,
+              attributesJson: JSON.stringify(resource.attributes || {}),
               firstIncluded: body?.included?.[0] ? {
                 type: body.included[0].type,
                 keys: Object.keys(body.included[0]),
-                attributes: body.included[0].attributes || null,
+                attributesJson: JSON.stringify(body.included[0].attributes || {}),
                 meta: body.included[0].meta || null
               } : null,
               links: body?.links || null
