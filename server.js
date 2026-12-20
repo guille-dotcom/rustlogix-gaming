@@ -51,7 +51,8 @@ function cors(req, res) {
   // Solo autorizamos el origen exacto de BattleMetrics, además de los configurados.
   const allowed = !origin ||
     ALLOWED_ORIGINS.has(origin) ||
-    origin === "https://www.battlemetrics.com";
+    origin === "https://www.battlemetrics.com" ||
+    origin.startsWith("chrome-extension://");
   if (origin && allowed) {
     res.setHeader("access-control-allow-origin", origin);
     res.setHeader("vary", "Origin");
