@@ -283,7 +283,7 @@ const server = http.createServer(async (req, res) => {
       const playerOverviewUrl = new URL(playerUrl);
       // La ficha de BattleMetrics entrega el tiempo jugado en los metadatos
       // de la relación jugador-servidor, no necesariamente en included.server.
-      playerOverviewUrl.searchParams.set("include", "server,game");
+      playerOverviewUrl.searchParams.set("include", "server");
       const profileRequests = await Promise.allSettled([
         // Perfil base por separado: conserva los atributos First Seen / Last Seen.
         fetch(playerUrl, {
@@ -309,6 +309,11 @@ const server = http.createServer(async (req, res) => {
           status: result?.status === "fulfilled" ? (result.value ? result.value.status : "no-response") : "rejected",
           ok: result?.status === "fulfilled" ? Boolean(result.value?.ok) : false
         })));
+      if (profileRequests[1]?.status === "fulfilled" && profileRequests[1].value && !profileRequests[1].value.ok) {
+        const aggregateError = await profileRequests[1].value.text().catch(() => "");
+        console.warn("[PLAYER SERVERS] BattleMetrics aggregate error:", playerId,
+          aggregateError.slice(0, 700));
+      }
       const profileAttributes = profileJson?.data?.attributes || {};
 
       // BattleMetrics devuelve el tiempo acumulado en meta.timePlayed
