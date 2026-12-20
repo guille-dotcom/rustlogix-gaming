@@ -29,11 +29,20 @@
       ' · ' + escapeHtml(server.players ?? "—") + (server.maxPlayers ? "/" + escapeHtml(server.maxPlayers) : "") +
       ' jugadores</small></div><a href="' + escapeHtml(server.url) + '" target="_blank" rel="noopener noreferrer">BATTLEMETRICS ↗</a></div>';
     if (!data.matches?.length) {
+      const searchedPlayer = data.resolvedPlayerName || data.playerQuery || "jugador";
+      const searchNote = data.searchType === "steamid64_via_steam_name"
+        ? '<p class="rust-server-player-meta">SteamID64 consultado: ' + escapeHtml(data.playerQuery) +
+          '<br>Nombre público obtenido de Steam: <strong>' + escapeHtml(searchedPlayer) + '</strong></p>'
+        : '';
+      const partialNote = data.historyMayBePartial
+        ? ' · El historial está incompleto: no se puede confirmar una ausencia.'
+        : '';
       results.innerHTML = '<div class="rust-server-player-result">' + header +
-        '<p class="rust-server-player-empty">No se encontró a <strong>' + escapeHtml(data.playerQuery) +
+        '<p class="rust-server-player-empty">No se encontró a <strong>' + escapeHtml(searchedPlayer) +
         '</strong> conectado ni en las sesiones registradas durante los últimos 60 minutos en este servidor.</p>' +
+        searchNote +
         '<p class="rust-server-player-meta">Sesiones revisadas: ' + escapeHtml(data.sessionsChecked) +
-        (data.historyMayBePartial ? ' · El historial puede estar incompleto por el límite de paginación.' : '') + '</p></div>';
+        partialNote + '</p></div>';
       return;
     }
     results.innerHTML = '<div class="rust-server-player-result">' + header +
