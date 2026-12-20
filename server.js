@@ -320,30 +320,6 @@ const server = http.createServer(async (req, res) => {
 
       // No consultar la base global de perfiles de BattleMetrics.
       // La búsqueda se limita al servidor seleccionado y a sus sesiones.
-      let steamRustHours = null;
-      let steamPlaytimeStatus = "unavailable";
-      if (isSteamId) {
-        try {
-          const gamesUrl = new URL("https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/");
-          gamesUrl.searchParams.set("key", process.env.STEAM_API_KEY);
-          gamesUrl.searchParams.set("steamid", playerQuery);
-          gamesUrl.searchParams.set("include_appinfo", "false");
-          gamesUrl.searchParams.set("include_played_free_games", "true");
-          const gamesResponse = await fetch(gamesUrl, { signal: AbortSignal.timeout(7000) });
-          if (gamesResponse.ok) {
-            const gamesJson = await gamesResponse.json();
-            const rustGame = (gamesJson?.response?.games || []).find(game => Number(game.appid) === 252490);
-            if (rustGame && Number.isFinite(Number(rustGame.playtime_forever))) {
-              steamRustHours = Math.round(Number(rustGame.playtime_forever) / 60 * 10) / 10;
-              steamPlaytimeStatus = "available";
-            } else if (gamesJson?.response?.game_count !== undefined) {
-              steamPlaytimeStatus = "hidden_or_not_listed";
-            }
-          }
-        } catch (error) {
-          console.warn("[SERVER PLAYER SEARCH] Steam Rust hours unavailable:", error?.message || error);
-        }
-      }
 
       // Consultar las sesiones DESDE el servidor seleccionado. Así el propio
       // endpoint garantiza que cada sesión pertenece a ese servidor.
