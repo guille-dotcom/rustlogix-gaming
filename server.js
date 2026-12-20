@@ -366,6 +366,15 @@ const server = http.createServer(async (req, res) => {
         if (!(pageJson?.data || []).length) break;
       }
       const playtimePartial = Boolean(nextPage);
+      const profile = {
+        firstSeen: profileAttributes.createdAt || null,
+        lastSeen: profileAttributes.updatedAt || null,
+        private: Boolean(profileAttributes.private),
+        positiveMatch: profileAttributes.positiveMatch ?? null,
+        flags: profileFlags,
+        notes: profileNotes
+      };
+
       // Si BattleMetrics no incluye createdAt/updatedAt en la ficha,
       // reconstruimos las fechas observadas desde el historial de sesiones.
       const observedStarts = allSessions
@@ -401,14 +410,6 @@ const server = http.createServer(async (req, res) => {
       }, 0);
       const totalPlaytimeHours = Math.round((sessionSeconds / 3600) * 10) / 10;
 
-      const profile = {
-        firstSeen: profileAttributes.createdAt || null,
-        lastSeen: profileAttributes.updatedAt || null,
-        private: Boolean(profileAttributes.private),
-        positiveMatch: profileAttributes.positiveMatch ?? null,
-        flags: profileFlags,
-        notes: profileNotes
-      };
       if (!allSessions.length) return send(res, 200, {
         profile, servers: [], totalPlaytimeHours: null, totalRustPlaytime, sessionCount: 0, playtimePartial: false,
         gameTime: null,
