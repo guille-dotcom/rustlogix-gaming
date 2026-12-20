@@ -391,8 +391,6 @@ async function loadLolChampions(){
       }
       const patch=findField(structured,"patch")||"";
       const title=findField(structured,"title")||(" "+mine+" vs "+enemy).trim();
-      const cta=findField(structured,"cta");
-      const sourceUrl=(cta&&typeof cta==="object"&&cta.url)||findField(structured,"url")||("https://metabot.gg/es_ES/league/champion/"+matchupSlug(mine)+"/matchups/"+matchupSlug(enemy));
       const footnote=findField(structured,"footnote")||"Estadísticas de enfrentamientos agregadas por MetaBot.GG.";
       const safeStats=stats.filter(item=>item&&typeof item==="object"&&(item.label||item.value)).slice(0,6);
       const statCards=safeStats.map(item=>'<div><strong>'+escapeHTML(item.value??"—")+'</strong><small>'+escapeHTML(item.label??"ESTADÍSTICA")+'</small></div>').join("");
@@ -402,17 +400,55 @@ async function loadLolChampions(){
       const verdict=Number.isFinite(rate)?(rate>51?"FAVORABLE":rate<49?"DIFÍCIL":"NEUTRAL"):"DATOS";
       const verdictClass=verdict==="FAVORABLE"?"":" "+(verdict==="DIFÍCIL"?"hard":"even");
       const heading=laneName.toUpperCase()+" · "+mine+" VS "+enemy;
-      const safeUrl=/^https:\/\//i.test(String(sourceUrl))?String(sourceUrl):"https://metabot.gg/";
-      const matchupRole={top:"TOP",jungle:"JUNGLE",mid:"MIDDLE",bot:"BOTTOM",support:"UTILITY"}[laneKey]||"MIDDLE";
-      const matchupGuideUrl="https://metabot.gg/es_ES/league/champion/"+encodeURIComponent(matchupSlug(mine))+"/matchups/"+encodeURIComponent(matchupSlug(enemy))+"?role="+matchupRole;
       matchupResult.innerHTML=
         '<div class="lol-matchup-result-top"><div><span>'+escapeHTML(heading)+'</span><h3>ANÁLISIS DEL <em>ENFRENTAMIENTO</em></h3><p class="lol-matchup-subtitle">'+escapeHTML(title)+'</p></div><b class="lol-matchup-verdict'+verdictClass+'">'+verdict+'<small>METABOT EN VIVO</small></b></div>'+
         (patch?'<div class="lol-matchup-meta">PARCHE '+escapeHTML(patch)+'</div>':'')+
         (statCards?'<div class="lol-matchup-stats">'+statCards+'</div>':'<p class="lol-matchup-empty">MetaBot respondió, pero no entregó estadísticas en un formato que podamos mostrar como tarjetas.</p>')+
-        '<div class="lol-matchup-recommendations"><div><span>RUNAS Y OBJETOS PARA ESTE ENFRENTAMIENTO</span><p>Consulta las runas con sus ramas y fragmentos, y la compra de objetos en orden, calculadas para '+escapeHTML(mine)+' contra '+escapeHTML(enemy)+' en '+escapeHTML(laneName)+'.</p></div><a href="'+escapeHTML(matchupGuideUrl)+'" target="_blank" rel="noopener noreferrer">VER RECOMENDACIONES ↗</a></div>'+
+        '<section class="lol-matchup-build" id="lol-matchup-build"><div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>BUILD RECOMENDADA PARA '+escapeHTML(mine.toUpperCase())+'</small></div><p class="lol-matchup-build-loading">Cargando runas y objetos actuales…</p></section>'+
         '<p class="lol-matchup-footnote">'+escapeHTML(footnote)+'</p>'+
-        '<p class="lol-matchup-disclaimer">Datos entregados por MetaBot.GG. La ventaja depende del parche, rango, región y tamaño de muestra; no garantiza el resultado de una partida.</p>'+
-        '<p><a class="lol-matchup-source" href="'+escapeHTML(safeUrl)+'" target="_blank" rel="noopener noreferrer">VER EN METABOT.GG ↗</a></p>';
+        '<p class="lol-matchup-disclaimer">Las estadísticas corresponden a este enfrentamiento. La build mostrada es la recomendación general de '+escapeHTML(mine)+' publicada por MetaBot; la API no permite ajustarla por rival o línea.</p>';
+    }
+    function renderMatchupBuild(payload,champion){
+      const raw=payload?.result??payload;
+      let data=raw?.structuredContent??raw?.data??raw;
+      if(!data||typeof data!=="object"||Array.isArray(data)){
+        const content=Array.isArray(raw?.content)?raw.content.map(x=>x?.text||"").join("\\n"):"";
+        try{data=JSON.parse(content)}catch{data={description:content}}
+      }
+      const sections=Array.isArray(data?.sections)?data.sections:[];
+      const entries=Array.isArray(data?.entries)?data.entries:[];
+      const stats=Array.isArray(data?.stats)?data.stats:[];
+      const sectionHtml=sections.map(section=>{
+        const title=section?.title||"RECOMENDACIONES";
+        const items=Array.isArray(section?.items)?section.items:[];
+        return '<article class="lol-matchup-build-card"><h4>'+escapeHTML(title)+'</h4>'+(items.length?'<ul>'+items.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:JSON.stringify(item))+'</li>').join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>')+'</article>';
+      }).join("");
+      const entryHtml=entries.map((entry,index)=>{
+        const image=typeof entry?.imageUrl==="string"&&/^https:\\/\\//i.test(entry.imageUrl)?'<img src="'+escapeHTML(entry.imageUrl)+'" alt="" loading="lazy">':"";
+        const itemStats=Array.isArray(entry?.stats)?entry.stats:[];
+        return '<article class="lol-matchup-build-item">'+image+'<div><b>'+((index+1)+'. '+escapeHTML(entry?.name||"Objeto"))+'</b>'+(entry?.subtitle?'<p>'+escapeHTML(entry.subtitle)+'</p>':"")+(entry?.tier?'<small>'+escapeHTML(entry.tier)+'</small>':"")+(itemStats.length?'<p>'+itemStats.map(x=>escapeHTML((x.label||"")+" "+(x.value||""))).join(" · ")+'</p>':"")+'</div></article>';
+      }).join("");
+      const statsHtml=stats.length?'<div class="lol-matchup-build-stats">'+stats.map(x=>'<div><b>'+escapeHTML(x.value??"—")+'</b><small>'+escapeHTML(x.label??"")+'</small></div>').join("")+'</div>':"";
+      const content=statsHtml+sectionHtml+entryHtml;
+      return content||'<p class="lol-matchup-build-muted">MetaBot no entregó una build estructurada para este campeón.</p>';
+    }
+    async function loadMatchupBuild(champion){
+      const box=document.querySelector("#lol-matchup-build");
+      if(!box)return;
+      try{
+        const tools=await getMetaTools();
+        const tool=tools.find(item=>item.name==="get_entity_build");
+        if(!tool)throw new Error("MetaBot no ofrece la consulta de builds ahora.");
+        const args=buildMetaArguments(tool,{role:"",first:champion,second:""});
+        const response=await fetch(METABOT_API+"/api/metabot/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:tool.name,arguments:args})});
+        const payload=await response.json();
+        if(!response.ok)throw new Error(payload.error||"No se pudo cargar la build.");
+        const current=document.querySelector("#lol-matchup-build");
+        if(current)current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>BUILD RECOMENDADA PARA '+escapeHTML(champion.toUpperCase())+'</small></div>'+renderMatchupBuild(payload,champion);
+      }catch(error){
+        const current=document.querySelector("#lol-matchup-build");
+        if(current)current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(champion.toUpperCase())+'</small></div><p class="lol-matchup-build-muted">'+escapeHTML(error.message||"No se pudo cargar la build.")+'</p>';
+      }
     }
     async function compareMatchup(){
       if(!matchupResult||!matchupMine||!matchupEnemy||!matchupLane)return;
@@ -434,6 +470,7 @@ async function loadLolChampions(){
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.error||"MetaBot no pudo completar la comparación.");
         renderMetaResult(payload,mine,enemy,laneName,laneKey);
+        loadMatchupBuild(mine);
       }catch(error){
         console.error("RustLogix / MetaBot matchup:",error);
         matchupResult.innerHTML='<p class="news-empty">'+escapeHTML(error.message||"No se pudo consultar MetaBot.")+'</p><p>La API de RustLogix está activa, pero necesitamos ajustar los parámetros de esta consulta según el esquema real de MetaBot.</p>';
