@@ -17,7 +17,7 @@
     <a class="brand" href="index.html" aria-label="RustLogix juegos"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a>
     <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
     <nav class="nav" id="nav">
-      <a class="active" href="#rust-inicio">Rust</a><a href="#rust-noticias">Noticias</a><a href="#rust-drops">Drops</a><a href="raid.html">Raid económico</a><a href="#rust-tienda">Tienda</a><a href="#rust-guias">Guías</a>
+      <a class="active" href="#rust-inicio">Rust</a><a href="#rust-noticias">Noticias</a><a href="#rust-drops">Drops</a><a href="raid.html">Raid económico</a><a href="#rust-tienda">Tienda</a><a href="#rust-guias">Guías</a><a href="#rust-player-search">Jugadores</a>
     </nav>
     <a class="header-cta" href="index.html">← Juegos</a>
   </header>
@@ -40,7 +40,8 @@
         <a class="rust-overview-card" href="#rust-drops"><span>02 / RECOMPENSAS</span><h3>TWITCH Y KICK DROPS</h3><p>Campañas, recompensas y enlaces oficiales para reclamar.</p><b>VER DROPS ↗</b></a>
         <a class="rust-overview-card" href="#rust-tienda"><span>03 / ROTACIÓN SEMANAL</span><h3>TIENDA DE RUST</h3><p>Consulta los artículos limitados disponibles esta semana.</p><b>VER TIENDA ↗</b></a>
         <a class="rust-overview-card" href="#rust-guias"><span>04 / APRENDE A SOBREVIVIR</span><h3>GUÍAS Y ESTRATEGIAS</h3><p>Consejos para empezar, construir, farmear y progresar.</p><b>VER GUÍAS ↗</b></a>
-        <a class="rust-overview-card" href="raid.html"><span>05 / OPTIMIZA TUS RECURSOS</span><h3>OPTIMIZADOR DE RAIDS</h3><p>Calcula explosivos y encuentra la combinación que consume menos azufre.</p><b>CALCULAR RAID ↗</b></a>
+        <a class="rust-overview-card" href="#rust-player-search"><span>05 / IDENTIFICACIÓN</span><h3>BUSCADOR DE JUGADORES</h3><p>Busca por SteamID y revisa coincidencias exactas en BattleMetrics.</p><b>BUSCAR JUGADOR ↗</b></a>
+        <a class="rust-overview-card" href="raid.html"><span>06 / OPTIMIZA TUS RECURSOS</span><h3>OPTIMIZADOR DE RAIDS</h3><p>Calcula explosivos y encuentra la combinación que consume menos azufre.</p><b>CALCULAR RAID ↗</b></a>
       </div>
     </section>
 
@@ -57,6 +58,22 @@
         <div class="drops-panel-heading"><div><span class="eyebrow">CAMPAÑAS EN CURSO</span><h4>DROPS <em>ACTIVOS</em></h4><p>Recompensas oficiales de Twitch y Kick, actualizadas automáticamente.</p></div><span class="drops-live"><i></i> <span id="drops-updated">CONSULTANDO FUENTES</span></span></div>
         <div class="drops-platform-grid" id="rust-drops-live"><p class="news-empty">Consultando las campañas oficiales de Facepunch…</p></div>
         <p class="drops-footnote">Vincula tu cuenta de Steam con Twitch o Kick y reclama cada recompensa al completar el tiempo de visualización. Las campañas se verifican directamente en Facepunch.</p>
+      </div>
+    </section>
+
+
+    <section class="section rust-detail-section" id="rust-player-search">
+      <div class="section-heading"><div><div class="eyebrow">IDENTIFICACIÓN / BATTLEMETRICS</div><h2>BUSCADOR DE <em>JUGADORES</em></h2><p class="section-intro">Introduce un SteamID64. RustLogix obtendrá el nombre público de Steam y buscará coincidencias exactas en BattleMetrics.</p></div><span class="section-note">STEAM → BATTLEMETRICS</span></div>
+      <div class="rust-player-search-panel">
+        <form id="rust-player-search-form" class="rust-player-search-form">
+          <label for="rust-player-steamid">STEAM ID 64</label>
+          <div class="rust-player-search-controls">
+            <input id="rust-player-steamid" name="steamid" type="text" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Ej. 7656119XXXXXXXXXX" required>
+            <button id="rust-player-search-submit" type="submit">BUSCAR JUGADOR ↗</button>
+          </div>
+        </form>
+        <div id="rust-player-search-status" class="rust-player-search-status" role="status" aria-live="polite">La búsqueda muestra perfiles con nombre idéntico; compartir nombre no confirma que sea la misma cuenta.</div>
+        <div id="rust-player-search-results" class="rust-player-search-results"></div>
       </div>
     </section>
 
@@ -81,5 +98,6 @@
   </main>
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / NEWS / GUIDES / DROPS.</span><span>© 2026 RUSTLOGIX</span></footer>
   <script src="app.js?v=19"></script>
+  <script src="player-search.js?v=1"></script>
 </body>
 </html>
