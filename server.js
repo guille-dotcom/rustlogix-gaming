@@ -355,6 +355,48 @@ const server = http.createServer(async (req, res) => {
       const serverRelations = [];
       const rustSeconds = validRustTimes.reduce((sum, seconds) => sum + seconds, 0);
       const rustServerRecords = validRustTimes.length;
+
+      // Diagnóstico puntual para comprobar si BattleMetrics expone el total
+      // histórico completo por servidor fuera de la relación incluida.
+      if (playerId === "974273763" && rustServerIds.length) {
+        const probeServerId = rustServerIds[0];
+        const probePaths = [
+          "/players/" + encodeURIComponent(playerId) + "/servers/" + encodeURIComponent(probeServerId),
+          "/players/" + encodeURIComponent(playerId) + "/time-played-history/" + encodeURIComponent(probeServerId)
+        ];
+        const probeResults = await Promise.all(probePaths.map(async path => {
+          try {
+            const response = await fetch("https://api.battlemetrics.com" + path, {
+              headers, signal: AbortSignal.timeout(7000)
+            });
+            const body = response.ok ? await response.json() : null;
+            const resource = body?.data || {};
+            return {
+              path,
+              status: response.status,
+              dataType: resource.type || null,
+              dataKeys: Object.keys(resource),
+              attributesKeys: Object.keys(resource.attributes || {}),
+              meta: resource.meta || null,
+              attributes: resource.attributes || null,
+              firstIncluded: body?.included?.[0] ? {
+                type: body.included[0].type,
+                keys: Object.keys(body.included[0]),
+                attributes: body.included[0].attributes || null,
+                meta: body.included[0].meta || null
+              } : null,
+              links: body?.links || null
+            };
+          } catch (error) {
+            return { path, error: error?.message || String(error) };
+          }
+        }));
+        console.log("[PLAYER SERVERS] BattleMetrics lifetime-time probe:", playerId, {
+          serverId: probeServerId,
+          includedTimePlayedSeconds: rustServers.find(([id]) => id === probeServerId)?.[1]?.meta?.timePlayed ?? null,
+          endpoints: probeResults
+        });
+      }
       console.log("[PLAYER SERVERS] Rust playtime diagnostics:", playerId, {
         dataRelationshipKeys: Object.keys(aggregateJson?.data?.relationships || {}),
         dataRelationshipPreview: aggregateJson?.data?.relationships || {},
