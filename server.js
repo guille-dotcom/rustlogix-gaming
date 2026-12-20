@@ -359,8 +359,8 @@ const server = http.createServer(async (req, res) => {
         encodeURIComponent(selectedServer.id) +
         "/relationships/sessions"
       );
-      sessionsUrl.searchParams.set("include", "player");
-      sessionsUrl.searchParams.set("version", "^0.1.0");
+      // Este endpoint de relación no acepta los parámetros include/version
+      // en todas las versiones del esquema. Solicitamos solo paginación.
       sessionsUrl.searchParams.set("page[size]", "100");
       let nextUrl = sessionsUrl.toString();
       while (nextUrl && pagesRead < 10) {
