@@ -119,6 +119,19 @@
     }
   }
 
+  function reorderPlayerCards() {
+    const cards = [...results.querySelectorAll(".rust-player-result")];
+    cards.sort((a, b) => {
+      const onlineDifference = Number(b.dataset.online === "true") - Number(a.dataset.online === "true");
+      return onlineDifference || Number(a.dataset.originalOrder) - Number(b.dataset.originalOrder);
+    });
+    cards.forEach((card, index) => {
+      results.insertBefore(card, results.querySelector(".rust-player-disclaimer"));
+      const label = card.querySelector(".rust-player-result-heading small");
+      if (label) label.textContent = "COINCIDENCIA #" + (index + 1);
+    });
+  }
+
   function render(data) {
     const steam = data.steam;
     const cards = (data.matches || []).map((player, index) => {
@@ -128,7 +141,7 @@
           ? player.servers.map((server, i) => `<li><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a></li>`).join("")
           : '<li class="rust-player-no-server">No hay sesiones recientes disponibles para mostrar.</li>';
       return `
-        <article class="rust-player-result">
+        <article class="rust-player-result" data-online="false" data-original-order="${index}">
           <div class="rust-player-result-heading"><div><small>COINCIDENCIA #${index + 1}</small><h3>${escapeHtml(player.name)}</h3></div><span> NOMBRE IDÉNTICO </span></div>
           <div class="rust-player-overview" aria-label="BattleMetrics player overview">
             <h4>Resumen de ${escapeHtml(player.name)}</h4>
@@ -217,6 +230,8 @@
           return `<li><div class="rust-player-server-info"><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a><small class="${server.active ? "is-active" : ""}">${activeIndicator}${escapeHtml(lastSeen)}</small></div></li>`;
         }).join("")
         : '<li class="rust-player-no-server">No hay sesiones recientes disponibles.</li>';
+      card.dataset.online = String((data.servers || []).some(server => server.active === true));
+      reorderPlayerCards();
     } catch (error) {
       const rustTotal = card.querySelector(".rust-player-rust-total");
       if (rustTotal) {
@@ -228,6 +243,8 @@
       if (firstSeen) firstSeen.textContent = "No disponible";
       if (lastSeen) lastSeen.textContent = "No disponible";
       list.innerHTML = '<li class="rust-player-no-server">' + escapeHtml(error.message || "No se pudieron cargar los servidores.") + '</li>';
+      card.dataset.online = "false";
+      reorderPlayerCards();
     }
   }
 
