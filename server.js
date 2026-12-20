@@ -213,6 +213,171 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { status: "ok", service: "rustlogix-metabot-api", timestamp: new Date().toISOString() });
   }
 
+
+  if (req.method === "POST" && url.pathname === "/api/servers/player-search") {
+    console.log("[SERVER PLAYER SEARCH] Solicitud recibida");
+    if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas búsquedas. Espera un minuto." });
+    try {
+      const body = await readBody(req);
+      const serverQuery = String(body.server || "").trim();
+      const playerQuery = String(body.player || "").trim();
+      if (serverQuery.length < 2 || serverQuery.length > 180) {
+        return send(res, 400, { error: "Introduce el nombre o la IP del servidor." });
+      }
+      const isSteamId = /^7656119\d{10}$/.test(playerQuery);
+      if (!playerQuery || playerQuery.length > 100 || (!isSteamId && playerQuery.length < 2)) {
+        return send(res, 400, { error: "Introduce un nombre de jugador o un SteamID64 válido." });
+      }
+      if (/^\d{17}$/.test(playerQuery) && !isSteamId) {
+        return send(res, 400, { error: "El SteamID64 no tiene un formato válido." });
+      }
+      const bmToken = process.env.BATTLEMETRICS_TOKEN;
+      if (!bmToken) return send(res, 503, { error: "Falta BATTLEMETRICS_TOKEN en Render." });
+      const headers = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
+      const serverUrl = new URL("https://api.battlemetrics.com/servers");
+      serverUrl.searchParams.set("filter[search]", serverQuery);
+      serverUrl.searchParams.set("filter[game]", "rust");
+      serverUrl.searchParams.set("page[size]", "30");
+      const serverResponse = await fetch(serverUrl, { headers, signal: AbortSignal.timeout(9000) });
+      if (!serverResponse.ok) {
+        const detail = (await serverResponse.text()).slice(0, 350);
+        return send(res, serverResponse.status === 403 ? 503 : 502, {
+          error: serverResponse.status === 403
+            ? "BattleMetrics no permite consultar servidores con el token actual (403)."
+            : "No se pudo localizar el servidor en BattleMetrics (HTTP " + serverResponse.status + ").",
+          detail
+        });
+      }
+      const serverJson = await serverResponse.json();
+      const serverRows = (serverJson.data || []).map(item => {
+        const a = item.attributes || {};
+        return {
+          id: String(item.id),
+          name: a.name || "Servidor Rust",
+          ip: a.ip || a.address || "",
+          port: a.port || null,
+          players: a.players ?? null,
+          maxPlayers: a.maxPlayers ?? null
+        };
+      });
+      const normalize = value => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+      const queryNorm = normalize(serverQuery);
+      const exactServers = serverRows.filter(item =>
+        normalize(item.name) === queryNorm ||
+        normalize(item.ip) === queryNorm ||
+        normalize(item.ip + (item.port ? ":" + item.port : "")) === queryNorm
+      );
+      const candidates = exactServers.length ? exactServers : serverRows;
+      if (!candidates.length) {
+        return send(res, 404, { error: "No se encontró ningún servidor Rust que coincida con ese nombre o IP." });
+      }
+      if (candidates.length > 1) {
+        return send(res, 409, {
+          error: "Hay varios servidores que coinciden. Escribe el nombre más completo o la IP para identificar uno.",
+          servers: candidates.slice(0, 8).map(item => ({
+            ...item,
+            url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(item.id)
+          }))
+        });
+      }
+      const selectedServer = candidates[0];
+      const sessionsUrl = new URL(
+        "https://api.battlemetrics.com/servers/" +
+        encodeURIComponent(selectedServer.id) + "/relationships/sessions"
+      );
+      sessionsUrl.searchParams.set("include", "player");
+      sessionsUrl.searchParams.set("page[size]", "100");
+      const cutoff = Date.now() - 60 * 60_000;
+      let nextUrl = sessionsUrl.toString();
+      const sessions = [];
+      const playersById = new Map();
+      let pagesRead = 0;
+      while (nextUrl && pagesRead < 5) {
+        const parsedNext = new URL(nextUrl);
+        if (parsedNext.origin !== "https://api.battlemetrics.com") {
+          throw new Error("BattleMetrics devolvió una paginación no válida.");
+        }
+        const response = await fetch(parsedNext, { headers, signal: AbortSignal.timeout(9000) });
+        if (!response.ok) {
+          const detail = (await response.text()).slice(0, 350);
+          return send(res, response.status === 403 ? 503 : 502, {
+            error: response.status === 403
+              ? "BattleMetrics denegó el historial de sesiones de ese servidor (403)."
+              : "No se pudo consultar el historial del servidor (HTTP " + response.status + ").",
+            detail
+          });
+        }
+        const page = await response.json();
+        sessions.push(...(page.data || []));
+        for (const resource of page.included || []) {
+          if (resource.type === "player") playersById.set(String(resource.id), resource);
+        }
+        nextUrl = page.links?.next || null;
+        pagesRead++;
+        if (!(page.data || []).length) break;
+      }
+      const matches = [];
+      const seenSessions = new Set();
+      for (const session of sessions) {
+        const attrs = session.attributes || {};
+        const playerId = session.relationships?.player?.data?.id;
+        if (!playerId) continue;
+        const player = playersById.get(String(playerId));
+        if (!player) continue;
+        const playerName = player.attributes?.name || "Jugador sin nombre";
+        const identifiers = player.attributes?.identifiers || [];
+        const hasSteamId = identifiers.some(identifier =>
+          String(identifier?.identifier || identifier?.value || identifier || "") === playerQuery
+        );
+        const nameMatch = !isSteamId && normalize(playerName) === normalize(playerQuery);
+        if (!(isSteamId ? hasSteamId : nameMatch)) continue;
+        const start = attrs.start || attrs.firstTime || null;
+        const stop = attrs.stop || attrs.lastTime || null;
+        const startMs = start ? Date.parse(start) : NaN;
+        const stopMs = stop ? Date.parse(stop) : NaN;
+        const active = !stop && Number.isFinite(startMs) && startMs <= Date.now() + 5 * 60_000;
+        const activityMs = Number.isFinite(stopMs) ? stopMs : Number.isFinite(startMs) ? startMs : NaN;
+        if (!active && (!Number.isFinite(activityMs) || activityMs < cutoff || activityMs > Date.now() + 5 * 60_000)) continue;
+        const key = String(session.id);
+        if (seenSessions.has(key)) continue;
+        seenSessions.add(key);
+        matches.push({
+          sessionId: key,
+          playerId: String(playerId),
+          playerName,
+          profileUrl: "https://www.battlemetrics.com/players/" + encodeURIComponent(playerId),
+          start: Number.isFinite(startMs) ? new Date(startMs).toISOString() : null,
+          end: Number.isFinite(stopMs) ? new Date(stopMs).toISOString() : null,
+          active,
+          activityAt: Number.isFinite(activityMs) ? new Date(activityMs).toISOString() : null
+        });
+      }
+      matches.sort((a, b) => Number(b.active) - Number(a.active) ||
+        Date.parse(b.activityAt || b.start || 0) - Date.parse(a.activityAt || a.start || 0));
+      const payload = {
+        server: {
+          ...selectedServer,
+          url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(selectedServer.id)
+        },
+        playerQuery,
+        searchType: isSteamId ? "steamid64" : "name",
+        windowMinutes: 60,
+        sessionsChecked: sessions.length,
+        pagesRead,
+        historyMayBePartial: Boolean(nextUrl),
+        matches
+      };
+      return send(res, 200, payload);
+    } catch (error) {
+      console.error("[SERVER PLAYER SEARCH]", error);
+      return send(res, 502, {
+        error: error?.name === "TimeoutError"
+          ? "BattleMetrics tardó demasiado en responder. Inténtalo de nuevo."
+          : (error.message || "No se pudo completar la búsqueda en ese servidor.")
+      });
+    }
+  }
+
   if (req.method === "POST" && url.pathname === "/api/players/search") {
     console.log("[PLAYER SEARCH] Solicitud recibida");
     if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas búsquedas. Espera un minuto e inténtalo de nuevo." });
