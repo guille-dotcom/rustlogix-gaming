@@ -8,7 +8,73 @@ const RAID_DATA = [
   {id:"garage-door",name:"Puerta de garaje",group:"PUERTAS",hp:600,counts:{rocket:3,c4:2,satchel:9,ammo:150,beancan:42},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propane:3},sulfur:2700,plan:"3 bombas explosivas de propano"},
   {id:"armored-door",name:"Puerta blindada",group:"PUERTAS",hp:1000,counts:{rocket:5,c4:3,satchel:15,ammo:250,beancan:69},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propane:5},sulfur:4500,plan:"5 bombas explosivas de propano"},
   {id:"high-stone",name:"Muro externo de piedra",group:"EXTERIORES",hp:500,counts:{rocket:4,c4:2,satchel:10,ammo:173,beancan:46},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propane:4},sulfur:3600,plan:"4 bombas explosivas de propano"}
+
 ];
+// Objetivos adicionales del catálogo de raid vanilla.
+function addRaidTarget(id,name,group,hp,counts,best){
+ RAID_DATA.push({id,name,group,hp,counts,best,sulfur:0,plan:"Consulta los métodos disponibles"});
+}
+const RAID_EXTRA = [
+ ["wood-double","Puerta doble de madera","PUERTAS",200,{rocket:1,c4:1,satchel:2,ammo:19},{ammo:19}],
+ ["sheet-double","Puerta doble de chapa","PUERTAS",250,{rocket:2,c4:1,satchel:4,ammo:63},{ammo:63}],
+ ["armored-double","Puerta doble blindada","PUERTAS",1000,{rocket:5,c4:3,satchel:15,ammo:250},{ammo:250}],
+ ["industrial-garage","Puerta de garaje industrial","PUERTAS",600,{rocket:3,c4:2,satchel:9,ammo:150},{ammo:150}],
+ ["ladder-hatch","Trampilla de escalera","TRAMPILLAS",250,{rocket:2,c4:1,satchel:4,ammo:63},{ammo:63}],
+ ["armored-ladder-hatch","Trampilla de escalera blindada","TRAMPILLAS",1000,{rocket:5,c4:3,satchel:15,ammo:250},{ammo:250}],
+ ["prison-gate","Puerta de celda","PUERTAS Y PORTONES",300,{rocket:2,c4:1,satchel:5,ammo:75},{ammo:75}],
+ ["chainlink-gate","Portón de valla metálica","PUERTAS Y PORTONES",75,{rocket:1,c4:1,satchel:1,ammo:15},{ammo:15}],
+ ["shop-front","Fachada de tienda","MARCOS Y FACHADAS",500,{rocket:1,c4:1,satchel:3,ammo:45},{ammo:45}],
+ ["factory-door","Puerta de fábrica","PUERTAS",250,{rocket:2,c4:1,satchel:4,ammo:63},{ammo:63}],
+ ["wood-window-bars","Rejas de ventana de madera","VENTANAS Y TRONERAS",250,{rocket:2,c4:1,satchel:3,ammo:48},{ammo:48}],
+ ["metal-window-bars","Rejas de ventana metálicas","VENTANAS Y TRONERAS",500,{rocket:4,c4:2,satchel:12,ammo:200},{c4:2}],
+ ["reinforced-glass","Ventana de vidrio reforzado","VENTANAS Y TRONERAS",500,{rocket:4,c4:2,satchel:12,ammo:200},{c4:2}],
+ ["strengthened-glass","Ventana de vidrio reforzado ligero","VENTANAS Y TRONERAS",350,{rocket:3,c4:2,satchel:9,ammo:140},{ammo:140}],
+ ["wood-shutter","Contraventana de madera","VENTANAS Y TRONERAS",200,{rocket:1,c4:1,satchel:1,ammo:22,hv:2},{hv:2}],
+ ["metal-embrasure","Tronera metálica horizontal","VENTANAS Y TRONERAS",500,{rocket:4,c4:2,satchel:13,ammo:167},{ammo:167}],
+ ["high-wood","Muro externo alto de madera","EXTERIORES",500,{rocket:3,c4:2,satchel:6,ammo:96},{ammo:96}],
+ ["high-wood-gate","Portón externo alto de madera","EXTERIORES",500,{rocket:3,c4:2,satchel:6,ammo:96},{ammo:96}],
+ ["high-stone-gate","Portón externo alto de piedra","EXTERIORES",500,{rocket:4,c4:2,satchel:10,ammo:182},{c4:2}],
+ ["high-ice","Muro externo alto de hielo","EXTERIORES",500,{rocket:4,c4:2,satchel:10,ammo:182},{c4:2}],
+ ["prison-wall","Muro de celda","EXTERIORES Y VALLAS",300,{rocket:2,c4:1,satchel:5,ammo:75},{ammo:75}],
+ ["chainlink-fence","Valla metálica","EXTERIORES Y VALLAS",100,{rocket:1,c4:1,satchel:2,ammo:20},{ammo:20}],
+ ["netting","Red metálica","EXTERIORES Y VALLAS",100,{rocket:1,c4:1,satchel:1,ammo:10},{ammo:10}],
+ ["floor-grill","Rejilla de suelo","VENTANAS Y TRONERAS",250,{rocket:2,c4:1,satchel:4,ammo:63},{ammo:63}],
+ ["auto-turret","Torreta automática","DEFENSAS",1000,{rocket:4,c4:2,satchel:4,ammo:106,hv:3},{hv:3}],
+ ["flame-turret","Torreta lanzallamas","DEFENSAS",300,{rocket:2,c4:1,satchel:2,ammo:32,hv:1},{hv:1}],
+ ["sam-site","Sitio SAM","DEFENSAS",1000,{rocket:4,c4:2,satchel:4,ammo:200},{satchel:4}],
+ ["shotgun-trap","Trampa de escopeta","DEFENSAS",300,{rocket:2,c4:1,satchel:2,ammo:32,hv:1},{hv:1}],
+ ["metal-barricade","Barricada metálica","DEFENSAS",600,{rocket:3,c4:2,satchel:8,ammo:109},{ammo:109}],
+ ["concrete-barricade","Barricada de hormigón","DEFENSAS",500,{rocket:2,c4:1,satchel:3,ammo:52,beancan:10},{beancan:10}],
+ ["tool-cupboard","Armario de herramientas (TC)","ALMACENAMIENTO Y OBJETOS",100,{rocket:1,c4:1,satchel:1,ammo:9},{ammo:9}],
+ ["large-box","Caja grande de madera","ALMACENAMIENTO Y OBJETOS",300,{rocket:1,c4:1,satchel:2,ammo:32,hv:2},{hv:2}],
+ ["small-box","Caja de madera","ALMACENAMIENTO Y OBJETOS",150,{rocket:1,c4:1,satchel:1,ammo:16,hv:1},{hv:1}],
+ ["locker","Taquilla","ALMACENAMIENTO Y OBJETOS",500,{rocket:2,c4:1,satchel:2,ammo:53,hv:3},{hv:3}],
+ ["vending-machine","Máquina expendedora","ALMACENAMIENTO Y OBJETOS",1250,{rocket:10,c4:5,satchel:29,ammo:499},{c4:5}],
+ ["fridge","Refrigerador","ALMACENAMIENTO Y OBJETOS",200,{rocket:1,c4:1,satchel:1,ammo:22,hv:2},{hv:2}],
+ ["coffin","Ataúd","ALMACENAMIENTO Y OBJETOS",300,{rocket:1,c4:1,satchel:2,ammo:32,hv:2},{hv:2}],
+ ["workbench-1","Mesa de trabajo nivel 1","FABRICACIÓN Y OBJETOS",500,{rocket:2,c4:1,satchel:2,ammo:53,hv:3},{hv:3}],
+ ["workbench-2","Mesa de trabajo nivel 2","FABRICACIÓN Y OBJETOS",500,{rocket:4,c4:2,satchel:13,ammo:167},{ammo:167}],
+ ["workbench-3","Mesa de trabajo nivel 3","FABRICACIÓN Y OBJETOS",750,{rocket:6,c4:3,satchel:19,ammo:250},{ammo:250}],
+ ["furnace","Horno","FABRICACIÓN Y OBJETOS",500,{rocket:2,c4:1,satchel:2,ammo:53},{satchel:2}],
+ ["large-furnace","Horno grande","FABRICACIÓN Y OBJETOS",1500,{rocket:5,c4:3,satchel:6,ammo:159,hv:8},{hv:8}],
+ ["large-battery","Batería recargable grande","ENERGÍA Y OBJETOS",100,{rocket:1,c4:1,satchel:1,ammo:35},{ammo:35}],
+ ["research-table","Mesa de investigación","FABRICACIÓN Y OBJETOS",200,{rocket:1,c4:1,satchel:1,ammo:22,hv:2},{hv:2}],
+ ["oil-refinery","Refinería de petróleo pequeña","FABRICACIÓN Y OBJETOS",1500,{rocket:5,c4:3,satchel:6,ammo:159},{satchel:6}]
+];
+for(const row of RAID_EXTRA) addRaidTarget(...row);
+const BLOCK_ALIASES = [
+ ["foundation","Cimiento cuadrado"],["triangle-foundation","Cimiento triangular"],
+ ["floor","Suelo / techo"],["triangle-floor","Suelo / techo triangular"],
+ ["wall-frame","Marco de pared"],["door-frame","Marco de puerta"],
+ ["window-frame","Marco de ventana"],["half-wall","Media pared"],
+ ["low-wall","Pared baja"],["stairs","Escalera"],["triangle-stairs","Escalera triangular"]
+];
+for(const [suffix,label] of BLOCK_ALIASES){
+ for(const [tier,sourceId] of [["Madera","wood-wall"],["Piedra","stone-wall"],["Chapa","metal-wall"],["Blindado","armored-wall"]]){
+  const source=RAID_DATA.find(x=>x.id===sourceId);
+  addRaidTarget(tier.toLowerCase()+"-"+suffix,label+" de "+tier.toLowerCase(),"PIEZAS DE CONSTRUCCIÓN",source.hp,{...source.counts},{...source.best});
+ }
+}
 const EXPLOSIVES = [
   {id:"rocket",name:"Cohete",sulfur:1400},{id:"c4",name:"C4",sulfur:2200},
   {id:"satchel",name:"Carga explosiva (Satchel)",sulfur:480},{id:"ammo",name:"Munición explosiva 5.56",sulfur:25},
