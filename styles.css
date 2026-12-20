@@ -463,3 +463,34 @@ body.lol-modal-open{overflow:hidden}
 .lol-matchup-picker input[list]{display:block;width:100%;min-width:0;min-height:44px;padding:12px;border:1px solid #424754;border-radius:4px;background:#0c1018;color:#f2f0e9;font:700 11px Inter,sans-serif;line-height:1.3;outline:none}
 .lol-matchup-picker input[list]:focus{border-color:#c8ad72;box-shadow:0 0 0 2px #c8ad7220}
 .lol-matchup-picker input[list]::placeholder{color:#858d9c;font-weight:500}
+
+
+/* BUSCADOR DE JUGADORES RUST */
+.rust-player-search-panel{padding:clamp(16px,3vw,26px);border:1px solid #c8ad7040;border-radius:5px;background:linear-gradient(135deg,#c8ad720c,#ffffff03)}
+.rust-player-search-form>label,.rust-player-server-heading{display:block;margin-bottom:9px;color:#d8c18b;font-size:9px;font-weight:900;letter-spacing:1px}
+.rust-player-search-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.rust-player-search-controls input{min-width:0;min-height:46px;padding:12px;border:1px solid #424754;border-radius:4px;background:#0c1018;color:#f2f0e9;font:700 12px Inter,sans-serif}
+.rust-player-search-controls input:focus{outline:none;border-color:#c8ad72;box-shadow:0 0 0 2px #c8ad7220}
+.rust-player-search-controls button{padding:0 18px;border:1px solid #c8ad72;border-radius:4px;background:#c8ad72;color:#10131b;font-size:9px;font-weight:900;letter-spacing:.7px;cursor:pointer}
+.rust-player-search-controls button:disabled{opacity:.55;cursor:wait}
+.rust-player-search-status{margin:13px 0;color:#aeb5c2;font-size:11px;line-height:1.7}
+.rust-player-steam-profile{display:flex;align-items:center;gap:14px;margin:20px 0;padding:14px;border:1px solid #ffffff18;border-radius:4px;background:#090d16a8}
+.rust-player-steam-profile img,.rust-player-avatar-fallback{width:58px;height:58px;border-radius:4px;object-fit:cover;background:#171d29}
+.rust-player-avatar-fallback{display:grid;place-items:center;color:#d8c18b;font-size:10px;font-weight:900}
+.rust-player-steam-profile small,.rust-player-result-heading small{color:#c8ad72;font-size:8px;font-weight:900;letter-spacing:1px}
+.rust-player-steam-profile h3,.rust-player-result h3{margin:4px 0;color:#f2f0e9;font-size:18px}
+.rust-player-steam-profile a,.rust-player-profile-link{color:#d8c18b;font-size:9px;font-weight:900;letter-spacing:.6px;text-decoration:none}
+.rust-player-matches-heading{margin:18px 0 10px;color:#aeb5c2;font-size:9px;font-weight:900;letter-spacing:.8px}
+.rust-player-matches-heading b{color:#e2c98e;font-size:18px;margin-right:6px}
+.rust-player-result{margin:12px 0;padding:16px;border:1px solid #ffffff18;border-radius:4px;background:#090d16a8}
+.rust-player-result-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rust-player-result-heading>span{color:#d8c18b;font-size:8px;font-weight:900;letter-spacing:.6px}
+.rust-player-result ol{display:grid;gap:8px;margin:10px 0 14px;padding:0;list-style:none}
+.rust-player-result li{display:flex;align-items:center;gap:10px;color:#d6d9e0;font-size:11px}
+.rust-player-result li span{display:grid;place-items:center;width:22px;height:22px;border:1px solid #c8ad7040;border-radius:3px;color:#e2c98e;font-size:9px}
+.rust-player-result li a{color:#d6d9e0;text-decoration:none}
+.rust-player-result li a:hover{color:#e2c98e}
+.rust-player-no-server,.rust-player-empty{color:#9da5b4!important;font-size:11px;line-height:1.6}
+.rust-player-profile-link{display:inline-block;margin-top:4px}
+.rust-player-disclaimer{margin-top:16px;color:#8f98a8;font-size:9px;line-height:1.7}
+@media(max-width:560px){.rust-player-search-controls{grid-template-columns:1fr}.rust-player-search-controls button{min-height:44px}.rust-player-result-heading{align-items:flex-start;flex-direction:column}}
