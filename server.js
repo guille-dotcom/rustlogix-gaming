@@ -348,6 +348,42 @@ const server = http.createServer(async (req, res) => {
         ? Math.floor(rustSeconds / 60)
         : null;
 
+      // BattleMetrics usa este endpoint en su propia ficha pública.
+      // timePlayed viene en segundos y representa el total histórico del juego;
+      // el rango start/stop solo limita los puntos diarios de history.
+      let statisticsAttributes = null;
+      try {
+        const stop = new Date();
+        const start = new Date(stop.getTime() - 30 * 24 * 60 * 60 * 1000);
+        const statisticsUrl = new URL(
+          "https://www.battlemetrics.com/_api/players/" +
+          encodeURIComponent(playerId) + "/time-played-statistics"
+        );
+        statisticsUrl.searchParams.set("start", start.toISOString());
+        statisticsUrl.searchParams.set("stop", stop.toISOString());
+        const statisticsResponse = await fetch(statisticsUrl, {
+          headers: {
+            "Accept": "application/json, text/plain, */*",
+            "User-Agent": "Mozilla/5.0 (compatible; RustLogix/1.0)"
+          },
+          signal: AbortSignal.timeout(9000)
+        });
+        if (statisticsResponse.ok) {
+          const statisticsJson = await statisticsResponse.json();
+          statisticsAttributes = (statisticsJson?.data || [])
+            .find(item => item?.relationships?.game?.data?.id === "rust" ||
+              String(item?.id || "").endsWith(":rust"))?.attributes || null;
+          const seconds = Number(statisticsAttributes?.timePlayed);
+          if (Number.isFinite(seconds) && seconds >= 0) {
+            totalRustPlaytime = Math.floor(seconds / 60);
+          }
+        } else {
+          console.warn("BattleMetrics time-played-statistics HTTP:", statisticsResponse.status);
+        }
+      } catch (statisticsError) {
+        console.warn("BattleMetrics time-played-statistics unavailable:", statisticsError?.message || statisticsError);
+      }
+
       // Si la API no entrega el acumulado, leer el elemento <time datetime="PT...">
       // que BattleMetrics muestra en la ficha pública del jugador.
       if (totalRustPlaytime === null) {
@@ -432,8 +468,8 @@ const server = http.createServer(async (req, res) => {
       }
       const playtimePartial = Boolean(nextPage);
       const profile = {
-        firstSeen: profileAttributes.createdAt || null,
-        lastSeen: profileAttributes.updatedAt || null,
+        firstSeen: profileAttributes.createdAt || statisticsAttributes?.firstSeen || null,
+        lastSeen: profileAttributes.updatedAt || statisticsAttributes?.lastSeen || null,
         private: Boolean(profileAttributes.private),
         positiveMatch: profileAttributes.positiveMatch ?? null,
         flags: profileFlags,
