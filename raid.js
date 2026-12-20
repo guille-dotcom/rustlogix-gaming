@@ -82,11 +82,17 @@ function renderCompare(){
  const methods=EXPLOSIVES.map(e=>{
   const count=item.counts[e.id]??extra[e.id]??null;
   if(count===null||e.sulfur===null||e.ineffective||e.id==="molotov")return null;
-  const cost=e.id==="ammo"?Math.ceil(count/2)*50:count*e.sulfur;
+  const mats=getExplosiveMaterials(e.id,count);
+  const cost=mats.sulfur;
   let note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"||e.id==="beancan"?"Puede fallar (dud)":e.id==="propane"?"Requiere bombona vacía y banco de trabajo nivel 2":"";
-  return {e,count,cost,note};
+  return {e,count,cost,note,mats};
  }).filter(Boolean).sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name)).slice(0,5);
- compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note})=>'<tr><td><b>'+escapeHtml(e.name)+'</b><small>'+fmt(e.sulfur)+" azufre por unidad"+(e.id==="ammo"?" · coste por lote de 2":"")+'</small></td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+note+'</td></tr>').join(""):'<tr><td colspan="4">No hay cinco métodos con cantidades y costes verificados para esta estructura.</td></tr>';
+ compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note,mats})=>{
+  const details=["Pólvora: "+fmt(mats.gunpowder),"Carbón: "+fmt(mats.charcoal)];
+  if(mats.lowGrade)details.push("Comb. baja calidad: "+fmt(mats.lowGrade));
+  if(mats.propaneTanks)details.push("Bombonas vacías: "+fmt(mats.propaneTanks));
+  return '<tr><td><b>'+escapeHtml(e.name)+'</b><small>'+fmt(cost)+" azufre total"+(e.id==="ammo"?" · coste por lote de 2":"")+'</small><small class="raid-material-detail">'+details.join(" · ")+'</small></td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+note+'</td></tr>';
+ }).join(""):'<tr><td colspan="4">No hay cinco métodos con cantidades y costes verificados para esta estructura.</td></tr>';
  renderMelee();
 }
 function renderMelee(){
@@ -98,19 +104,35 @@ function renderMelee(){
  label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+(isDoor?"SIN LADO DÉBIL (PROTECCIÓN EXTERIOR)":side==="soft"?"LADO DÉBIL / INTERIOR":"LADO FUERTE / EXTERIOR");
  body.innerHTML=data[side].map(([tool,hits,time,worn],i)=>'<tr><td><b>'+escapeHtml(tool)+'</b>'+(i===0?'<small>Más rápido en esta lista</small>':'')+'</td><td>'+fmt(hits)+'</td><td>'+time+'</td><td>'+fmt(worn)+'</td></tr>').join("");
 }
+function getExplosiveMaterials(id,count){
+  const recipes={
+    c4:{sulfur:2200,gunpowder:1000,lowGrade:60},
+    rocket:{sulfur:1400,gunpowder:650,lowGrade:30},
+    satchel:{sulfur:480,gunpowder:240},
+    ammo:{sulfur:50,gunpowder:20,batch:2},
+    beancan:{sulfur:120,gunpowder:60},
+    propane:{sulfur:900,gunpowder:450,lowGrade:20,propaneTanks:1}
+  };
+  const recipe=recipes[id];
+  if(!recipe)return {sulfur:count*(EXPLOSIVES.find(x=>x.id===id)?.sulfur||0),gunpowder:0,charcoal:0,lowGrade:0,propaneTanks:0};
+  const units=recipe.batch?Math.ceil(count/recipe.batch):count;
+  const gunpowder=units*recipe.gunpowder;
+  return {sulfur:units*recipe.sulfur,gunpowder,charcoal:gunpowder*2,lowGrade:units*(recipe.lowGrade||0),propaneTanks:units*(recipe.propaneTanks||0)};
+}
 function getCraftingMaterials(){
   const totals={sulfur:0,charcoal:0,gunpowder:0,lowGrade:0,propaneTanks:0};
   for(const entry of plan){
     const best=RAID_DATA.find(x=>x.id===entry.id).best;
-    const c4=(best.c4||0)*entry.amount, rockets=(best.rocket||0)*entry.amount, satchels=(best.satchel||0)*entry.amount, ammo=(best.ammo||0)*entry.amount, beans=(best.beancan||0)*entry.amount, propane=(best.propane||0)*entry.amount;
-    totals.sulfur+=c4*2200+rockets*1400+satchels*480+Math.ceil(ammo/2)*50+beans*120+propane*900;
-    totals.gunpowder+=c4*1000+rockets*650+satchels*240+Math.ceil(ammo/2)*20+beans*60+propane*450;
-    totals.lowGrade+=c4*60+rockets*30+propane*20;
-    totals.propaneTanks+=propane;
+    for(const [id,count] of Object.entries(best)){
+      if(count<=0)continue;
+      const mats=getExplosiveMaterials(id,count*entry.amount);
+      totals.sulfur+=mats.sulfur;
+      totals.gunpowder+=mats.gunpowder;
+      totals.charcoal+=mats.charcoal;
+      totals.lowGrade+=mats.lowGrade;
+      totals.propaneTanks+=mats.propaneTanks;
+    }
   }
-  // Mesa de mezclas: 20 azufre + 20 carbón producen 10 de pólvora.
-  // El carbón necesario equivale a 2 por cada unidad de pólvora.
-  totals.charcoal=totals.gunpowder*2;
   return totals;
 }
 function renderMaterials(){
