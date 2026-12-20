@@ -243,10 +243,12 @@ const server = http.createServer(async (req, res) => {
 
       let json = null;
       let lastStatus = 502;
+      let lastError = "";
       for (const sessionsUrl of [filteredUrl, relationshipUrl]) {
         const response = await fetch(sessionsUrl, { headers, signal: AbortSignal.timeout(8000) });
         if (!response.ok) {
           lastStatus = response.status;
+          lastError = (await response.text()).slice(0, 300);
           continue;
         }
         const candidate = await response.json();
@@ -254,10 +256,14 @@ const server = http.createServer(async (req, res) => {
         if ((candidate?.data || []).length) break;
       }
       if (!json) {
-        return send(res, lastStatus, { error: lastStatus === 403
-          ? "BattleMetrics permite encontrar el perfil, pero no autoriza consultar su historial de sesiones con este token."
-          : "BattleMetrics no pudo devolver el historial de sesiones." });
+        return send(res, lastStatus, {
+          error: lastStatus === 403
+            ? "BattleMetrics denegó el historial (403)."
+            : "BattleMetrics rechazó las consultas de historial (HTTP " + lastStatus + ").",
+          detail: lastError
+        });
       }
+      if (!(json?.data || []).length) return send(res, 200, { servers: [], message: "BattleMetrics no registra sesiones públicas para este perfil." });
 
       const names = new Map((json?.included || [])
         .filter(item => item.type === "server")
