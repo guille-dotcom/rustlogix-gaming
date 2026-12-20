@@ -789,7 +789,8 @@ const server = http.createServer(async (req, res) => {
         .filter(([, server]) => String(server.relationships?.game?.data?.id || "").toLowerCase() === "rust");
       const rustServerIds = rustServers.map(([serverId]) => serverId);
       const validRustTimes = rustServers
-        .map(([, server]) => Number(server.meta?.timePlayed))
+        .filter(([, server]) => server.meta?.timePlayed !== undefined && server.meta?.timePlayed !== null)
+        .map(([, server]) => Number(server.meta.timePlayed))
         .filter(seconds => Number.isFinite(seconds) && seconds >= 0);
       const relationshipCoverageComplete = relationshipServerIds.size > 0 &&
         !relationshipHasMorePages &&
@@ -797,9 +798,18 @@ const server = http.createServer(async (req, res) => {
       const allRustTimesAvailable = rustServers.length > 0 &&
         validRustTimes.length === rustServers.length &&
         relationshipCoverageComplete;
-      // Fallback conservador si el Overview directo no entrega estadísticas.
+      // La respuesta agregada puede incluir todos los servidores aunque la
+      // relación /relationships/servers no esté disponible (por ejemplo, HTTP 405).
+      // Si la paginación agregada terminó y todos los servidores Rust incluidos
+      // tienen meta.timePlayed, podemos calcular el total con cobertura completa.
+      const aggregateRustTimesComplete = !aggregateHasMorePages &&
+        rustServers.length > 0 &&
+        validRustTimes.length === rustServers.length;
       const rustSeconds = validRustTimes.reduce((sum, seconds) => sum + seconds, 0);
-      if (totalRustPlaytime === null && allRustTimesAvailable) {
+      if (totalRustPlaytime === null && aggregateRustTimesComplete) {
+        totalRustPlaytime = Math.round(rustSeconds / 60);
+        totalRustPlaytimeSource = "battlemetrics_aggregate";
+      } else if (totalRustPlaytime === null && allRustTimesAvailable) {
         totalRustPlaytime = Math.round(rustSeconds / 60);
         totalRustPlaytimeSource = "server_relationships_fallback";
       }
