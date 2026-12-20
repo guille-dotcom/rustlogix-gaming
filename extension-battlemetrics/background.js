@@ -8,7 +8,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "RUSTLOGIX_LOOKUP_PROFILE") {
     const requestId = String(message.requestId || "");
     const profileUrl = String(message.profileUrl || "");
-    if (!/^https:\/\/www\\.battlemetrics\\.com\/players\/\\d+\/?$/.test(profileUrl)) {
+    if (!/^https:\/\/www\.battlemetrics\.com\/players\/\d+\/?$/.test(profileUrl)) {
       sendResponse({ ok: false, error: "URL de perfil BattleMetrics no válida." });
       return false;
     }
