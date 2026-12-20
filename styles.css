@@ -490,6 +490,7 @@ body.lol-modal-open{overflow:hidden}
 .rust-player-result li span{display:grid;place-items:center;width:22px;height:22px;border:1px solid #c8ad7040;border-radius:3px;color:#e2c98e;font-size:9px}
 .rust-player-result li a{color:#d6d9e0;text-decoration:none}
 .rust-player-result li a:hover{color:#e2c98e}
+.rust-player-server-info{display:flex;flex-direction:column;gap:4px;min-width:0}.rust-player-server-info small{color:#929baa;font-size:9px;line-height:1.4}.rust-player-server-info a{font-weight:700}
 .rust-player-no-server,.rust-player-empty{color:#9da5b4!important;font-size:11px;line-height:1.6}
 .rust-player-profile-link{display:inline-block;margin-top:4px}
 .rust-player-disclaimer{margin-top:16px;color:#8f98a8;font-size:9px;line-height:1.7}
