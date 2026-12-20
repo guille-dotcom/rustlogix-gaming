@@ -11,6 +11,22 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[char]));
 
+  function relativeDate(value) {
+    if (!value) return "No disponible";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "No disponible";
+    const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+    const units = [
+      ["year", 31536000], ["month", 2592000], ["week", 604800],
+      ["day", 86400], ["hour", 3600], ["minute", 60]
+    ];
+    const formatter = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+    for (const [unit, size] of units) {
+      if (Math.abs(seconds) >= size || unit === "minute") return formatter.format(Math.round(seconds / size), unit);
+    }
+    return "ahora";
+  }
+
   function render(data) {
     const steam = data.steam;
     const cards = (data.matches || []).map((player, index) => {
@@ -22,9 +38,12 @@
       return `
         <article class="rust-player-result">
           <div class="rust-player-result-heading"><div><small>COINCIDENCIA #${index + 1}</small><h3>${escapeHtml(player.name)}</h3></div><span> NOMBRE IDÉNTICO </span></div>
-          <div class="rust-player-playtime" aria-label="Horas jugadas">
-            <div><small>HORAS BATTLEMETRICS</small><strong class="rust-player-bm-hours">Calculando…</strong><em class="rust-player-bm-note">Según sesiones registradas</em></div>
-            <div><small>HORAS STEAM · RUST</small><strong>${steam.rustHours === null || steam.rustHours === undefined ? "No disponible" : escapeHtml(steam.rustHours.toLocaleString("es-CL") + " h")}</strong><em>${steam.rustHours === null || steam.rustHours === undefined ? "Detalles de juego privados o no disponibles" : "Tiempo registrado por Steam"}</em></div>
+          <div class="rust-player-overview" aria-label="BattleMetrics player overview">
+            <h4>${escapeHtml(player.name)} Overview</h4>
+            <section><h5>Details</h5><dl><div><dt>First Seen</dt><dd class="rust-player-first-seen">Consultando…</dd></div><div><dt>Last Seen</dt><dd class="rust-player-last-seen">Consultando…</dd></div></dl></section>
+            <section><h5>Flags</h5><ul class="rust-player-flags"><li>Consultando…</li></ul></section>
+            <section><h5>Notes</h5><div class="rust-player-notes">Consultando…</div></section>
+            <section class="rust-player-game-section"><h5>Time played by game</h5><div class="rust-player-game-card"><b>Rust</b><small>Total Time Played</small><strong class="rust-player-rust-total">No disponible</strong><dl><div><dt>First Seen</dt><dd class="rust-player-rust-first">No disponible</dd></div><div><dt>Last Seen</dt><dd class="rust-player-rust-last">No disponible</dd></div></dl></div></section>
           </div>
           <div class="rust-player-server-heading">ÚLTIMOS 3 SERVIDORES REGISTRADOS</div>
           <ol>${servers}</ol>
@@ -55,12 +74,25 @@
         ).join(" | ");
         throw new Error([data.error, diagnostics].filter(Boolean).join(" — ") || "No se pudieron cargar los servidores.");
       }
-      const hours = card.querySelector(".rust-player-bm-hours");
-      const note = card.querySelector(".rust-player-bm-note");
-      if (hours) hours.textContent = data.totalPlaytimeHours === undefined ? "No disponible" : Number(data.totalPlaytimeHours).toLocaleString("es-CL", { maximumFractionDigits: 1 }) + " h";
-      if (note && data.sessionCount !== undefined) note.textContent = data.playtimePartial
-        ? "Cálculo parcial · " + data.sessionCount + " sesiones"
-        : "Basado en " + data.sessionCount + " sesiones registradas";
+      const profile = data.profile || {};
+      const firstSeen = card.querySelector(".rust-player-first-seen");
+      const lastSeen = card.querySelector(".rust-player-last-seen");
+      const rustFirst = card.querySelector(".rust-player-rust-first");
+      const rustLast = card.querySelector(".rust-player-rust-last");
+      if (firstSeen) firstSeen.textContent = relativeDate(profile.firstSeen);
+      if (lastSeen) lastSeen.textContent = relativeDate(profile.lastSeen);
+      if (rustFirst) rustFirst.textContent = relativeDate(profile.firstSeen);
+      if (rustLast) rustLast.textContent = relativeDate(profile.lastSeen);
+      const flags = card.querySelector(".rust-player-flags");
+      if (flags) flags.innerHTML = (profile.flags || []).length
+        ? profile.flags.map(flag => "<li>" + escapeHtml(flag.name) + "</li>").join("")
+        : "<li>—</li>";
+      const notes = card.querySelector(".rust-player-notes");
+      if (notes) notes.textContent = (profile.notes || []).length
+        ? profile.notes.map(note => note.text).join(" · ")
+        : "—";
+      const total = card.querySelector(".rust-player-rust-total");
+      if (total) total.textContent = "No disponible";
       list.innerHTML = (data.servers || []).length
         ? data.servers.map((server, i) => {
           const lastSeen = server.active
@@ -73,10 +105,10 @@
         }).join("")
         : '<li class="rust-player-no-server">No hay sesiones recientes disponibles.</li>';
     } catch (error) {
-      const hours = card.querySelector(".rust-player-bm-hours");
-      const note = card.querySelector(".rust-player-bm-note");
-      if (hours) hours.textContent = "No disponible";
-      if (note) note.textContent = "BattleMetrics no entregó el historial";
+      const firstSeen = card.querySelector(".rust-player-first-seen");
+      const lastSeen = card.querySelector(".rust-player-last-seen");
+      if (firstSeen) firstSeen.textContent = "No disponible";
+      if (lastSeen) lastSeen.textContent = "No disponible";
       list.innerHTML = '<li class="rust-player-no-server">' + escapeHtml(error.message || "No se pudieron cargar los servidores.") + '</li>';
     }
   }
