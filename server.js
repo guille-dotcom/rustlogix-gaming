@@ -546,6 +546,11 @@ const server = http.createServer(async (req, res) => {
       const serverRelations = [];
       const rustSeconds = validRustTimes.reduce((sum, seconds) => sum + seconds, 0);
       const rustServerRecords = validRustTimes.length;
+      // Si BattleMetrics no entrega el total de Overview, mostrar la suma de
+      // los tiempos registrados en los servidores Rust como estimación.
+      if (totalRustPlaytime === null && validRustTimes.length > 0) {
+        totalRustPlaytime = Math.round(rustSeconds / 60);
+      }
 
       // Diagnóstico puntual para comprobar si BattleMetrics expone el total
       // histórico completo por servidor fuera de la relación incluida.
