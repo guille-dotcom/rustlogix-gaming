@@ -624,9 +624,9 @@ const server = http.createServer(async (req, res) => {
         );
         if (publicResponse.ok) {
           const publicHtml = await publicResponse.text();
-          const firstSeenSection = publicHtml.match(/First\\s*Seen[\\s\\S]{0,1800}?<time\\b[^>]*datetime=["']([^"']+)["']/i);
+          const firstSeenSection = publicHtml.match(/First\s*Seen[\s\S]{0,1800}?<time\b[^>]*datetime=["']([^"']+)["']/i);
           const firstSeenMatch = firstSeenSection?.[1] ||
-            publicHtml.match(/First\\s*Seen[\\s\\S]{0,1200}?datetime=["']([^"']+)["']/i)?.[1];
+            publicHtml.match(/First\s*Seen[\s\S]{0,1200}?datetime=["']([^"']+)["']/i)?.[1];
           if (firstSeenMatch && Number.isFinite(Date.parse(firstSeenMatch))) {
             publicFirstSeen = new Date(firstSeenMatch).toISOString();
           }
