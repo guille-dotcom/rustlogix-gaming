@@ -189,9 +189,12 @@
           const remainingMinutes = totalMinutes % 60;
           rustTotal.textContent = totalHours.toLocaleString("es-CL") + ":" + String(remainingMinutes).padStart(2, "0");
           rustTotal.title = "Suma aproximada del tiempo registrado en servidores Rust; puede ser inferior al Overview de BattleMetrics.";
+        } else if (data.rustPlaytimeStatus === "no_rust_servers" && Number(data.rustServerCount) === 0) {
+          rustTotal.textContent = "Sin registros de servidores Rust";
+          rustTotal.title = "BattleMetrics no devolvió servidores identificados como Rust para este perfil.";
         } else {
-          rustTotal.textContent = "No disponible";
-          rustTotal.title = "BattleMetrics no entregó tiempos de servidor para calcular una estimación.";
+          rustTotal.textContent = "No se pudo consultar";
+          rustTotal.title = "BattleMetrics no entregó datos suficientes para confirmar servidores Rust o calcular una estimación.";
         }
       }
       const firstSeen = card.querySelector(".rust-player-first-seen");
@@ -215,6 +218,11 @@
         }).join("")
         : '<li class="rust-player-no-server">No hay sesiones recientes disponibles.</li>';
     } catch (error) {
+      const rustTotal = card.querySelector(".rust-player-rust-total");
+      if (rustTotal) {
+        rustTotal.textContent = "No se pudo consultar";
+        rustTotal.title = error.message || "Falló la consulta a BattleMetrics.";
+      }
       const firstSeen = card.querySelector(".rust-player-first-seen");
       const lastSeen = card.querySelector(".rust-player-last-seen");
       if (firstSeen) firstSeen.textContent = "No disponible";
