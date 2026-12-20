@@ -257,8 +257,9 @@ const server = http.createServer(async (req, res) => {
       // Datos de la ficha pública del jugador, flags y notas disponibles para el token.
       const playerUrl = "https://api.battlemetrics.com/players/" + encodeURIComponent(playerId);
       const playerOverviewUrl = new URL(playerUrl);
+      // La ficha de BattleMetrics entrega el tiempo jugado en los metadatos
+      // de la relación jugador-servidor, no necesariamente en included.server.
       playerOverviewUrl.searchParams.set("include", "server,game");
-      playerOverviewUrl.searchParams.set("fields[server]", "name,address,status,private");
       const profileRequests = await Promise.allSettled([
         // Perfil base por separado: conserva los atributos First Seen / Last Seen.
         fetch(playerUrl, {
@@ -280,24 +281,46 @@ const server = http.createServer(async (req, res) => {
       const [profileJson, aggregateJson, flagsJson, notesJson] = await Promise.all(profileRequests.map(settledJson));
       const profileAttributes = profileJson?.data?.attributes || {};
 
-      // BattleMetrics incluye el tiempo acumulado por servidor en meta.timePlayed.
-      // Se suman únicamente servidores cuyo juego se identifica como Rust.
+      // BattleMetrics devuelve el tiempo acumulado en meta.timePlayed
+      // de cada relación jugador-servidor. Se filtran solo servidores de Rust.
       const included = aggregateJson?.included || [];
+      const bmServersForPlaytime = new Map(included
+        .filter(item => item.type === "server")
+        .map(item => [String(item.id), item]));
       const gameNames = new Map(included
         .filter(item => item.type === "game")
         .map(item => [String(item.id), String(item.attributes?.name || "").toLowerCase()]));
       const rustGameIds = new Set([...gameNames.entries()]
         .filter(([, name]) => name === "rust")
         .map(([id]) => id));
+      const serverRelations =
+        aggregateJson?.data?.relationships?.servers?.data ||
+        aggregateJson?.data?.relationships?.server?.data ||
+        [];
       let rustSeconds = 0;
       let rustServerRecords = 0;
-      for (const item of included) {
-        if (item.type !== "server") continue;
-        const gameId = String(item.relationships?.game?.data?.id || "");
-        const seconds = Number(item.meta?.timePlayed);
-        if (rustGameIds.has(gameId) && Number.isFinite(seconds) && seconds >= 0) {
+      const countedServerIds = new Set();
+      for (const relation of serverRelations) {
+        const serverId = String(relation.id || "");
+        const server = bmServersForPlaytime.get(serverId);
+        const gameId = String(server?.relationships?.game?.data?.id || "");
+        const seconds = Number(relation.meta?.timePlayed ?? server?.meta?.timePlayed);
+        if (serverId && rustGameIds.has(gameId) && Number.isFinite(seconds) && seconds >= 0 && !countedServerIds.has(serverId)) {
           rustSeconds += seconds;
           rustServerRecords += 1;
+          countedServerIds.add(serverId);
+        }
+      }
+      // Compatibilidad con respuestas que incluyan el tiempo directamente
+      // en el recurso server, evitando duplicar servidores ya contabilizados.
+      if (rustServerRecords === 0) {
+        for (const [serverId, server] of bmServersForPlaytime) {
+          const gameId = String(server.relationships?.game?.data?.id || "");
+          const seconds = Number(server.meta?.timePlayed);
+          if (rustGameIds.has(gameId) && Number.isFinite(seconds) && seconds >= 0) {
+            rustSeconds += seconds;
+            rustServerRecords += 1;
+          }
         }
       }
       const totalRustPlaytime = rustServerRecords > 0
