@@ -226,23 +226,52 @@ const server = http.createServer(async (req, res) => {
       const bmToken = process.env.BATTLEMETRICS_TOKEN;
       if (!bmToken) return send(res, 503, { error: "Falta BATTLEMETRICS_TOKEN en Render." });
       const playerId = url.pathname.split("/")[3];
-      const sessionsUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/sessions");
-      sessionsUrl.searchParams.set("page[size]", "100");
-      sessionsUrl.searchParams.set("sort", "-start");
-      sessionsUrl.searchParams.set("include", "server");
-      const response = await fetch(sessionsUrl, {
-        headers: { Authorization: "Bearer " + bmToken, Accept: "application/json" },
-        signal: AbortSignal.timeout(10000)
-      });
-      if (!response.ok) return send(res, response.status, { error: "BattleMetrics no pudo consultar las sesiones." });
-      const json = await response.json();
-      const names = new Map((json?.included || []).filter(x => x.type === "server").map(x => [String(x.id), x.attributes?.name || "Servidor sin nombre"]));
-      const seen = new Set(), servers = [];
+      if (!/^\d+$/.test(playerId)) return send(res, 400, { error: "ID de BattleMetrics no válido." });
+      const headers = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
+
+      const relationshipUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/sessions");
+      relationshipUrl.searchParams.set("page[size]", "10");
+      relationshipUrl.searchParams.set("sort", "-start");
+      relationshipUrl.searchParams.set("include", "server");
+
+      const filteredUrl = new URL("https://api.battlemetrics.com/sessions");
+      filteredUrl.searchParams.set("filter[players]", playerId);
+      filteredUrl.searchParams.set("page[size]", "10");
+      filteredUrl.searchParams.set("sort", "-start");
+      filteredUrl.searchParams.set("include", "server");
+
+      let json = null;
+      let lastStatus = 502;
+      for (const sessionsUrl of [relationshipUrl, filteredUrl]) {
+        const response = await fetch(sessionsUrl, { headers, signal: AbortSignal.timeout(8000) });
+        if (!response.ok) {
+          lastStatus = response.status;
+          continue;
+        }
+        const candidate = await response.json();
+        json = candidate;
+        if ((candidate?.data || []).length) break;
+      }
+      if (!json) {
+        return send(res, lastStatus, { error: lastStatus === 403
+          ? "BattleMetrics permite encontrar el perfil, pero no autoriza consultar su historial de sesiones con este token."
+          : "BattleMetrics no pudo devolver el historial de sesiones." });
+      }
+
+      const names = new Map((json?.included || [])
+        .filter(item => item.type === "server")
+        .map(item => [String(item.id), item.attributes?.name || "Servidor sin nombre"]));
+      const seen = new Set();
+      const servers = [];
       for (const session of json?.data || []) {
-        const id = session?.relationships?.server?.data?.id;
-        if (!id || seen.has(String(id))) continue;
-        seen.add(String(id));
-        servers.push({ id: String(id), name: names.get(String(id)) || "Servidor " + id, url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(id) });
+        const serverId = session?.relationships?.server?.data?.id;
+        if (!serverId || seen.has(String(serverId))) continue;
+        seen.add(String(serverId));
+        servers.push({
+          id: String(serverId),
+          name: names.get(String(serverId)) || "Servidor " + serverId,
+          url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(serverId)
+        });
         if (servers.length === 3) break;
       }
       return send(res, 200, { servers });
@@ -250,7 +279,6 @@ const server = http.createServer(async (req, res) => {
       return send(res, 502, { error: error?.name === "TimeoutError" ? "La consulta de servidores tardó demasiado." : (error.message || "Error al consultar servidores.") });
     }
   }
-
 
 
   if (!url.pathname.startsWith("/api/metabot/")) return send(res, 404, { error: "Ruta no encontrada." });
