@@ -969,26 +969,31 @@ const server = http.createServer(async (req, res) => {
         if (!(pageJson?.data || []).length) break;
       }
       const playtimePartial = Boolean(nextPage);
+      // BattleMetrics Overview muestra First Seen / Last Seen en los metadatos
+      // del perfil. Esos valores tienen prioridad sobre las sesiones paginadas.
+      const officialFirstSeen = profileJson?.data?.meta?.firstSeen ||
+        profileAttributes.firstSeen || null;
+      const officialLastSeen = profileJson?.data?.meta?.lastSeen ||
+        profileAttributes.lastSeen || null;
       const profile = {
-        // Primera fecha en que BattleMetrics registró una sesión observable.
-        // createdAt es la creación del perfil, no necesariamente la primera vez visto.
-        firstSeen: null,
-        firstSeenPartial: Boolean(nextPage),
-        lastSeen: profileAttributes.updatedAt || null,
+        firstSeen: officialFirstSeen,
+        firstSeenPartial: !officialFirstSeen && Boolean(nextPage),
+        lastSeen: officialLastSeen || profileAttributes.updatedAt || null,
         private: Boolean(profileAttributes.private),
         positiveMatch: profileAttributes.positiveMatch ?? null,
         flags: profileFlags,
         notes: profileNotes
       };
 
-      // Si BattleMetrics no incluye createdAt/updatedAt en la ficha,
-      // reconstruimos las fechas observadas desde el historial de sesiones.
+      // Solo reconstruir First Seen desde sesiones si BattleMetrics no entrega
+      // el dato oficial del perfil. En ese caso se marca como aproximado/parcial.
       const observedStarts = allSessions
         .map(session => session?.attributes?.start || session?.attributes?.firstTime)
         .filter(value => value && Number.isFinite(Date.parse(value)))
         .map(value => Date.parse(value));
-      if (observedStarts.length) {
+      if (!profile.firstSeen && observedStarts.length) {
         profile.firstSeen = new Date(Math.min(...observedStarts)).toISOString();
+        profile.firstSeenPartial = true;
       }
       const observedLasts = allSessions
         .flatMap(session => {
