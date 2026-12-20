@@ -143,6 +143,7 @@
       return `
         <article class="rust-player-result" data-online="false" data-original-order="${index}">
           <div class="rust-player-result-heading"><div><small>COINCIDENCIA #${index + 1}</small><h3>${escapeHtml(player.name)}</h3></div><span> NOMBRE IDÉNTICO </span></div>
+          <div class="rust-player-online-banner" aria-live="polite"><i class="rust-player-active-dot"></i><span><strong>EN LÍNEA AHORA</strong><small>Este jugador tiene una sesión activa en Rust</small></span></div>
           <div class="rust-player-overview" aria-label="BattleMetrics player overview">
             <h4>Resumen de ${escapeHtml(player.name)}</h4>
             <section><h5>Detalles</h5><dl><div><dt>Primera vez visto</dt><dd class="rust-player-first-seen">Consultando…</dd></div><div><dt>Última vez visto</dt><dd class="rust-player-last-seen">Consultando…</dd></div></dl></section>
@@ -230,7 +231,9 @@
           return `<li><div class="rust-player-server-info"><a href="${escapeHtml(server.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(server.name)}</a><small class="${server.active ? "is-active" : ""}">${activeIndicator}${escapeHtml(lastSeen)}</small></div></li>`;
         }).join("")
         : '<li class="rust-player-no-server">No hay sesiones recientes disponibles.</li>';
-      card.dataset.online = String((data.servers || []).some(server => server.active === true));
+      const isOnline = (data.servers || []).some(server => server.active === true);
+      card.dataset.online = String(isOnline);
+      card.classList.toggle("is-online", isOnline);
       reorderPlayerCards();
     } catch (error) {
       const rustTotal = card.querySelector(".rust-player-rust-total");
@@ -244,6 +247,7 @@
       if (lastSeen) lastSeen.textContent = "No disponible";
       list.innerHTML = '<li class="rust-player-no-server">' + escapeHtml(error.message || "No se pudieron cargar los servidores.") + '</li>';
       card.dataset.online = "false";
+      card.classList.remove("is-online");
       reorderPlayerCards();
     }
   }
