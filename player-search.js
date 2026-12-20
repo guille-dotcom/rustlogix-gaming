@@ -56,7 +56,14 @@
       <div class="rust-player-matches-heading"><b>${data.matches.length}</b> COINCIDENCIAS EXACTAS EN BATTLEMETRICS</div>
       ${cards || '<p class="rust-player-empty">No se encontraron perfiles con ese nombre exacto en BattleMetrics.</p>'}
       <p class="rust-player-disclaimer">La coincidencia se basa en el nombre público actual de Steam. No demuestra por sí sola que el perfil de BattleMetrics pertenezca a esa cuenta de Steam.</p>`;
-    (data.matches || []).forEach(player => loadServers(player));
+    (async () => {
+      for (const player of (data.matches || [])) {
+        await loadServers(player);
+        // Evita superar el límite de solicitudes de BattleMetrics al consultar
+        // muchos perfiles idénticos en una sola búsqueda.
+        await new Promise(resolve => setTimeout(resolve, 350));
+      }
+    })();
   }
 
   async function loadServers(player) {
@@ -70,6 +77,7 @@
         const diagnostics = (data.attempts || []).map(item =>
           item.endpoint + ": HTTP " + item.status + (item.detail ? " (" + item.detail + ")" : "")
         ).join(" | ");
+        if (response.status === 429) throw new Error("BattleMetrics limitó temporalmente las consultas. Espera unos segundos y vuelve a intentarlo.");
         throw new Error([data.error, diagnostics].filter(Boolean).join(" — ") || "No se pudieron cargar los servidores.");
       }
       const profile = data.profile || {};
