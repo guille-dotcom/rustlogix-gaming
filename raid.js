@@ -173,6 +173,7 @@ function resolveMeleeData(item){
 
 const fmt = n => Math.round(n).toLocaleString("es-CL");
 const plan = [];
+let selectedRaidMethod = "best";
 const targetSelect = document.querySelector("#raid-target");
 const addButton = document.querySelector("#raid-add");
 const planList = document.querySelector("#raid-plan-list");
@@ -196,10 +197,17 @@ function changeAmount(id,delta){
   if(!item.amount)plan.splice(plan.indexOf(item),1);
   render();
 }
-function itemCost(item){
-  return Object.entries(item.best).reduce((sum,[id,count])=>sum+count*(EXPLOSIVES.find(x=>x.id===id)?.sulfur||0),0);
+function getEntryCounts(item){
+  if(selectedRaidMethod==="best"||selectedRaidMethod==="all")return item.best;
+  const count=item.counts[selectedRaidMethod]??(EXTRA_COUNTS[item.id]||{})[selectedRaidMethod];
+  return count==null?{}:{[selectedRaidMethod]:count};
 }
-function entrySulfur(item,amount){return Object.entries(item.best).reduce((sum,[id,count])=>sum+(id==="ammo"?Math.ceil(count*amount/2)*50:count*amount*(EXPLOSIVES.find(x=>x.id===id)?.sulfur||0)),0);}
+function itemCost(item){
+  return Object.entries(getEntryCounts(item)).reduce((sum,[id,count])=>sum+count*(EXPLOSIVES.find(x=>x.id===id)?.sulfur||0),0);
+}
+function entrySulfur(item,amount){
+  return Object.entries(getEntryCounts(item)).reduce((sum,[id,count])=>sum+getExplosiveMaterials(id,count*amount).sulfur,0);
+}
 function renderPlan(){
   if(!plan.length){
     planList.innerHTML='<div class="raid-empty"><span>＋</span><b>Tu plan está vacío</b><p>Añade paredes o puertas para calcular la ruta más barata.</p></div>';
@@ -207,8 +215,10 @@ function renderPlan(){
   }
   planList.innerHTML=plan.map(entry=>{
     const item=RAID_DATA.find(x=>x.id===entry.id);
-    const parts=Object.entries(item.best).filter(([,count])=>count>0).map(([id,count])=>count*entry.amount+" "+(EXPLOSIVES.find(x=>x.id===id)?.name||id));
-    return '<article class="raid-plan-item"><div class="raid-plan-main"><div><span class="raid-item-group">'+item.group+' · '+item.hp+' HP</span><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(parts.join(" + "))+'</p></div><strong>'+fmt(entrySulfur(item,entry.amount))+' <small>AZUFRE</small></strong></div><div class="raid-item-controls"><button type="button" data-minus="'+item.id+'" aria-label="Quitar uno">−</button><span>'+entry.amount+'</span><button type="button" data-plus="'+item.id+'" aria-label="Añadir uno">+</button><button type="button" class="raid-remove" data-remove="'+item.id+'">ELIMINAR</button></div></article>';
+    const selectedCounts=getEntryCounts(item);
+    const parts=Object.entries(selectedCounts).filter(([,count])=>count>0).map(([id,count])=>count*entry.amount+" "+(EXPLOSIVES.find(x=>x.id===id)?.name||id));
+    const methodUnavailable=!Object.keys(selectedCounts).length;
+    return '<article class="raid-plan-item"><div class="raid-plan-main"><div><span class="raid-item-group">'+item.group+' · '+item.hp+' HP</span><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(methodUnavailable?"Este objetivo no tiene datos para el método seleccionado.":parts.join(" + "))+'</p></div><strong>'+fmt(entrySulfur(item,entry.amount))+' <small>AZUFRE</small></strong></div><div class="raid-item-controls"><button type="button" data-minus="'+item.id+'" aria-label="Quitar uno">−</button><span>'+entry.amount+'</span><button type="button" data-plus="'+item.id+'" aria-label="Añadir uno">+</button><button type="button" class="raid-remove" data-remove="'+item.id+'">ELIMINAR</button></div></article>';
   }).join("");
 }
 function renderCompare(){
@@ -256,8 +266,8 @@ function getExplosiveMaterials(id,count){
 function getCraftingMaterials(){
   const totals={sulfur:0,charcoal:0,gunpowder:0,lowGrade:0,propaneTanks:0};
   for(const entry of plan){
-    const best=RAID_DATA.find(x=>x.id===entry.id).best;
-    for(const [id,count] of Object.entries(best)){
+    const item=RAID_DATA.find(x=>x.id===entry.id);
+    for(const [id,count] of Object.entries(getEntryCounts(item))){
       if(count<=0)continue;
       const mats=getExplosiveMaterials(id,count*entry.amount);
       totals.sulfur+=mats.sulfur;
@@ -283,7 +293,7 @@ function renderTotals(){
   const explosiveTotals={};
   for(const entry of plan){
     const item=RAID_DATA.find(x=>x.id===entry.id);
-    for(const [id,count] of Object.entries(item.best)){
+    for(const [id,count] of Object.entries(getEntryCounts(item))){
       if(count>0)explosiveTotals[id]=(explosiveTotals[id]||0)+count*entry.amount;
     }
   }
@@ -308,6 +318,11 @@ const raidSearch=document.querySelector("#raid-search");
 raidSearch?.addEventListener("input",()=>populateSelect(raidSearch.value));
 
 targetSelect.addEventListener("change",renderCompare);
+const raidMethodSelect=document.querySelector("#raid-method");
+raidMethodSelect?.addEventListener("change",()=>{
+ selectedRaidMethod=raidMethodSelect.value;
+ render();
+});
 document.querySelector("#raid-melee-side").addEventListener("change",renderMelee);
 addButton.addEventListener("click",()=>addTarget(targetSelect.value));
 planList.addEventListener("click",event=>{
@@ -320,7 +335,7 @@ budgetInput.addEventListener("input",renderTotals);
 clearButton.addEventListener("click",()=>{plan.splice(0,plan.length);render();});
 copyButton.addEventListener("click",async()=>{
   const sulfur=getCraftingMaterials().sulfur;
-  const lines=["PLAN DE RAID · RUSTLOGIX",...plan.map(entry=>{const item=RAID_DATA.find(x=>x.id===entry.id);return entry.amount+" × "+item.name+" — "+item.plan+" — "+fmt(entrySulfur(item,entry.amount))+" azufre";}),"TOTAL: "+fmt(sulfur)+" azufre"];
+  const lines=["PLAN DE RAID · RUSTLOGIX",...plan.map(entry=>{const item=RAID_DATA.find(x=>x.id===entry.id);const counts=getEntryCounts(item);const method=Object.entries(counts).map(([id,count])=>count*entry.amount+" "+(EXPLOSIVES.find(x=>x.id===id)?.name||id)).join(" + ")||"Sin datos para el método";return entry.amount+" × "+item.name+" — "+method+" — "+fmt(entrySulfur(item,entry.amount))+" azufre";}),"TOTAL: "+fmt(sulfur)+" azufre"];
   try{await navigator.clipboard.writeText(lines.join("\n"));copyButton.textContent="COPIADO ✓";setTimeout(()=>copyButton.textContent="COPIAR PLAN",1800);}catch{copyButton.textContent="NO SE PUDO COPIAR";}
 });
 populateSelect();
