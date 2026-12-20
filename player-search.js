@@ -6,7 +6,7 @@
   const submit = document.getElementById("rust-player-search-submit");
   const status = document.getElementById("rust-player-search-status");
   const results = document.getElementById("rust-player-search-results");
-  const API = "https://rustlogix-metabot-api.onrender.com/api/servers/player-search";
+  const API = "https://rustlogix-metabot-api.onrender.com/api/players/search-server-recent";
   const SERVER_STORAGE_KEY = "rustlogix:lastRustServer:v1";
 
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -61,7 +61,7 @@
       '</div></div>' +
       '<div class="rust-player-matches-heading"><b>' + matches.length + '</b> PERFILES CON SESIÓN EN LOS ÚLTIMOS 60 MINUTOS</div>' +
       (cards || '<p class="rust-player-empty">No se encontraron perfiles con el nombre idéntico que tengan una sesión en este servidor durante los últimos 60 minutos.</p>') +
-      '<p class="rust-player-disclaimer">La búsqueda localiza primero perfiles con nombre idéntico en la base global de BattleMetrics y después comprueba sus sesiones en el servidor seleccionado. Un nombre compartido no confirma que sea la misma cuenta de Steam.</p>';
+      '<p class="rust-player-disclaimer">Steam resuelve el nombre público. BattleMetrics busca perfiles con ese nombre idéntico y solo muestra aquellos con una sesión activa o registrada en los últimos 60 minutos en el servidor seleccionado. Un nombre compartido no confirma que sea la misma cuenta de Steam.</p>';
   }
 
   form.addEventListener("submit", async event => {
@@ -83,14 +83,14 @@
 
     submit.disabled = true;
     submit.textContent = "BUSCANDO…";
-    status.textContent = "Resolviendo el nombre de Steam, buscando coincidencias exactas en BattleMetrics y comprobando sesiones en " + server.name + "…";
+    status.textContent = "Obteniendo el nombre de Steam, buscando perfiles idénticos y comprobando sus sesiones en " + server.name + "…";
     results.innerHTML = "";
 
     try {
       const response = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ server: server.name, serverId: server.id, player: steamid }),
+        body: JSON.stringify({ steamid, serverId: server.id, serverName: server.name }),
         signal: AbortSignal.timeout(55000)
       });
       const data = await response.json();
