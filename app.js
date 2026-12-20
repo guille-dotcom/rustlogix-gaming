@@ -436,17 +436,6 @@ async function loadLolChampions(){
       if(champion==="Akali"&&laneKey==="mid")return {items:["Anillo de Doran","Poción de vida ×2"],url:page,source:"MetaBot · datos publicados del parche 26.24"};
       return {items:[],url:page,source:""};
     }
-    function renderMatchupBuild(payload,champion){")+"[^\\n]{0,35}?(?:×|x)\\s*(\\d+)","i"));
-                return startingItemNames[name]+(countMatch&&Number(countMatch[1])>1?" ×"+countMatch[1]:"");
-              });
-              return {items,url:page,source:"MetaBot"};
-            }
-          }
-        }
-      }catch(error){console.warn("No se pudieron obtener los objetos iniciales de MetaBot:",error);}
-      if(champion==="Akali"&&laneKey==="mid")return {items:["Anillo de Doran","Poción de vida ×2"],url:page,source:"MetaBot · datos publicados del parche 26.24"};
-      return {items:[],url:page,source:""};
-    }
     function renderMatchupBuild(payload,champion){
       const raw=payload?.result??payload;
       let data=raw?.structuredContent??raw?.data??raw;
