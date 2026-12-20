@@ -183,41 +183,11 @@ const server = http.createServer(async (req, res) => {
         String(steamPlayer.personaname).trim().toLocaleLowerCase()
       ).slice(0, 10);
 
-      const results = await Promise.all(exactMatches.map(async player => {
-        const sessionsUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(player.id) + "/relationships/sessions");
-        sessionsUrl.searchParams.set("page[size]", "100");
-        sessionsUrl.searchParams.set("sort", "-start");
-        sessionsUrl.searchParams.set("include", "server");
-        let recentServers = [];
-        try {
-          const sessionsResponse = await fetch(sessionsUrl, { headers: bmHeaders, signal: AbortSignal.timeout(10000) });
-          if (sessionsResponse.ok) {
-            const sessionsJson = await sessionsResponse.json();
-            const serverMap = new Map((sessionsJson?.included || [])
-              .filter(item => item.type === "server")
-              .map(item => [String(item.id), item.attributes?.name || "Servidor sin nombre"]));
-            const seen = new Set();
-            for (const session of sessionsJson?.data || []) {
-              const serverId = session?.relationships?.server?.data?.id;
-              if (!serverId || seen.has(String(serverId))) continue;
-              seen.add(String(serverId));
-              recentServers.push({
-                id: String(serverId),
-                name: serverMap.get(String(serverId)) || "Servidor " + serverId,
-                url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(serverId)
-              });
-              if (recentServers.length === 3) break;
-            }
-          }
-        } catch (sessionError) {
-          console.warn("BattleMetrics sessions:", sessionError.message);
-        }
-        return {
-          id: String(player.id),
-          name: player.attributes?.name || "Jugador",
-          profileUrl: "https://www.battlemetrics.com/players/" + encodeURIComponent(player.id),
-          servers: recentServers
-        };
+      const results = exactMatches.map(player => ({
+        id: String(player.id),
+        name: player.attributes?.name || "Jugador",
+        profileUrl: "https://www.battlemetrics.com/players/" + encodeURIComponent(player.id),
+        servers: null
       }));
 
       return send(res, 200, {
@@ -235,6 +205,39 @@ const server = http.createServer(async (req, res) => {
       return send(res, 502, { error: error?.name === "TimeoutError" ? "La consulta tardó demasiado. Inténtalo de nuevo." : (error.message || "No se pudo completar la búsqueda.") });
     }
   }
+
+  if (req.method === "GET" && /^\/api\/players\/[^/]+\/servers$/.test(url.pathname)) {
+    if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas búsquedas. Espera un minuto e inténtalo de nuevo." });
+    try {
+      const bmToken = process.env.BATTLEMETRICS_TOKEN;
+      if (!bmToken) return send(res, 503, { error: "Falta BATTLEMETRICS_TOKEN en Render." });
+      const playerId = url.pathname.split("/")[3];
+      const sessionsUrl = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/sessions");
+      sessionsUrl.searchParams.set("page[size]", "100");
+      sessionsUrl.searchParams.set("sort", "-start");
+      sessionsUrl.searchParams.set("include", "server");
+      const response = await fetch(sessionsUrl, {
+        headers: { Authorization: "Bearer " + bmToken, Accept: "application/json" },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!response.ok) return send(res, response.status, { error: "BattleMetrics no pudo consultar las sesiones." });
+      const json = await response.json();
+      const names = new Map((json?.included || []).filter(x => x.type === "server").map(x => [String(x.id), x.attributes?.name || "Servidor sin nombre"]));
+      const seen = new Set(), servers = [];
+      for (const session of json?.data || []) {
+        const id = session?.relationships?.server?.data?.id;
+        if (!id || seen.has(String(id))) continue;
+        seen.add(String(id));
+        servers.push({ id: String(id), name: names.get(String(id)) || "Servidor " + id, url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(id) });
+        if (servers.length === 3) break;
+      }
+      return send(res, 200, { servers });
+    } catch (error) {
+      return send(res, 502, { error: error?.name === "TimeoutError" ? "La consulta de servidores tardó demasiado." : (error.message || "Error al consultar servidores.") });
+    }
+  }
+
+
 
   if (!url.pathname.startsWith("/api/metabot/")) return send(res, 404, { error: "Ruta no encontrada." });
   if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas consultas. Espera un minuto e inténtalo de nuevo." });
