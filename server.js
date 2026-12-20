@@ -157,7 +157,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, cached.payload);
       }
       if (cached) playerSearchCache.delete(steamId);
-      if (!/^7656119\\d{10}$/.test(steamId)) {
+      if (!/^7656119\d{10}$/.test(steamId)) {
         return send(res, 400, { error: "Introduce un SteamID64 válido de 17 dígitos." });
       }
       const steamKey = process.env.STEAM_API_KEY;
