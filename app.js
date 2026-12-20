@@ -421,14 +421,16 @@ async function loadLolChampions(){
       const startingKeys=["startingItems","starting_items","startItems","start_items"];
       const startingItems=startingKeys.map(key=>data?.[key]).find(Array.isArray)||[];
       const sectionHtml=sections.map(section=>{
-        const originalTitle=String(section?.title||"RECOMENDACIONES");
-        const key=originalTitle.toLowerCase();
-        const isStarting=/starting|inicio|inicial/.test(key);
-        const isCore=/core items|core build|objetos principales/.test(key);
-        const title=isStarting?"OBJETOS INICIALES":isCore?"OBJETOS PRINCIPALES":originalTitle;
-        const items=Array.isArray(section?.items)?section.items:[];
-        const note=isStarting?"Compra estos objetos al comenzar la partida.":isCore?"Son los objetos que irás completando durante la partida.":"";
-        return '<article class="lol-matchup-build-card"><h4>'+escapeHTML(title)+'</h4>'+(note?'<p class="lol-matchup-build-muted">'+note+'</p>':"")+(items.length?'<ul>'+items.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:JSON.stringify(item))+'</li>').join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>')+'</article>';
+        const originalTitle=String(section?.title||section?.name||section?.label||"RECOMENDACIONES");
+        const key=originalTitle.toLowerCase().trim();
+        const isStarting=/starting|start items|inicio|inicial/.test(key);
+        const isCore=/core|main items|main build|objetos principales/.test(key);
+        const isRunes=/runes|rune|runas/.test(key);
+        const title=isStarting?"OBJETOS INICIALES":isCore?"OBJETOS PRINCIPALES":isRunes?"RUNAS":originalTitle;
+        const rawItems=Array.isArray(section?.items)?section.items:Array.isArray(section?.entries)?section.entries:[];
+        const items=rawItems;
+        const note=isStarting?"Compra estos objetos al comenzar la partida.":isCore?"Son los objetos que irás completando durante la partida.": "";
+        return '<article class="lol-matchup-build-card"><h4>'+escapeHTML(title)+'</h4>'+(note?'<p class="lol-matchup-build-muted">'+note+'</p>':"")+(items.length?'<ul>'+items.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:item?.name||item?.label||JSON.stringify(item))+'</li>').join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>')+'</article>';
       }).join("");
       const startingHtml=startingItems.length?'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul>'+startingItems.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:item?.name||JSON.stringify(item))+'</li>').join("")+'</ul></article>':"";
       const entryHtml=entries.map((entry,index)=>{
