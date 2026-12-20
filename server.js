@@ -369,8 +369,6 @@ const server = http.createServer(async (req, res) => {
       recentSessionsUrl.searchParams.set("stop", toBattleMetricsTime(historyStop));
       const activeSessionsUrl = new URL(sessionsEndpoint);
       activeSessionsUrl.searchParams.set("timestamp", toBattleMetricsTime(historyStop));
-      recentSessionsUrl.searchParams.set("page[size]", "100");
-      activeSessionsUrl.searchParams.set("page[size]", "100");
 
       const readSessionPages = async (initialUrl, label) => {
         let next = initialUrl.toString();
