@@ -254,6 +254,31 @@ const server = http.createServer(async (req, res) => {
       if (!/^\d+$/.test(playerId)) return send(res, 400, { error: "ID de BattleMetrics no válido." });
       const headers = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
 
+      // Datos de la ficha pública del jugador, flags y notas disponibles para el token.
+      const profileRequests = await Promise.allSettled([
+        fetch("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId), {
+          headers, signal: AbortSignal.timeout(7000)
+        }),
+        fetch("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/flags?page[size]=50", {
+          headers, signal: AbortSignal.timeout(7000)
+        }),
+        fetch("https://api.battlemetrics.com/players/" + encodeURIComponent(playerId) + "/relationships/notes?page[size]=50", {
+          headers, signal: AbortSignal.timeout(7000)
+        })
+      ]);
+      async function settledJson(result) {
+        if (result.status !== "fulfilled" || !result.value.ok) return null;
+        try { return await result.value.json(); } catch { return null; }
+      }
+      const [profileJson, flagsJson, notesJson] = await Promise.all(profileRequests.map(settledJson));
+      const profileAttributes = profileJson?.data?.attributes || {};
+      const profileFlags = (flagsJson?.data || []).map(item => ({
+        name: item.attributes?.name || item.attributes?.label || item.attributes?.description || "Flag"
+      }));
+      const profileNotes = (notesJson?.data || []).map(item => ({
+        text: item.attributes?.note || item.attributes?.content || item.attributes?.text || ""
+      })).filter(item => item.text);
+
       // BattleMetrics JSON:API sessions endpoint. Avoid sort parameters here:
       // unsupported sort fields cause HTTP 400 on some API versions.
       const filteredUrl = new URL("https://api.battlemetrics.com/sessions");
@@ -323,8 +348,17 @@ const server = http.createServer(async (req, res) => {
       }, 0);
       const totalPlaytimeHours = Math.round((sessionSeconds / 3600) * 10) / 10;
 
+      const profile = {
+        firstSeen: profileAttributes.createdAt || null,
+        lastSeen: profileAttributes.updatedAt || null,
+        private: Boolean(profileAttributes.private),
+        positiveMatch: profileAttributes.positiveMatch ?? null,
+        flags: profileFlags,
+        notes: profileNotes
+      };
       if (!allSessions.length) return send(res, 200, {
-        servers: [], totalPlaytimeHours: 0, sessionCount: 0, playtimePartial: false,
+        profile, servers: [], totalPlaytimeHours: null, sessionCount: 0, playtimePartial: false,
+        gameTime: null,
         message: "BattleMetrics no registra sesiones públicas para este perfil."
       });
 
@@ -356,7 +390,19 @@ const server = http.createServer(async (req, res) => {
         .sort((a, b) => b.sortTime - a.sortTime)
         .slice(0, 3)
         .map(({ sortTime, ...server }) => server);
-      return send(res, 200, { servers, totalPlaytimeHours, sessionCount: allSessions.length, playtimePartial });
+      const latestSession = allSessions.reduce((latest, session) => {
+        const a = session?.attributes || {};
+        const value = a.stop || a.lastTime || a.start || a.firstTime || null;
+        const time = value ? Date.parse(value) : 0;
+        return time > (latest?.time || 0) ? { value, time } : latest;
+      }, null);
+      if (latestSession?.value) profile.lastSeen = new Date(latestSession.time).toISOString();
+      // La suma de sesiones consultables no equivale al total histórico que muestra
+      // la ficha pública de BattleMetrics. No se presenta como total de juego.
+      return send(res, 200, {
+        profile, servers, totalPlaytimeHours: null, sessionCount: allSessions.length,
+        playtimePartial: Boolean(nextPage), gameTime: null
+      });
     } catch (error) {
       return send(res, 502, { error: error?.name === "TimeoutError" ? "La consulta de servidores tardó demasiado." : (error.message || "Error al consultar servidores.") });
     }
