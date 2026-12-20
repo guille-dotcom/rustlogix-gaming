@@ -510,6 +510,146 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+
+  if (req.method === "POST" && url.pathname === "/api/players/search-server-recent") {
+    console.log("[PLAYER SEARCH SERVER RECENT] Solicitud recibida");
+    if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas búsquedas. Espera un minuto e inténtalo de nuevo." });
+    try {
+      const body = await readBody(req);
+      const steamId = String(body.steamid || "").trim();
+      const serverId = String(body.serverId || "").trim();
+      if (!/^7656119\d{10}$/.test(steamId)) return send(res, 400, { error: "Introduce un SteamID64 válido de 17 dígitos." });
+      if (!/^\d+$/.test(serverId)) return send(res, 400, { error: "Primero selecciona un servidor en el buscador de servidor." });
+      const steamKey = process.env.STEAM_API_KEY;
+      const bmToken = process.env.BATTLEMETRICS_TOKEN;
+      if (!steamKey || !bmToken) return send(res, 503, { error: "Faltan STEAM_API_KEY o BATTLEMETRICS_TOKEN en Render." });
+      const headers = { Authorization: "Bearer " + bmToken, Accept: "application/json" };
+
+      const [steamResponse, serverResponse] = await Promise.all([
+        fetch("https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/?key=" + encodeURIComponent(steamKey) + "&steamids=" + encodeURIComponent(steamId), { signal: AbortSignal.timeout(7000) }),
+        fetch("https://api.battlemetrics.com/servers/" + encodeURIComponent(serverId), { headers, signal: AbortSignal.timeout(9000) })
+      ]);
+      if (!steamResponse.ok) throw new Error("Steam respondió HTTP " + steamResponse.status + ".");
+      if (!serverResponse.ok) {
+        const detail = (await serverResponse.text()).slice(0, 400);
+        return send(res, serverResponse.status === 403 ? 503 : 502, { error: "No se pudo verificar el servidor seleccionado en BattleMetrics (HTTP " + serverResponse.status + ").", detail });
+      }
+      const steamJson = await steamResponse.json();
+      const steamPlayer = steamJson?.response?.players?.[0];
+      if (!steamPlayer?.personaname) return send(res, 404, { error: "Steam no devolvió un nombre público para ese SteamID64." });
+      const serverJson = await serverResponse.json();
+      const serverAttributes = serverJson?.data?.attributes || {};
+      const server = {
+        id: serverId,
+        name: serverAttributes.name || String(body.serverName || "Servidor seleccionado"),
+        ip: serverAttributes.ip || serverAttributes.address || "",
+        port: serverAttributes.port || null,
+        players: serverAttributes.players ?? null,
+        maxPlayers: serverAttributes.maxPlayers ?? null,
+        url: "https://www.battlemetrics.com/servers/" + encodeURIComponent(serverId)
+      };
+
+      // Buscar perfiles globales por el nombre de Steam. La actividad se
+      // comprueba después exclusivamente dentro del servidor seleccionado.
+      const profileSearchUrl = new URL("https://api.battlemetrics.com/players");
+      profileSearchUrl.searchParams.set("filter[search]", steamPlayer.personaname);
+      profileSearchUrl.searchParams.set("page[size]", "100");
+      console.log("[PLAYER SEARCH SERVER RECENT] Exact-name profile search", profileSearchUrl.toString());
+      const profileResponse = await fetch(profileSearchUrl, { headers, signal: AbortSignal.timeout(10000) });
+      if (profileResponse.status === 403) return send(res, 503, { error: "BattleMetrics rechazó la búsqueda global de jugadores (403). Comprueba los permisos del token." });
+      if (!profileResponse.ok) {
+        const detail = (await profileResponse.text()).slice(0, 500);
+        throw new Error("BattleMetrics respondió HTTP " + profileResponse.status + " al buscar perfiles. " + detail);
+      }
+      const profileJson = await profileResponse.json();
+      const normalizeExactName = value => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+      const exactProfiles = (profileJson?.data || []).filter(profile =>
+        normalizeExactName(profile?.attributes?.name) === normalizeExactName(steamPlayer.personaname)
+      ).slice(0, 20);
+      console.log("[PLAYER SEARCH SERVER RECENT] Exact profiles", exactProfiles.length);
+
+      const cutoff = Date.now() - 60 * 60_000;
+      const matches = [];
+      let sessionsChecked = 0;
+      let partialProfiles = 0;
+      const profileResults = await Promise.all(exactProfiles.map(async profile => {
+        const profileId = String(profile?.id || "");
+        if (!/^\d+$/.test(profileId)) return null;
+        const sessions = [];
+        let next = new URL("https://api.battlemetrics.com/players/" + encodeURIComponent(profileId) + "/relationships/sessions");
+        next.searchParams.set("include", "server");
+        next.searchParams.set("page[size]", "100");
+        let pages = 0;
+        try {
+          while (next && pages < 5) {
+            const response = await fetch(next, { headers, signal: AbortSignal.timeout(12000) });
+            if (!response.ok) {
+              const detail = (await response.text()).slice(0, 350);
+              console.warn("[PLAYER SEARCH SERVER RECENT] Sessions HTTP", response.status, profileId, detail);
+              return null;
+            }
+            const json = await response.json();
+            sessions.push(...(json?.data || []));
+            const nextLink = json?.links?.next || null;
+            next = nextLink ? new URL(nextLink) : null;
+            pages++;
+            if (!(json?.data || []).length) break;
+          }
+          if (next) partialProfiles++;
+          sessionsChecked += sessions.length;
+          const candidates = sessions.filter(session =>
+            String(session?.relationships?.server?.data?.id || "") === serverId
+          ).map(session => {
+            const attrs = session?.attributes || {};
+            const start = attrs.start || attrs.firstTime || null;
+            const stop = attrs.stop ?? null;
+            const lastTime = attrs.lastTime || null;
+            const startMs = start ? Date.parse(start) : NaN;
+            const stopMs = stop ? Date.parse(stop) : NaN;
+            const lastMs = lastTime ? Date.parse(lastTime) : NaN;
+            const active = (stop === null || stop === "") && Number.isFinite(startMs);
+            const activityMs = active ? Date.now() : (Number.isFinite(stopMs) ? stopMs : Number.isFinite(lastMs) ? lastMs : startMs);
+            if (!active && (!Number.isFinite(activityMs) || activityMs < cutoff || activityMs > Date.now() + 5 * 60_000)) return null;
+            return {
+              sessionId: String(session.id),
+              playerId: profileId,
+              playerName: String(profile?.attributes?.name || steamPlayer.personaname),
+              profileUrl: "https://www.battlemetrics.com/players/" + encodeURIComponent(profileId),
+              start,
+              end: stop || null,
+              active,
+              activityAt: Number.isFinite(activityMs) ? new Date(activityMs).toISOString() : null
+            };
+          }).filter(Boolean);
+          if (!candidates.length) return null;
+          candidates.sort((a, b) => Number(b.active) - Number(a.active) || Date.parse(b.activityAt || 0) - Date.parse(a.activityAt || 0));
+          return candidates[0];
+        } catch (error) {
+          console.warn("[PLAYER SEARCH SERVER RECENT] Sessions failed", profileId, error?.message || error);
+          return null;
+        }
+      }));
+      for (const result of profileResults) if (result) matches.push(result);
+      matches.sort((a, b) => Number(b.active) - Number(a.active) || Date.parse(b.activityAt || 0) - Date.parse(a.activityAt || 0));
+      return send(res, 200, {
+        server,
+        steamId,
+        steamAvatar: steamPlayer.avatarfull || steamPlayer.avatarmedium || steamPlayer.avatar || "",
+        resolvedPlayerName: steamPlayer.personaname,
+        searchType: "steamid64_via_steam_name_exact_profiles_server_sessions",
+        windowMinutes: 60,
+        profilesFound: exactProfiles.length,
+        profilesChecked: exactProfiles.length,
+        sessionsChecked,
+        historyMayBePartial: partialProfiles > 0,
+        matches
+      });
+    } catch (error) {
+      console.error("[PLAYER SEARCH SERVER RECENT]", error);
+      return send(res, 502, { error: error?.name === "TimeoutError" ? "La consulta de Steam o BattleMetrics tardó demasiado. Inténtalo de nuevo." : (error.message || "No se pudo completar la búsqueda de actividad reciente.") });
+    }
+  }
+
   if (req.method === "POST" && url.pathname === "/api/players/search") {
     console.log("[PLAYER SEARCH] Solicitud recibida");
     if (!rateLimit(req)) return send(res, 429, { error: "Demasiadas búsquedas. Espera un minuto e inténtalo de nuevo." });
