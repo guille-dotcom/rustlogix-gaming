@@ -633,7 +633,19 @@ const server = http.createServer(async (req, res) => {
           return null;
         }
         const statisticsJson = await statisticsResponse.json();
-        const resource = (statisticsJson?.data || []).find(item =>
+        const statisticsRows = Array.isArray(statisticsJson?.data) ? statisticsJson.data : [];
+        console.log("[PLAYER SERVERS] Overview statistics response:", playerId, label, {
+          status: statisticsResponse.status,
+          topLevelKeys: Object.keys(statisticsJson || {}),
+          dataCount: statisticsRows.length,
+          resources: statisticsRows.slice(0, 12).map(item => ({
+            type: item?.type || null,
+            id: item?.id || null,
+            attributeKeys: Object.keys(item?.attributes || {}),
+            timePlayed: item?.attributes?.timePlayed ?? null
+          }))
+        });
+        const resource = statisticsRows.find(item =>
           item?.type === "playerTimePlayedStatistics" &&
           String(item?.id) === playerId + ":rust"
         );
