@@ -281,6 +281,37 @@ const server = http.createServer(async (req, res) => {
         });
       }
       const selectedServer = candidates[0];
+      let matchedPlayerIds = new Set();
+      if (isSteamId) {
+        const matchResponse = await fetch("https://api.battlemetrics.com/players/match", {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            data: [{
+              type: "identifier",
+              attributes: { type: "steamID", identifier: playerQuery }
+            }]
+          }),
+          signal: AbortSignal.timeout(9000)
+        });
+        if (matchResponse.status === 403) {
+          return send(res, 403, {
+            error: "BattleMetrics restringe la búsqueda por SteamID64 a propietarios o administradores autorizados del servidor. Prueba con el nombre público del jugador."
+          });
+        }
+        if (!matchResponse.ok) {
+          return send(res, 502, { error: "BattleMetrics no pudo resolver ese SteamID64 (HTTP " + matchResponse.status + ")." });
+        }
+        const matchJson = await matchResponse.json();
+        for (const item of matchJson.data || []) {
+          const id = item.relationships?.player?.data?.id || (item.type === "player" ? item.id : null);
+          if (id) matchedPlayerIds.add(String(id));
+        }
+        if (!matchedPlayerIds.size) {
+          return send(res, 404, { error: "BattleMetrics no encontró un perfil autorizado para ese SteamID64." });
+        }
+      }
+
       const sessionsUrl = new URL(
         "https://api.battlemetrics.com/servers/" +
         encodeURIComponent(selectedServer.id) + "/relationships/sessions"
@@ -325,12 +356,9 @@ const server = http.createServer(async (req, res) => {
         const player = playersById.get(String(playerId));
         if (!player) continue;
         const playerName = player.attributes?.name || "Jugador sin nombre";
-        const identifiers = player.attributes?.identifiers || [];
-        const hasSteamId = identifiers.some(identifier =>
-          String(identifier?.identifier || identifier?.value || identifier || "") === playerQuery
-        );
+        const steamIdMatch = isSteamId && matchedPlayerIds.has(String(playerId));
         const nameMatch = !isSteamId && normalize(playerName) === normalize(playerQuery);
-        if (!(isSteamId ? hasSteamId : nameMatch)) continue;
+        if (!(isSteamId ? steamIdMatch : nameMatch)) continue;
         const start = attrs.start || attrs.firstTime || null;
         const stop = attrs.stop || attrs.lastTime || null;
         const startMs = start ? Date.parse(start) : NaN;
