@@ -193,7 +193,8 @@ function getCraftingMaterials(){
       totals.gunpowder+=mats.gunpowder;
       totals.charcoal+=mats.charcoal;
       totals.lowGrade+=mats.lowGrade;
-      totals.propaneTanks+=mats.propaneTanks;
+      totals.propaneTanks+=mats.propaneTanks||0;
+      if(id==="propane")totals.propaneTanks+=count*entry.amount;
     }
   }
   return totals;
@@ -248,7 +249,7 @@ budgetInput.addEventListener("input",renderTotals);
 clearButton.addEventListener("click",()=>{plan.splice(0,plan.length);render();});
 copyButton.addEventListener("click",async()=>{
   const sulfur=getCraftingMaterials().sulfur;
-  const lines=["PLAN DE RAID · RUSTLOGIX",...plan.map(entry=>{const item=RAID_DATA.find(x=>x.id===entry.id);return entry.amount+" × "+item.name+" — "+item.plan+" — "+fmt(item.sulfur*entry.amount)+" azufre";}),"TOTAL: "+fmt(sulfur)+" azufre"];
+  const lines=["PLAN DE RAID · RUSTLOGIX",...plan.map(entry=>{const item=RAID_DATA.find(x=>x.id===entry.id);return entry.amount+" × "+item.name+" — "+item.plan+" — "+fmt(entrySulfur(item,entry.amount))+" azufre";}),"TOTAL: "+fmt(sulfur)+" azufre"];
   try{await navigator.clipboard.writeText(lines.join("\n"));copyButton.textContent="COPIADO ✓";setTimeout(()=>copyButton.textContent="COPIAR PLAN",1800);}catch{copyButton.textContent="NO SE PUDO COPIAR";}
 });
 populateSelect();
