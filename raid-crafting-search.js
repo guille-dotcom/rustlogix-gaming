@@ -24,7 +24,7 @@
     {id:"incammo",category:"ammo",name:"Munición incendiaria 5.56",sulfur:12.5,charcoal:15,gunpowder:10,batch:2,detail:"Se fabrica en lotes de 2."},
     {id:"incpistol",category:"ammo",name:"Munición incendiaria de pistola",sulfur:8.3333333333,charcoal:10,gunpowder:10,batch:3,detail:"Se fabrica en lotes de 3."},
     {id:"pistol",category:"ammo",name:"Munición de pistola",sulfur:2.5,charcoal:3.75,gunpowder:1.25,batch:4,detail:"Coste proporcional de pólvora; receta en lotes de 4."},
-    {id:"rifle",category:"ammo",name:"Munición 5.56",sulfur:3.3333333333,charcoal:5,gunpowder:1.6666666667,batch:3,detail:"Coste proporcional de pólvora; receta en lotes de 3."}
+    {id:"rifle",category:"ammo",name:"Munición 5.56",sulfur:10,charcoal:15,gunpowder:5,metal:10,batch:3,detail:"Receta por lote de 3: 10 fragmentos de metal + 5 pólvoras. La pólvora requiere 10 azufre y 15 carbón (o 10 carbón en mesa de mezclas)."}
   ];
   const $ = id => document.getElementById(id);
   const category = $("raid-craft-category"), search = $("raid-craft-search"), select = $("raid-craft-item"), amount = $("raid-craft-amount"), result = $("raid-craft-result");
