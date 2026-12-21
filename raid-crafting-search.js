@@ -1,0 +1,75 @@
+(() => {
+  "use strict";
+  const items = [
+    {id:"gunpowder",name:"Pólvora",sulfur:2,charcoal:3,detail:"1 unidad de pólvora; receta de mezcla x10: 20 azufre + 30 carbón."},
+    {id:"explosives",name:"Explosivos",sulfur:110,charcoal:150,metal:10,lowGrade:3,detail:"Desglosado: 50 pólvoras + 10 azufre + 10 fragmentos + 3 combustible de baja calidad."},
+    {id:"ammo",name:"Munición explosiva 5.56",sulfur:25,charcoal:30,gunpowder:20,metal:10,batch:2,detail:"Se fabrica en lotes de 2; los materiales se redondean al lote completo."},
+    {id:"c4",name:"Carga explosiva temporizada (C4)",sulfur:2200,charcoal:3000,gunpowder:1000,explosives:20,metal:200,cloth:5,tech:2,lowGrade:60,detail:"Coste total desde materias primas, incluyendo los explosivos y la pólvora."},
+    {id:"rocket",name:"Cohete",sulfur:1400,charcoal:1950,gunpowder:650,explosives:10,metal:100,pipes:2,lowGrade:30,detail:"Coste total desde materias primas, incluyendo los explosivos y la pólvora."},
+    {id:"satchel",name:"Carga explosiva (Satchel)",sulfur:480,charcoal:720,gunpowder:240,beancans:4,metal:80,cloth:10,rope:1,detail:"Incluye las 4 granadas de lata y sus materiales."},
+    {id:"beancan",name:"Granada de lata",sulfur:120,charcoal:180,gunpowder:60,metal:20,detail:"Coste total de pólvora y materiales."},
+    {id:"hv",name:"Cohete de alta velocidad",sulfur:200,charcoal:300,gunpowder:100,metalPipe:1,detail:"Coste total de pólvora y tubería."},
+    {id:"incrocket",name:"Cohete incendiario",sulfur:300,charcoal:450,gunpowder:150,detail:"Coste total de pólvora."},
+    {id:"f1",name:"Granada F1",sulfur:60,charcoal:90,gunpowder:30,metal:25,detail:"Coste total de pólvora."},
+    {id:"landmine",name:"Mina terrestre",sulfur:60,charcoal:90,gunpowder:30,metal:50,detail:"Coste total de pólvora."},
+    {id:"propane",name:"Bomba explosiva de propano",sulfur:900,charcoal:1350,gunpowder:450,lowGrade:20,propane:1,detail:"Incluye pólvora, combustible de baja calidad y bombona vacía."},
+    {id:"mortar",name:"Proyectil de mortero",sulfur:300,charcoal:450,gunpowder:150,detail:"Coste total de pólvora."},
+    {id:"fragmortar",name:"Proyectil de mortero de fragmentación",sulfur:150,charcoal:225,gunpowder:75,detail:"Coste total de pólvora."},
+    {id:"survey",name:"Carga de prospección",sulfur:60,charcoal:90,gunpowder:30,detail:"Coste total de pólvora."},
+    {id:"flashbang",name:"Granada cegadora",sulfur:50,charcoal:75,gunpowder:25,detail:"Coste total de pólvora."},
+    {id:"firebomb",name:"Bomba incendiaria",sulfur:300,charcoal:450,gunpowder:150,detail:"Coste total de pólvora."},
+    {id:"homing",name:"Misil teledirigido",sulfur:100,charcoal:150,gunpowder:50,detail:"Coste total de pólvora."},
+    {id:"cannonball",name:"Bala de cañón",sulfur:15,charcoal:22.5,gunpowder:7.5,detail:"Coste proporcional de pólvora."},
+    {id:"torpedo",name:"Torpedo",sulfur:12,charcoal:18,gunpowder:6,detail:"Coste proporcional de pólvora."},
+    {id:"incammo",name:"Munición incendiaria 5.56",sulfur:12.5,charcoal:15,gunpowder:10,batch:2,detail:"Se fabrica en lotes de 2."},
+    {id:"incpistol",name:"Munición incendiaria de pistola",sulfur:8.3333333333,charcoal:10,gunpowder:10,batch:3,detail:"Se fabrica en lotes de 3."},
+    {id:"pistol",name:"Munición de pistola",sulfur:2.5,charcoal:3.75,gunpowder:1.25,batch:4,detail:"Coste proporcional de pólvora; receta en lotes de 4."},
+    {id:"rifle",name:"Munición 5.56",sulfur:3.3333333333,charcoal:5,gunpowder:1.6666666667,batch:3,detail:"Coste proporcional de pólvora; receta en lotes de 3."}
+  ];
+  const $ = id => document.getElementById(id);
+  const search = $("raid-craft-search"), select = $("raid-craft-item"), amount = $("raid-craft-amount"), result = $("raid-craft-result");
+  if (!search || !select || !amount || !result) return;
+  const fmt = n => Number.isInteger(n) ? n.toLocaleString("es-CL") : n.toLocaleString("es-CL",{maximumFractionDigits:2});
+  const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function populate() {
+    const q = search.value.trim().toLocaleLowerCase("es");
+    const filtered = items.filter(x => x.name.toLocaleLowerCase("es").includes(q));
+    const current = select.value;
+    select.innerHTML = filtered.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
+    if (filtered.some(x=>x.id===current)) select.value=current;
+    if (!filtered.length) {
+      result.innerHTML='<p class="raid-materials-empty">No hay objetos del catálogo que coincidan con esa búsqueda.</p>';
+      return;
+    }
+    render();
+  }
+  function render() {
+    const item = items.find(x=>x.id===select.value);
+    if (!item) return;
+    const requested = Math.max(1,Math.min(9999,Math.floor(Number(amount.value)||1)));
+    const units = item.batch ? Math.ceil(requested/item.batch) : requested;
+    const craftCount = item.batch ? units*item.batch : requested;
+    const rows = [
+      ["Azufre",item.sulfur*units],
+      ["Carbón",item.charcoal*units],
+      ["Pólvora usada (intermedio)",(item.gunpowder||0)*units],
+      ["Fragmentos de metal",(item.metal||0)*units],
+      ["Combustible de baja calidad",(item.lowGrade||0)*units],
+      ["Tela",(item.cloth||0)*units],
+      ["Basura electrónica",(item.tech||0)*units],
+      ["Tuberías",(item.pipes||0)*units],
+      ["Tubería metálica",(item.metalPipe||0)*units],
+      ["Cuerda",(item.rope||0)*units],
+      ["Granadas de lata",(item.beancans||0)*units],
+      ["Explosivos intermedios",(item.explosives||0)*units],
+      ["Bombona de propano vacía",(item.propane||0)*units]
+    ].filter(x=>x[1]>0);
+    result.innerHTML='<div class="raid-craft-summary"><div><span class="raid-item-group">RESULTADO DE FABRICACIÓN</span><h3>'+esc(item.name)+'</h3><p>'+esc(item.detail)+'</p></div><strong>'+fmt(item.sulfur*units)+' <small>AZUFRE TOTAL</small></strong></div>'+
+      '<div class="raid-materials">'+rows.map(([name,value])=>'<div><span>'+esc(name)+'</span><b>'+fmt(value)+'</b></div>').join("")+'</div>'+
+      (item.batch?'<p class="raid-craft-footnote">Solicitaste '+fmt(requested)+'; la receta produce '+fmt(craftCount)+' unidades por el tamaño del lote.</p>':'<p class="raid-craft-footnote">Cantidad calculada: '+fmt(requested)+' unidad(es).</p>');
+  }
+  search.addEventListener("input",populate);
+  select.addEventListener("change",render);
+  amount.addEventListener("input",render);
+  populate();
+})();
