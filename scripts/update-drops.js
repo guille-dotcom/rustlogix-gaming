@@ -16,7 +16,8 @@ function formatChile(value) {
   return new Intl.DateTimeFormat("es-CL", { timeZone: TIME_ZONE, day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
 }
 function getCampaign(text, $) {
-  const range = text.match(/([A-Z][a-z]+\s+\d{1,2},\s*\d{4}\s+at\s+\d{1,2}:\d{2}\s*[AP]M\s*UTC)\s*[-–—]\s*([A-Z][a-z]+\s+\d{1,2},\s*\d{4}\s+at\s+\d{1,2}:\d{2}\s*[AP]M\s*UTC)/i);
+  const dates = [...text.matchAll(/([A-Z][a-z]+\s+\d{1,2},\s*\d{4}\s+at\s+\d{1,2}:\d{2}(?::\d{2})?\s*[AP]M\s*(?:UTC|GMT)?)/gi)].map(match => match[1]);
+  const range = dates.length >= 2 ? dates : null;
   const headings = $("h1,h2,h3,h4,[role='heading']").map((_, el) => clean($(el).text())).get();
   const title = headings.find(x => /(?:Twitch|Kick)\s+Rust|Rust.*(?:20\d{2})/i.test(x) && !/drops metrics|general drops|streamer drops/i.test(x))
     || headings.find(x => /Rustmas|Season's Beatings/i.test(x))
