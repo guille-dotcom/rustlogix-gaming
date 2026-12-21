@@ -1,5 +1,5 @@
-const fs = require("node:fs");
-const cheerio = require("cheerio");
+import fs from "node:fs";
+import * as cheerio from "cheerio";
 const SOURCES = [
   { id: "twitch", name: "Twitch Drops", url: "https://twitch.facepunch.com/" },
   { id: "kick", name: "Kick Drops", url: "https://kick.facepunch.com/" }
