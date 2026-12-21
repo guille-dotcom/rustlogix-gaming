@@ -1,4 +1,4 @@
-const fs = require("node:fs");
+import fs from "node:fs";
 
 const API_URL = "https://itemshop.gg/api/v1/shop/rust";
 const USER_AGENT = "RustLogix/1.0 (weekly Rust item store tracker)";
