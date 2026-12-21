@@ -54,6 +54,7 @@
 <section class="raid-panel raid-crafting-panel" id="raid-crafting-search" aria-labelledby="raid-crafting-title" style="margin-top:28px">
 <div class="raid-heading"><div><div class="raid-kicker">BUSCADOR INDEPENDIENTE · RUST VANILLA</div><h2 id="raid-crafting-title">BUSCADOR DE <em>AZUFRE Y FABRICACIÓN</em></h2></div><p>Busca objetos cuyas recetas utilizan azufre, directa o indirectamente, y calcula los materiales para la cantidad que quieras fabricar. Este apartado es independiente del plan de raid.</p></div>
 <div class="raid-crafting-controls">
+<div><label class="raid-budget-label" for="raid-craft-category">CATEGORÍA</label><select id="raid-craft-category" class="raid-budget-input"><option value="all">Todas las categorías</option><option value="explosives">Explosivos</option><option value="ammo">Munición</option></select></div>
 <div><label class="raid-budget-label" for="raid-craft-search">BUSCAR OBJETO POR NOMBRE</label><input id="raid-craft-search" class="raid-budget-input" type="search" placeholder="Ej. C4, pólvora, munición explosiva..." autocomplete="off"></div>
 <div><label class="raid-budget-label" for="raid-craft-item">OBJETO</label><select id="raid-craft-item" class="raid-budget-input"></select></div>
 <div><label class="raid-budget-label" for="raid-craft-amount">CANTIDAD</label><input id="raid-craft-amount" class="raid-budget-input" type="number" min="1" max="9999" step="1" value="1"></div>
@@ -74,7 +75,7 @@
 </main>
 <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / RAID OPTIMIZER.</span><span>© 2026 RUSTLOGIX</span></footer>
 <script src="raid.js?v=22"></script>
-<script src="raid-crafting-search.js?v=1"></script>
+<script src="raid-crafting-search.js?v=2"></script>
 <script>
 document.querySelector(".menu-toggle")?.addEventListener("click",()=>{const nav=document.querySelector("#nav");const open=nav.classList.toggle("open");document.querySelector(".menu-toggle").setAttribute("aria-expanded",String(open));});
 </script>
