@@ -1,4 +1,4 @@
-const fs = require("node:fs");
+import fs from "node:fs";
 const MAX_ITEMS = 48;
 
 const GAMING_GLOSSARY = [
