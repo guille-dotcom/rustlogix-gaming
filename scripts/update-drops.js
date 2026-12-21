@@ -60,7 +60,29 @@ async function fetchPlatform(source) {
   return { id: source.id, label: source.name, url: source.url, campaign: campaign.name, start: campaign.start, end: campaign.end, startChile: formatChile(campaign.start), endChile: formatChile(campaign.end), status, drops, updatedAt: new Date().toISOString() };
 }
 (async () => {
-  const platforms = await Promise.all(SOURCES.map(fetchPlatform));
+  let previous = { platforms: [] };
+  try { previous = JSON.parse(fs.readFileSync("drops.json", "utf8")); } catch {}
+  const previousById = new Map((previous.platforms || []).map(platform => [platform.id, platform]));
+  const platforms = await Promise.all(SOURCES.map(async source => {
+    let lastError;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const platform = await fetchPlatform(source);
+        console.log(source.name + ": datos oficiales verificados (intento " + attempt + ").");
+        return platform;
+      } catch (error) {
+        lastError = error;
+        console.warn(source.name + ": intento " + attempt + "/3 fallido: " + error.message);
+        if (attempt < 3) await new Promise(resolve => setTimeout(resolve, 1500 * attempt));
+      }
+    }
+    const lastValid = previousById.get(source.id);
+    if (lastValid) {
+      console.warn(source.name + ": se conserva la última campaña válida; no se publican datos incompletos.");
+      return lastValid;
+    }
+    throw lastError;
+  }));
   fs.writeFileSync("drops.json", JSON.stringify({ updatedAt: new Date().toISOString(), timeZone: TIME_ZONE, platforms }, null, 2) + "\n");
   console.log("Drops actualizados: " + platforms.map(p => p.label + ": " + p.campaign + " (" + p.status + "), " + p.drops.length + " recompensas").join(" | "));
 })().catch(error => { console.error(error); process.exitCode = 1; });
