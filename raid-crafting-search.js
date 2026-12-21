@@ -51,7 +51,8 @@
     const craftCount = item.batch ? units*item.batch : requested;
     const rows = [
       ["Azufre",item.sulfur*units],
-      ["Carbón",item.charcoal*units],
+      ["Carbón · fabricación manual",item.charcoal*units],
+      ["Carbón · mesa de mezclas",(item.charcoal*(2/3))*units],
       ["Pólvora usada (intermedio)",(item.gunpowder||0)*units],
       ["Fragmentos de metal",(item.metal||0)*units],
       ["Combustible de baja calidad",(item.lowGrade||0)*units],
