@@ -1,13 +1,13 @@
 const RAID_DATA = [
   {id:"wood-wall",name:"Pared de madera",group:"PAREDES",hp:250,counts:{rocket:2,c4:1,satchel:3,ammo:47,beancan:13},best:{c4:0,rocket:0,satchel:0,ammo:47,beancan:0},sulfur:1200,plan:"47 municiones explosivas"},
-  {id:"stone-wall",name:"Pared de piedra",group:"PAREDES",hp:500,counts:{rocket:4,c4:2,satchel:10,ammo:185,beancan:46},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propane:4},sulfur:3600,plan:"4 bombas explosivas de propano"},
-  {id:"metal-wall",name:"Pared metálica",group:"PAREDES",hp:1000,counts:{rocket:8,c4:4,satchel:23,ammo:400,beancan:112},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propane:8},sulfur:7200,plan:"8 bombas explosivas de propano"},
-  {id:"armored-wall",name:"Pared blindada (HQM)",group:"PAREDES",hp:2000,counts:{rocket:15,c4:8,satchel:46,ammo:799,beancan:223},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propane:15},sulfur:13500,plan:"15 bombas explosivas de propano"},
+  {id:"stone-wall",name:"Pared de piedra",group:"PAREDES",hp:500,counts:{rocket:4,c4:2,satchel:10,ammo:185,beancan:46,propaneDeployed:7,propaneCatapult:4},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propaneCatapult:4},sulfur:3600,plan:"4 bombas explosivas de propano"},
+  {id:"metal-wall",name:"Pared metálica",group:"PAREDES",hp:1000,counts:{rocket:8,c4:4,satchel:23,ammo:400,beancan:112,propaneDeployed:13,propaneCatapult:8},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propaneCatapult:8},sulfur:7200,plan:"8 bombas explosivas de propano"},
+  {id:"armored-wall",name:"Pared blindada (HQM)",group:"PAREDES",hp:2000,counts:{rocket:15,c4:8,satchel:46,ammo:799,beancan:223,propaneDeployed:25,propaneCatapult:15},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propaneCatapult:15},sulfur:13500,plan:"15 bombas explosivas de propano"},
   {id:"wood-door",name:"Puerta de madera",group:"PUERTAS",hp:200,counts:{rocket:1,c4:1,satchel:2,ammo:19,beancan:6},best:{c4:0,rocket:0,satchel:0,ammo:19,beancan:0},sulfur:500,plan:"19 municiones explosivas"},
   {id:"sheet-door",name:"Puerta de chapa",group:"PUERTAS",hp:250,counts:{rocket:2,c4:1,satchel:4,ammo:63,beancan:18},best:{c4:0,rocket:0,satchel:0,ammo:63,beancan:0},sulfur:1600,plan:"63 municiones explosivas"},
-  {id:"garage-door",name:"Puerta de garaje",group:"PUERTAS",hp:600,counts:{rocket:3,c4:2,satchel:9,ammo:150,beancan:42},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propane:3},sulfur:2700,plan:"3 bombas explosivas de propano"},
-  {id:"armored-door",name:"Puerta blindada",group:"PUERTAS",hp:1000,counts:{rocket:5,c4:3,satchel:15,ammo:250,beancan:69},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propane:5},sulfur:4500,plan:"5 bombas explosivas de propano"},
-  {id:"high-stone",name:"Muro externo de piedra",group:"EXTERIORES",hp:500,counts:{rocket:4,c4:2,satchel:10,ammo:173,beancan:46},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propane:4},sulfur:3600,plan:"4 bombas explosivas de propano"}
+  {id:"garage-door",name:"Puerta de garaje",group:"PUERTAS",hp:600,counts:{rocket:3,c4:2,satchel:9,ammo:150,beancan:42},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propaneCatapult:3},sulfur:2700,plan:"3 bombas explosivas de propano"},
+  {id:"armored-door",name:"Puerta blindada",group:"PUERTAS",hp:1000,counts:{rocket:5,c4:3,satchel:15,ammo:250,beancan:69},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propaneCatapult:5},sulfur:4500,plan:"5 bombas explosivas de propano"},
+  {id:"high-stone",name:"Muro externo de piedra",group:"EXTERIORES",hp:500,counts:{rocket:4,c4:2,satchel:10,ammo:173,beancan:46},best:{c4:0,rocket:0,satchel:0,ammo:0,beancan:0,propaneCatapult:4},sulfur:3600,plan:"4 bombas explosivas de propano"}
 
 ];
 // Objetivos adicionales del catálogo de raid vanilla.
@@ -81,7 +81,7 @@ const EXPLOSIVES = [
   {id:"satchel",name:"Carga explosiva (Satchel)",sulfur:480},{id:"ammo",name:"Munición explosiva 5.56",sulfur:25},
   {id:"beancan",name:"Granada de lata",sulfur:120},{id:"hv",name:"Cohete de alta velocidad",sulfur:200},
   {id:"f1",name:"Granada F1",sulfur:60},{id:"he40",name:"Granada HE de 40 mm",sulfur:null},
-  {id:"mlrs",name:"Cohete MLRS",sulfur:null},{id:"propane",name:"Bomba explosiva de propano",sulfur:900},
+  {id:"mlrs",name:"Cohete MLRS",sulfur:null},{id:"propaneDeployed",name:"Bomba explosiva de propano · Colocada",sulfur:900},{id:"propaneCatapult",name:"Bomba explosiva de propano · Catapulta",sulfur:900},
   {id:"mortar",name:"Proyectil de mortero",sulfur:300},{id:"fragmortar",name:"Proyectil de mortero de fragmentación",sulfur:100},{id:"incrocket",name:"Cohete incendiario",sulfur:300,ineffective:true},
   {id:"molotov",name:"Cóctel molotov",sulfur:null},{id:"landmine",name:"Mina terrestre",sulfur:60},
   {id:"homing",name:"Misil teledirigido",sulfur:100},{id:"cannonball",name:"Bala de cañón",sulfur:15},
@@ -90,7 +90,7 @@ const EXPLOSIVES = [
   {id:"smoke",name:"Cohete de humo",sulfur:null,ineffective:true},{id:"scattershot",name:"Munición scattershot",sulfur:null,ineffective:true},
   {id:"firearrow",name:"Flecha incendiaria",sulfur:null},{id:"incammo",name:"Munición incendiaria 5.56",sulfur:12.5,ineffective:true},{id:"incpistol",name:"Munición incendiaria de pistola",sulfur:8.33,ineffective:true},{id:"incshell",name:"Cartucho incendiario 12G",sulfur:20,ineffective:true},{id:"bee",name:"Granada de abejas",sulfur:null,ineffective:true}
 ];
-const EXTRA_COUNTS={"wood-wall":{hv:9,f1:189,he40:8,mlrs:1,propane:2},"stone-wall":{hv:32,f1:870,he40:29,mlrs:3,propane:4},"metal-wall":{hv:67,f1:9639,he40:57,mlrs:6,propane:8},"armored-wall":{hv:134,f1:19278,he40:114,mlrs:12,propane:15},"high-stone":{hv:32,f1:870,he40:29,mlrs:3,propane:4},"wood-door":{propane:1},"sheet-door":{propane:2},"garage-door":{propane:3},"armored-door":{propane:5}};
+const EXTRA_COUNTS={"wood-wall":{hv:9,f1:189,he40:8,mlrs:1,propaneCatapult:2},"stone-wall":{hv:32,f1:870,he40:29,mlrs:3,propane:4},"metal-wall":{hv:67,f1:9639,he40:57,mlrs:6,propaneCatapult:8},"armored-wall":{hv:134,f1:19278,he40:114,mlrs:12,propaneCatapult:15},"high-stone":{hv:32,f1:870,he40:29,mlrs:3,propane:4},"wood-door":{propaneCatapult:1},"sheet-door":{propane:2},"garage-door":{propane:3},"armored-door":{propane:5}};
 const MELEE_DATA={
 "wood-wall":{
 soft:[["Motosierra",105,"21 s",3],["Motopico",167,"25 s",3],["Espada recuperada",25,"31 s",1],["Espada larga",17,"34 s",2],["Cuchillo de combate",48,"34 s",4],["Machete",36,"36 s",2],["Hoz",42,"38 s",1],["Hacha recuperada",34,"43 s",1],["Pico recuperado",42,"53 s",1],["Hacha",79,"1 min 11 s",2],["Pico",63,"1 min 35 s",2],["Hacha de piedra",120,"1 min 48 s",5],["Pico de piedra",220,"3 min 18 s",10],["Roca",1250,"27 min 5 s",37]],
@@ -230,7 +230,7 @@ function renderCompare(){
   if(count===null||e.sulfur===null||e.ineffective||e.id==="molotov")return null;
   const mats=getExplosiveMaterials(e.id,count);
   const cost=mats.sulfur;
-  let note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"||e.id==="beancan"?"Puede fallar (dud)":e.id==="propane"?"Requiere bombona vacía y banco de trabajo nivel 2":"";
+  let note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"||e.id==="beancan"?"Puede fallar (dud)":(e.id==="propaneDeployed"||e.id==="propaneCatapult")?"Requiere bombona vacía y banco de trabajo nivel 2":"";
   return {e,count,cost,note,mats};
  }).filter(Boolean).sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name)).slice(0,5);
  compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note,mats})=>
@@ -255,7 +255,8 @@ function getExplosiveMaterials(id,count){
     ammo:{sulfur:50,gunpowder:20,batch:2,components:[["Fragmentos de metal",10]]},
     hv:{sulfur:200,gunpowder:100,components:[["Tubería",1]]},
     beancan:{sulfur:120,gunpowder:60,components:[["Fragmentos de metal",20]]},
-    propane:{sulfur:900,gunpowder:450,lowGrade:20,components:[["Bombona de propano vacía",1]]}
+    propaneDeployed:{sulfur:900,gunpowder:450,lowGrade:20,components:[["Bombona de propano vacía",1]]},
+     propaneCatapult:{sulfur:900,gunpowder:450,lowGrade:20,components:[["Bombona de propano vacía",1]]}
   };
   const recipe=recipes[id];
   if(!recipe)return {sulfur:count*(EXPLOSIVES.find(x=>x.id===id)?.sulfur||0),gunpowder:0,charcoal:0,lowGrade:0,components:[]};
@@ -275,7 +276,7 @@ function getCraftingMaterials(){
       totals.charcoal+=mats.charcoal;
       totals.lowGrade+=mats.lowGrade;
       totals.propaneTanks+=mats.propaneTanks||0;
-      if(id==="propane")totals.propaneTanks+=count*entry.amount;
+      if(id==="propaneDeployed"||id==="propaneCatapult")totals.propaneTanks+=count*entry.amount;
     }
   }
   return totals;
