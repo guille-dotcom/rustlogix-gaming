@@ -131,10 +131,11 @@
           item.steam ? "Requiere desbloqueo de contenido especial." : "",
           item.u ? "Requiere tener desbloqueado: " + (names[item.u] || item.u) + "." : ""
         ].filter(Boolean).join(" ");
+        const iconUrl = 'https://raw.githubusercontent.com/LehaSex/rust-game-icons/main/webp/' + encodeURIComponent(item.c) + '/' + encodeURIComponent(item.s) + '.webp';
         result.innerHTML =
-          '<div class="raid-craft-summary"><div><span class="raid-item-group">' + esc(categoryName.toUpperCase()) + ' · RECETA DE FABRICACIÓN</span><h3>' + esc(item.n) + '</h3><p>' +
+          '<div class="raid-craft-summary"><div class="raid-craft-item-heading"><img class="raid-craft-item-image" src="' + iconUrl + '" alt="' + esc(item.n) + '" loading="lazy" onerror="this.hidden=true"><div class="raid-craft-item-copy"><span class="raid-item-group">' + esc(categoryName.toUpperCase()) + ' · RECETA DE FABRICACIÓN</span><h3>' + esc(item.n) + '</h3><p>' +
           esc(item.n !== item.en ? item.en + " · " : "") + esc(bench) + ' · ' + esc(blueprint) + (flags ? ' · ' + esc(flags) : '') +
-          '</p></div>' + sulfurHeader + '</div>' +
+          '</p></div></div>' + sulfurHeader + '</div>' +
           '<div class="raid-materials">' + (rows || '<p class="raid-materials-empty">La receta no declara materiales.</p>') + '</div>' +
           '<p class="raid-craft-footnote">Solicitaste ' + fmt(requested) + ' · Fabricación necesaria: ' + fmt(calc.batches) +
           ' lote(s) · Producción real: ' + fmt(calc.produced) + ' unidad(es). Los ingredientes fabricables se desglosan hasta sus materiales base y se redondean a lotes completos.</p>';
