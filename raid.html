@@ -52,15 +52,15 @@
 </aside>
 </div>
 <section class="raid-panel raid-crafting-panel" id="raid-crafting-search" aria-labelledby="raid-crafting-title" style="margin-top:28px">
-<div class="raid-heading"><div><div class="raid-kicker">BUSCADOR INDEPENDIENTE · RUST VANILLA</div><h2 id="raid-crafting-title">BUSCADOR DE <em>AZUFRE Y FABRICACIÓN</em></h2></div><p>Busca objetos cuyas recetas utilizan azufre, directa o indirectamente, y calcula los materiales para la cantidad que quieras fabricar. Este apartado es independiente del plan de raid.</p></div>
+<div class="raid-heading"><div><div class="raid-kicker">BUSCADOR INDEPENDIENTE · RUST VANILLA</div><h2 id="raid-crafting-title">BUSCADOR DE <em>FABRICACIÓN</em></h2></div><p>Busca entre los objetos fabricables de Rust, filtra por categoría y calcula los materiales necesarios para la cantidad que quieras producir. Este apartado es independiente del plan de raid.</p></div>
 <div class="raid-crafting-controls">
-<div><label class="raid-budget-label" for="raid-craft-category">CATEGORÍA</label><select id="raid-craft-category" class="raid-budget-input"><option value="all">Todas las categorías</option><option value="explosives">Explosivos</option><option value="ammo">Munición</option></select></div>
+<div><label class="raid-budget-label" for="raid-craft-category">CATEGORÍA</label><select id="raid-craft-category" class="raid-budget-input"><option value="all">Todas las categorías</option></select></div>
 <div><label class="raid-budget-label" for="raid-craft-search">BUSCAR OBJETO POR NOMBRE</label><input id="raid-craft-search" class="raid-budget-input" type="search" placeholder="Ej. C4, pólvora, munición explosiva..." autocomplete="off"></div>
 <div><label class="raid-budget-label" for="raid-craft-item">OBJETO</label><select id="raid-craft-item" class="raid-budget-input"></select></div>
 <div><label class="raid-budget-label" for="raid-craft-amount">CANTIDAD</label><input id="raid-craft-amount" class="raid-budget-input" type="number" min="1" max="9999" step="1" value="1"></div>
 </div>
 <div id="raid-craft-result" class="raid-craft-result" aria-live="polite"></div>
-<p class="raid-note">Los costes se desglosan hasta los materiales básicos cuando la receta está documentada. Los objetos no fabricables o que dependen de botín no se incluyen. En munición por lotes, se redondea al lote completo de fabricación.</p>
+<p class="raid-note">Catálogo de recetas fabricables de Rust. Los ingredientes que también se fabrican se desglosan hasta sus materiales base y se redondean a lotes completos. Los objetos de botín que no tienen receta no se incluyen. Datos de recetas: <a href="https://github.com/LehaSex/rust-game-icons" target="_blank" rel="noopener noreferrer">base de datos comunitaria de Rust</a>.</p>
 </section>
 <div class="raid-heading" style="margin-top:58px"><div><div class="raid-kicker">COSTES DEL OBJETIVO SELECCIONADO</div><h2>¿CUÁNTO CUESTA CADA EXPLOSIVO?</h2></div><p>Esta tabla muestra los métodos disponibles para el objetivo seleccionado. Usa el buscador para encontrar cualquier elemento del catálogo.</p></div>
 <div id="raid-compare-target" class="raid-total-caption" style="margin:0 0 12px"></div>
@@ -75,7 +75,7 @@
 </main>
 <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / RAID OPTIMIZER.</span><span>© 2026 RUSTLOGIX</span></footer>
 <script src="raid.js?v=22"></script>
-<script src="raid-crafting-search.js?v=3"></script>
+<script src="raid-crafting-search.js?v=4"></script>
 <script>
 document.querySelector(".menu-toggle")?.addEventListener("click",()=>{const nav=document.querySelector("#nav");const open=nav.classList.toggle("open");document.querySelector(".menu-toggle").setAttribute("aria-expanded",String(open));});
 </script>
