@@ -6,24 +6,23 @@
     {id:"ammo",category:"ammo",name:"Munición explosiva 5.56",sulfur:50,charcoal:60,gunpowder:20,metal:10,batch:2,detail:"Receta por lote de 2: 50 azufre, 20 pólvoras y 10 fragmentos de metal. Carbón calculado para fabricación manual o mesa de mezclas."},
     {id:"c4",category:"explosives",name:"Carga explosiva temporizada (C4)",sulfur:2200,charcoal:3000,gunpowder:1000,explosives:20,metal:200,cloth:5,tech:2,lowGrade:60,detail:"Coste total desde materias primas, incluyendo los explosivos y la pólvora."},
     {id:"rocket",category:"explosives",name:"Cohete",sulfur:1400,charcoal:1950,gunpowder:650,explosives:10,metal:100,pipes:2,lowGrade:30,detail:"Coste total desde materias primas, incluyendo los explosivos y la pólvora."},
-    {id:"satchel",category:"explosives",name:"Carga explosiva (Satchel)",sulfur:480,charcoal:720,gunpowder:240,beancans:4,metal:80,cloth:10,rope:1,detail:"Incluye las 4 granadas de lata y sus materiales."},
+    {id:"satchel",category:"explosives",name:"Carga explosiva (Satchel)",sulfur:480,charcoal:720,gunpowder:240,beancans:4,metal:80,cloth:10,rope:1,stash:1,detail:"Receta completa: 4 granadas de lata, 1 cuerda y 1 escondite pequeño."},
     {id:"beancan",category:"explosives",name:"Granada de lata",sulfur:120,charcoal:180,gunpowder:60,metal:20,detail:"Coste total de pólvora y materiales."},
     {id:"hv",category:"explosives",name:"Cohete de alta velocidad",sulfur:200,charcoal:300,gunpowder:100,metalPipe:1,detail:"Coste total de pólvora y tubería."},
-    {id:"incrocket",category:"explosives",name:"Cohete incendiario",sulfur:300,charcoal:450,gunpowder:150,detail:"Coste total de pólvora."},
+    {id:"incrocket",category:"explosives",name:"Cohete incendiario",sulfur:300,charcoal:450,gunpowder:150,metalPipe:2,lowGrade:75,detail:"Receta completa: 2 tuberías metálicas, 150 pólvoras y 75 de combustible de baja calidad."},
     {id:"f1",category:"explosives",name:"Granada F1",sulfur:60,charcoal:90,gunpowder:30,metal:25,detail:"Coste total de pólvora."},
     {id:"landmine",category:"explosives",name:"Mina terrestre",sulfur:60,charcoal:90,gunpowder:30,metal:50,detail:"Coste total de pólvora."},
     {id:"propane",category:"explosives",name:"Bomba explosiva de propano",sulfur:900,charcoal:1350,gunpowder:450,lowGrade:20,propane:1,detail:"Incluye pólvora, combustible de baja calidad y bombona vacía."},
-    {id:"mortar",category:"explosives",name:"Proyectil de mortero",sulfur:300,charcoal:450,gunpowder:150,detail:"Coste total de pólvora."},
+    {id:"mortar",category:"explosives",name:"Proyectil de mortero",sulfur:600,charcoal:900,gunpowder:300,metalPipe:1,batch:2,detail:"Lote de 2: 1 tubería metálica y 300 pólvoras."},
     {id:"fragmortar",category:"explosives",name:"Proyectil de mortero de fragmentación",sulfur:150,charcoal:225,gunpowder:75,detail:"Coste total de pólvora."},
-    {id:"survey",category:"explosives",name:"Carga de prospección",sulfur:60,charcoal:90,gunpowder:30,detail:"Coste total de pólvora."},
-    {id:"flashbang",category:"explosives",name:"Granada cegadora",sulfur:50,charcoal:75,gunpowder:25,detail:"Coste total de pólvora."},
-    {id:"firebomb",category:"explosives",name:"Bomba incendiaria",sulfur:300,charcoal:450,gunpowder:150,detail:"Coste total de pólvora."},
+    {id:"flashbang",category:"explosives",name:"Granada cegadora",sulfur:50,charcoal:75,gunpowder:25,metal:50,detail:"Receta: 25 pólvoras y 50 fragmentos de metal."},
+    {id:"firebomb",category:"explosives",name:"Bomba incendiaria",sulfur:300,charcoal:450,gunpowder:150,lowGrade:50,detail:"Receta: 150 pólvoras, 50 de combustible de baja calidad y 2 bombonas vacías."},
     {id:"homing",category:"explosives",name:"Misil teledirigido",sulfur:100,charcoal:150,gunpowder:50,detail:"Coste total de pólvora."},
-    {id:"cannonball",category:"explosives",name:"Bala de cañón",sulfur:15,charcoal:22.5,gunpowder:7.5,detail:"Coste proporcional de pólvora."},
-    {id:"torpedo",category:"explosives",name:"Torpedo",sulfur:12,charcoal:18,gunpowder:6,detail:"Coste proporcional de pólvora."},
-    {id:"incammo",category:"ammo",name:"Munición incendiaria 5.56",sulfur:12.5,charcoal:15,gunpowder:10,batch:2,detail:"Se fabrica en lotes de 2."},
-    {id:"incpistol",category:"ammo",name:"Munición incendiaria de pistola",sulfur:8.3333333333,charcoal:10,gunpowder:10,batch:3,detail:"Se fabrica en lotes de 3."},
-    {id:"pistol",category:"ammo",name:"Munición de pistola",sulfur:2.5,charcoal:3.75,gunpowder:1.25,batch:4,detail:"Coste proporcional de pólvora; receta en lotes de 4."},
+    {id:"cannonball",category:"explosives",name:"Bala de cañón",sulfur:30,charcoal:45,gunpowder:15,metal:50,batch:2,detail:"Lote de 2: 50 fragmentos de metal y 15 pólvoras."},
+    {id:"torpedo",category:"explosives",name:"Torpedo",sulfur:12,charcoal:18,gunpowder:6,batch:1,detail:"Coste por unidad según la receta documentada de pólvora."},
+    {id:"incammo",category:"ammo",name:"Munición incendiaria 5.56",sulfur:25,charcoal:30,gunpowder:10,metal:10,batch:2,detail:"Lote de 2: 10 fragmentos de metal, 10 pólvoras y 5 de azufre directo."},
+    {id:"incpistol",category:"ammo",name:"Munición incendiaria de pistola",sulfur:25,charcoal:30,gunpowder:10,metal:10,batch:3,detail:"Lote de 3: 10 fragmentos de metal, 10 pólvoras y 5 de azufre directo."},
+    {id:"pistol",category:"ammo",name:"Munición de pistola",sulfur:10,charcoal:15,gunpowder:5,metal:10,batch:4,detail:"Lote de 4: 10 fragmentos de metal y 5 pólvoras."},
     {id:"rifle",category:"ammo",name:"Munición 5.56",sulfur:10,charcoal:15,gunpowder:5,metal:10,batch:3,detail:"Receta por lote de 3: 10 fragmentos de metal + 5 pólvoras. La pólvora requiere 10 azufre y 15 carbón (o 10 carbón en mesa de mezclas)."}
   ];
   const $ = id => document.getElementById(id);
@@ -64,7 +63,8 @@
       ["Cuerda",(item.rope||0)*units],
       ["Granadas de lata",(item.beancans||0)*units],
       ["Explosivos intermedios",(item.explosives||0)*units],
-      ["Bombona de propano vacía",(item.propane||0)*units]
+      ["Bombona de propano vacía",(item.propane||0)*units],
+      ["Escondite pequeño",(item.stash||0)*units]
     ].filter(x=>x[1]>0);
     result.innerHTML='<div class="raid-craft-summary"><div><span class="raid-item-group">RESULTADO DE FABRICACIÓN</span><h3>'+esc(item.name)+'</h3><p>'+esc(item.detail)+'</p></div><strong>'+fmt(item.sulfur*units)+' <small>AZUFRE TOTAL</small></strong></div>'+
       '<div class="raid-materials">'+rows.map(([name,value])=>'<div><span>'+esc(name)+'</span><b>'+fmt(value)+'</b></div>').join("")+'</div>'+
