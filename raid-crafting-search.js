@@ -3,7 +3,7 @@
   const items = [
     {id:"gunpowder",name:"Pólvora",sulfur:2,charcoal:3,detail:"1 unidad de pólvora; receta de mezcla x10: 20 azufre + 30 carbón."},
     {id:"explosives",name:"Explosivos",sulfur:110,charcoal:150,metal:10,lowGrade:3,detail:"Desglosado: 50 pólvoras + 10 azufre + 10 fragmentos + 3 combustible de baja calidad."},
-    {id:"ammo",name:"Munición explosiva 5.56",sulfur:25,charcoal:30,gunpowder:20,metal:10,batch:2,detail:"Se fabrica en lotes de 2; los materiales se redondean al lote completo."},
+    {id:"ammo",name:"Munición explosiva 5.56",sulfur:50,charcoal:60,gunpowder:20,metal:10,batch:2,detail:"Receta por lote de 2: 50 azufre, 20 pólvoras y 10 fragmentos de metal. Carbón calculado para fabricación manual o mesa de mezclas."},
     {id:"c4",name:"Carga explosiva temporizada (C4)",sulfur:2200,charcoal:3000,gunpowder:1000,explosives:20,metal:200,cloth:5,tech:2,lowGrade:60,detail:"Coste total desde materias primas, incluyendo los explosivos y la pólvora."},
     {id:"rocket",name:"Cohete",sulfur:1400,charcoal:1950,gunpowder:650,explosives:10,metal:100,pipes:2,lowGrade:30,detail:"Coste total desde materias primas, incluyendo los explosivos y la pólvora."},
     {id:"satchel",name:"Carga explosiva (Satchel)",sulfur:480,charcoal:720,gunpowder:240,beancans:4,metal:80,cloth:10,rope:1,detail:"Incluye las 4 granadas de lata y sus materiales."},
