@@ -39,7 +39,7 @@
 <div class="raid-builder">
 <section class="raid-panel">
 <h3>01 / ESTRUCTURAS DEL RAID</h3>
-<div class="raid-method-row"><label>¿CON QUÉ VAS A RAIDEAR?</label><div class="raid-auto-method"><strong>OPTIMIZACIÓN AUTOMÁTICA · MENOR COSTE</strong><p>Calculamos por separado cada estructura y elegimos la combinación de explosivos más económica disponible. Puedes consultar las alternativas en la tabla de costes.</p></div></div>
+<div class="raid-method-row"><label>¿QUÉ TIPO DE RAID PREFIERES?</label><div class="raid-auto-method"><strong id="raid-mode-title">MÉTODO ECONÓMICO · MENOR COSTE</strong><p id="raid-mode-description">Elige automáticamente la combinación que necesita menos azufre para cada estructura.</p><label class="raid-speed-toggle" for="raid-speed-mode"><input id="raid-speed-mode" type="checkbox"><span>Priorizar rapidez en lugar de ahorrar azufre</span></label></div></div>
 <div class="raid-add-row"><input id="raid-search" class="raid-budget-input" type="search" placeholder="Buscar pared, trampilla, tronera, TC..." aria-label="Buscar objetivo raideable"><select id="raid-target" aria-label="Seleccionar estructura"></select><button id="raid-add" class="raid-action" type="button">＋ AÑADIR</button></div>
 <div id="raid-plan-list" class="raid-plan-list"></div>
 <div class="raid-actions"><button id="raid-copy" class="raid-secondary" type="button">COPIAR PLAN</button><button id="raid-clear" class="raid-secondary" type="button">LIMPIAR TODO</button></div>
@@ -74,7 +74,7 @@
 </section>
 </main>
 <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / RAID OPTIMIZER.</span><span>© 2026 RUSTLOGIX</span></footer>
-<script src="raid.js?v=36"></script>
+<script src="raid.js?v=37"></script>
 <script src="raid-crafting-search.js?v=5"></script>
 <script>
 document.querySelector(".menu-toggle")?.addEventListener("click",()=>{const nav=document.querySelector("#nav");const open=nav.classList.toggle("open");document.querySelector(".menu-toggle").setAttribute("aria-expanded",String(open));});
