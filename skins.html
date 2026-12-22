@@ -87,7 +87,7 @@
             <button type="submit">BUSCAR OBJETO ↗</button>
           </div>
         </form>
-        <p class="skins-hint">Prueba con nombres en español o inglés. Selecciona el objeto correcto para abrir su catálogo de skins.</p>
+        <p class="skins-hint">Prueba con nombres en español o inglés. Las búsquedas conocidas priorizan coincidencias exactas para no mezclar componentes o artículos que solo comparten palabras.</p>
         <div class="skins-status" id="skins-status" role="status" aria-live="polite">Conectando con el catálogo de Rust…</div>
       </section>
       <section id="skins-item-section">
@@ -106,8 +106,23 @@
           <select class="skins-sort" id="skins-sort">
             <option value="cheap">Precio: menor a mayor</option>
             <option value="expensive">Precio: mayor a menor</option>
+            <option value="popular">Más populares</option>
             <option value="name">Nombre: A–Z</option>
           </select>
+        </div>
+        <div class="skins-selected-actions" style="margin:12px 0 18px">
+          <input class="skins-sort" id="skin-name-filter" type="search" placeholder="Buscar por nombre de skin…" aria-label="Buscar por nombre de skin">
+          <label class="skins-count" for="skin-price-filter">PRECIO:</label>
+          <select class="skins-sort" id="skin-price-filter">
+            <option value="all">Todos los precios</option>
+            <option value="free">Gratis / sin precio</option>
+            <option value="under1">Menos de 1 USD</option>
+            <option value="1to5">De 1 a 5 USD</option>
+            <option value="5to20">De 5 a 20 USD</option>
+            <option value="over20">Más de 20 USD</option>
+          </select>
+          <label class="skins-count"><input id="skin-marketable" type="checkbox"> Vendibles</label>
+          <label class="skins-count"><input id="skin-tradable" type="checkbox"> Intercambiables</label>
         </div>
         <div class="skins-grid" id="skins-grid"><div class="skins-empty">Cargando skins…</div></div>
       </section>
@@ -116,6 +131,6 @@
   </main>
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / SKINS / STEAM MARKET.</span><span>© 2026 RUSTLOGIX</span></footer>
   <script src="app.js?v=20"></script>
-  <script src="skins.js?v=1"></script>
+  <script src="skins.js?v=2"></script>
 </body>
 </html>
