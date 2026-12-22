@@ -191,6 +191,7 @@ function resolveMeleeData(item){
 const fmt = n => Math.round(n).toLocaleString("es-CL");
 const plan = [];
 const selectedRaidMethod = "best";
+let prioritizeSpeed = false;
 const targetSelect = document.querySelector("#raid-target");
 const addButton = document.querySelector("#raid-add");
 const planList = document.querySelector("#raid-plan-list");
@@ -287,29 +288,48 @@ function changeAmount(id,delta){
   if(!item.amount)plan.splice(plan.indexOf(item),1);
   render();
 }
-function getEntryCounts(item){
-  if(selectedRaidMethod==="best"||selectedRaidMethod==="all"){
-    const extra=EXTRA_COUNTS[item.id]||{};
-    const candidates=[];
-    for(const e of EXPLOSIVES){
-      if(e.id==="propaneCatapult"||e.ineffective||e.id==="molotov")continue;
-      const count=item.counts[e.id]??extra[e.id]??null;
-      if(count==null||e.sulfur===null||count<=0)continue;
-      const cost=getExplosiveMaterials(e.id,count).sulfur;
-      candidates.push({counts:{[e.id]:count},cost});
+function estimateRaidSeconds(counts){
+  let seconds=0;
+  for(const [id,count] of Object.entries(counts)){
+    if(count<=0)continue;
+    if(id==="ammo"){
+      const reloads=Math.max(0,Math.ceil(count/30)-1);
+      seconds+=1+count*0.13+reloads*4.4;
+    }else if(id==="rocket"||id==="hv"){
+      seconds+=3+Math.max(0,count-1)*6.16;
+    }else if(id==="c4"){
+      seconds+=0.75+Math.max(0,count-1)*1.5+10;
+    }else if(id==="satchel"){
+      seconds+=0.75+Math.max(0,count-1)*1.5+count*10.4*1.25;
+    }else if(id==="beancan"){
+      seconds+=0.75+Math.max(0,count-1)*0.5+count*3.75*1.18;
+    }else if(id==="propaneDeployed"){
+      seconds+=0.75+Math.max(0,count-1)*1.5+count*6;
+    }else{
+      seconds+=count*5;
     }
-    const comboSet=MIXED_RAID_COMBOS[item.id];
-    const combos=Array.isArray(comboSet)?comboSet:(comboSet?[comboSet]:[]);
-    for(const combo of combos){
-      const counts={...combo};
-      const cost=Object.entries(counts).reduce((sum,[id,count])=>sum+getExplosiveMaterials(id,count).sulfur,0);
-      if(Object.keys(counts).length>1)candidates.push({counts,cost});
-    }
-    candidates.sort((a,b)=>a.cost-b.cost);
-    return candidates[0]?.counts||item.best||{};
   }
-  const count=item.counts[selectedRaidMethod]??(EXTRA_COUNTS[item.id]||{})[selectedRaidMethod];
-  return count==null?{}:{[selectedRaidMethod]:count};
+  return seconds;
+}
+function getEntryCounts(item){
+  const extra=EXTRA_COUNTS[item.id]||{};
+  const candidates=[];
+  for(const e of EXPLOSIVES){
+    if(e.id==="propaneCatapult"||e.ineffective||e.id==="molotov")continue;
+    const count=item.counts[e.id]??extra[e.id]??null;
+    if(count==null||e.sulfur===null||count<=0)continue;
+    const counts={[e.id]:count};
+    candidates.push({counts,cost:getExplosiveMaterials(e.id,count).sulfur,time:estimateRaidSeconds(counts)});
+  }
+  const comboSet=MIXED_RAID_COMBOS[item.id];
+  const combos=Array.isArray(comboSet)?comboSet:(comboSet?[comboSet]:[]);
+  for(const combo of combos){
+    const counts={...combo};
+    const cost=Object.entries(counts).reduce((sum,[id,count])=>sum+getExplosiveMaterials(id,count).sulfur,0);
+    if(Object.keys(counts).length>1)candidates.push({counts,cost,time:estimateRaidSeconds(counts)});
+  }
+  candidates.sort((a,b)=>prioritizeSpeed?(a.time-b.time||a.cost-b.cost):(a.cost-b.cost||a.time-b.time));
+  return candidates[0]?.counts||item.best||{};
 }
 function itemCost(item){
   return Object.entries(getEntryCounts(item)).reduce((sum,[id,count])=>sum+count*(EXPLOSIVES.find(x=>x.id===id)?.sulfur||0),0);
@@ -446,6 +466,15 @@ const raidSearch=document.querySelector("#raid-search");
 raidSearch?.addEventListener("input",()=>populateSelect(raidSearch.value));
 
 targetSelect.addEventListener("change",renderCompare);
+const raidSpeedMode=document.querySelector("#raid-speed-mode");
+raidSpeedMode?.addEventListener("change",()=>{
+ prioritizeSpeed=raidSpeedMode.checked;
+ const title=document.querySelector("#raid-mode-title");
+ const description=document.querySelector("#raid-mode-description");
+ if(title)title.textContent=prioritizeSpeed?"MÉTODO RÁPIDO · MENOR TIEMPO ESTIMADO":"MÉTODO ECONÓMICO · MENOR COSTE";
+ if(description)description.textContent=prioritizeSpeed?"Prioriza las combinaciones que estimamos que destruyen cada estructura en menos tiempo.":"Elige automáticamente la combinación que necesita menos azufre para cada estructura.";
+ render();
+});
 document.querySelector("#raid-melee-side").addEventListener("change",renderMelee);
 addButton.addEventListener("click",()=>addTarget(targetSelect.value));
 planList.addEventListener("click",event=>{
