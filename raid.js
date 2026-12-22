@@ -455,7 +455,7 @@ function renderTotals(){
   const ratio=sulfur?Math.min(100,budget/sulfur*100):100;
   budgetResult.innerHTML='<div class="raid-budget-track"><i style="width:'+ratio+'%"></i></div><b>'+ (budget>=sulfur?"Te alcanza para todo el plan.":"Te faltan "+fmt(sulfur-budget)+" de azufre.")+'</b><span>Presupuesto: '+fmt(budget)+' · Plan: '+fmt(sulfur)+' · '+(sulfur?Math.floor(budget/sulfur*100):0)+'% cubierto</span>';
 }
-function render(){renderPlan();renderTotals();}
+function render(){renderPlan();renderTotals();renderCompare();}
 function populateSelect(filter=""){
   const query=filter.trim().toLocaleLowerCase("es");
   const filtered=RAID_DATA.filter(x=>!query||(x.name+" "+x.group).toLocaleLowerCase("es").includes(query));
