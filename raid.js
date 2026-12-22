@@ -185,9 +185,7 @@ const clearButton = document.querySelector("#raid-clear");
 const copyButton = document.querySelector("#raid-copy");
 const compareBody = document.querySelector("#raid-compare-body");
 const escapeHtml = value => String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-let raidIconByName = new Map();
 let raidIconByShort = new Map();
-const normalizeRaidName = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]/g, "");
 const RAID_ICON_ALIASES = {
   "wood-door": "door.hinged.wood",
   "sheet-door": "door.hinged.metal",
@@ -240,38 +238,26 @@ const RAID_ICON_ALIASES = {
   "oil-refinery": "small.oil.refinery",
   "large-battery": "electric.battery.rechargable.large"
 };
+// Capturas oficiales del modelo de cada pared en Rust Wiki (una imagen distinta por material).
+const RAID_WALL_IMAGES = {
+  "wood-wall": "https://wiki.rustclash.com/img/screenshots/wall1.png",
+  "stone-wall": "https://wiki.rustclash.com/img/screenshots/wall2.png",
+  "metal-wall": "https://wiki.rustclash.com/img/screenshots/wall3.png",
+  "armored-wall": "https://wiki.rustclash.com/img/screenshots/wall4.png"
+};
 function getRaidIcon(item){
- // Solo se muestran iconos vinculados por el identificador exacto del objeto.
- // No hay búsqueda aproximada por nombre: si no existe correspondencia exacta, no se muestra imagen.
- const short=RAID_ICON_ALIASES[item.id];
- if(!short)return "";
- const icon=raidIconByShort.get(short);
- if(!icon || icon.s!==short)return "";
- return "https://wiki.rustclash.com/img/items180/"+encodeURIComponent(short)+".png";
+  // Las paredes usan su captura específica; los demás objetos requieren un shortname exacto.
+  if(RAID_WALL_IMAGES[item.id])return RAID_WALL_IMAGES[item.id];
+  const short=RAID_ICON_ALIASES[item.id];
+  if(!short)return "";
+  const icon=raidIconByShort.get(short);
+  if(!icon || icon.s!==short)return "";
+  return "https://wiki.rustclash.com/img/items180/"+encodeURIComponent(short)+".png";
 }
-fetch("raid-icons.json?v=2",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(data=>{
- if(!data?.items)return;
- for(const icon of data.items)raidIconByShort.set(icon.s,icon);
- renderPlan();
-}).catch(()=>{});
-function getRaidIcon(item){
- const short=RAID_ICON_ALIASES[item.id];
- let icon=short ? raidIconByShort.get(short) : null;
- if(!icon){
-   const wanted=normalizeRaidName(item.name);
-   icon=raidIconByName.get(wanted);
- }
- if(!icon)return "";
- return "https://wiki.rustclash.com/img/items180/"+encodeURIComponent(icon.s)+".png";
-}
-fetch("raid-icons.json?v=1",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(data=>{
- if(!data?.items)return;
- for(const icon of data.items){
-   raidIconByShort.set(icon.s,icon);
-   raidIconByName.set(normalizeRaidName(icon.n),icon);
-   raidIconByName.set(normalizeRaidName(icon.en),icon);
- }
- renderPlan();
+fetch("raid-icons.json?v=3",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(data=>{
+  if(!data?.items)return;
+  for(const icon of data.items)raidIconByShort.set(icon.s,icon);
+  renderPlan();
 }).catch(()=>{});
 function addTarget(id,amount=1){
   const item=RAID_DATA.find(x=>x.id===id);if(!item)return;
