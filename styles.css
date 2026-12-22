@@ -622,3 +622,28 @@ body.lol-modal-open{overflow:hidden}
 
 .rust-server-player-identity{display:flex;align-items:center;gap:12px;margin:8px 0 4px}
 .rust-server-player-steam-avatar{width:48px;height:48px;border-radius:5px;object-fit:cover;border:1px solid #c8ad7255;background:#171d29}
+
+
+/* RUSTLOGIX — ACCESOS LATERALES A BUSCADORES */
+.tool-sidebar{position:fixed;z-index:9;left:0;top:94px;bottom:18px;width:176px;padding:18px 12px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(180deg,#11161a,#0b0e12);border:1px solid #283039;border-left:0;border-radius:0 9px 9px 0;box-shadow:12px 12px 35px #0005}
+.tool-sidebar-title{padding:2px 8px 10px;color:#d9ff38;font-size:9px;font-weight:900;letter-spacing:2px}
+.tool-sidebar a{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px;border:1px solid transparent;border-radius:5px;color:#aeb7c0;transition:background .2s,border-color .2s,color .2s}
+.tool-sidebar a>span{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid #3a4540;border-radius:5px;color:#d9ff38;font-size:18px}
+.tool-sidebar a b{font-size:9px;line-height:1.5;letter-spacing:.35px}
+.tool-sidebar a:hover,.tool-sidebar a.is-active{background:#d9ff380d;border-color:#52612b;color:#f1f5ed}
+.tool-sidebar a.is-active>span{background:#d9ff38;color:#11170d;border-color:#d9ff38}
+.has-tool-sidebar>main,.has-tool-sidebar>.footer{margin-left:176px}
+#rust-server-player-search,#rust-player-search,#raid-calculator,#raid-crafting-search{scroll-margin-top:100px}
+@media(max-width:900px){
+ .tool-sidebar{position:sticky;top:68px;bottom:auto;width:auto;margin:0;padding:9px 5vw;flex-direction:row;align-items:center;gap:7px;border:0;border-bottom:1px solid #283039;border-radius:0;box-shadow:none;overflow-x:auto;white-space:nowrap}
+ .tool-sidebar-title{padding:0 8px 0 0;flex:0 0 auto}
+ .tool-sidebar a{flex:0 0 auto;min-height:40px;padding:5px 8px;gap:7px}
+ .tool-sidebar a>span{width:25px;height:25px;flex-basis:25px;font-size:15px}
+ .tool-sidebar a b{font-size:8px}
+ .has-tool-sidebar>main,.has-tool-sidebar>.footer{margin-left:0}
+}
+@media(max-width:520px){
+ .tool-sidebar{padding-left:4vw;padding-right:4vw}
+ .tool-sidebar-title{font-size:8px;letter-spacing:1px}
+ .tool-sidebar a{min-height:38px}
+}
