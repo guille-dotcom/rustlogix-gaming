@@ -430,7 +430,7 @@ async function loadLolChampions(){
       const roles={top:"top",jungle:"jungle",mid:"middle",bot:"bottom",support:"support"};
       const role=roles[laneKey]||"middle";
       const slug=name=>matchupSlug(name);
-      const page="https://lolalytics.com/es/lol/"+encodeURIComponent(slug(champion))+"/vs/"+encodeURIComponent(slug(enemy))+"/build/?lane="+role+"&tier=emerald_plus";
+      const page="https://lolalytics.com/lol/"+encodeURIComponent(slug(champion))+"/vs/"+encodeURIComponent(slug(enemy))+"/build/?lane="+role+"&tier=emerald_plus";
       try{
         const response=await fetch("https://r.jina.ai/"+page,{cache:"no-store"});
         if(!response.ok)throw new Error("LoLalytics respondió HTTP "+response.status);
@@ -675,13 +675,13 @@ async function loadLolChampions(){
         ]);
         const current=document.querySelector("#lol-matchup-build");
         if(current){
-          const useBackup=!isSpecific&&backup.coreItems.some(Boolean);
-          const selectedStarting=starting.items.length?starting:{items:backup.startingItems,url:backup.url,source:backup.source};
+          const useBackup=backup.coreItems.some(Boolean);
+          const selectedStarting=backup.startingItems.length?{items:backup.startingItems,url:backup.url,source:backup.source}:(starting.items.length?starting:{items:[],url:backup.url||starting.url,source:starting.source});
           const base=renderMatchupBuild(payload,champion,backup,useBackup);
           const startCard=selectedStarting.items.length?'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS · '+escapeHTML(selectedStarting.source||"Fuente secundaria")+'</div><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul class="lol-matchup-item-list">'+selectedStarting.items.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul></article>':'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS</div><h4>OBJETOS INICIALES</h4><div class="lol-starting-empty"><span class="lol-starting-empty-mark">—</span><p class="lol-matchup-build-muted">Ninguna fuente ha publicado objetos iniciales verificables para esta combinación.</p></div><a class="lol-matchup-source" href="'+escapeHTML(backup.url||starting.url)+'" target="_blank" rel="noopener">CONSULTAR FUENTE EXTERNA <span>↗</span></a></article>';
-          const hasMatchupItems=isSpecific||useBackup;
+          const hasMatchupItems=useBackup||isSpecific;
           const heading=hasMatchupItems?'BUILD PARA '+champion.toUpperCase()+' VS '+enemy.toUpperCase():'BUILD GENERAL DE '+champion.toUpperCase();
-          const notice=useBackup?'<p class="lol-matchup-build-muted">Objetos iniciales y progresión por enfrentamiento obtenidos de LoLalytics ('+escapeHTML(backup.patch)+'). Las runas siguen procediendo de MetaBot.</p>':isSpecific?'':'<p class="lol-matchup-build-muted">No hay una build filtrada por rival disponible. Se muestran los datos generales del campeón.</p>';
+          const notice=useBackup?'<p class="lol-matchup-build-muted">Build específica contra '+escapeHTML(enemy)+' · LoLalytics · parche '+escapeHTML(backup.patch)+'. Las runas se muestran desde MetaBot hasta integrar su lectura específica.</p>':isSpecific?'':'<p class="lol-matchup-build-muted">No hay una build filtrada por rival disponible. Se muestran los datos generales del campeón.</p>';
           current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+notice+startCard+base;
         }
       }catch(error){
