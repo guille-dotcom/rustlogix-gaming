@@ -430,7 +430,7 @@ async function loadLolChampions(){
       const roles={top:"top",jungle:"jungle",mid:"middle",bot:"bottom",support:"support"};
       const role=roles[laneKey]||"middle";
       const slug=name=>matchupSlug(name);
-      const page="https://lolalytics.com/lol/"+encodeURIComponent(slug(champion))+"/vs/"+encodeURIComponent(slug(enemy))+"/build/?lane="+role+"&tier=emerald_plus";
+      const page="https://lolalytics.com/lol/"+encodeURIComponent(slug(champion))+"/vs/"+encodeURIComponent(slug(enemy))+"/build/?lane="+role+"&vslane="+role+"&tier=emerald_plus";
       try{
         const response=await fetch("https://r.jina.ai/"+page,{cache:"no-store"});
         if(!response.ok)throw new Error("LoLalytics respondió HTTP "+response.status);
@@ -457,10 +457,10 @@ async function loadLolChampions(){
             return true;
           });
         };
-        const startMatch=markdown.match(/(?:#{1,6}\s*)?Starting Items\b([\s\S]*?)(?=(?:#{1,6}\s*)?(?:Core Build|Summoner\s+Spells|Starting Item Sets|Skill Order|Runes|Counters)\b|$)/i);
+        const startMatch=markdown.match(/Starting Items\s*([\s\S]*?)(?=Core Build|Summoner\s+Spells|Starting Item Sets|Skill Order|Runes|Counters|$)/i);
         const startBlock=startMatch?.[1]||"";
         const startingItems=extractImages(startBlock).map(name=>({name}));
-        const coreMatch=markdown.match(/(?:#{1,6}\s*)?Core Build\b([\s\S]*?)(?=(?:#{1,6}\s*)?(?:Summoner\s+Spells|Starting Item Sets|Skill Order|Runes|Counters|Abilities)\b|$)/i);
+        const coreMatch=markdown.match(/Core Build\s*([\s\S]*?)(?=Summoner\s+Spells|Starting Item Sets|Skill Order|Runes|Counters|Abilities|$)/i);
         const coreBlock=coreMatch?.[1]||"";
         const allCoreNames=extractImages(coreBlock);
         const itemHeads=[...coreBlock.matchAll(/\b(?:Item\s*([456])|([456])(?:st|nd|rd|th)?\s+Item)\b/gi)];
