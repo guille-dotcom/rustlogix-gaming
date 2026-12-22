@@ -416,7 +416,7 @@ async function loadLolChampions(){
         :"";
       const heading=laneName.toUpperCase()+" · "+mine+" VS "+enemy;
       matchupResult.innerHTML=
-        '<div class="lol-matchup-result-top"><div><span>'+escapeHTML(heading)+'</span><h3>ANÁLISIS DEL <em>ENFRENTAMIENTO</em></h3><p class="lol-matchup-subtitle">'+escapeHTML(title)+'</p></div><b class="lol-matchup-verdict'+verdictClass+'">'+verdict+'</b></div>'+
+        '<div class="lol-matchup-result-top"><div><span>'+escapeHTML(heading)+'</span><h3>ANÁLISIS DEL <em>ENFRENTAMIENTO</em></h3><p class="lol-matchup-subtitle">'+escapeHTML(title)+'</p></div><div class="lol-matchup-badges"><b class="lol-matchup-verdict'+verdictClass+'">'+verdict+'</b><span class="lol-matchup-live">● METABOT EN VIVO</span></div></div>'+
         (patch?'<div class="lol-matchup-meta">PARCHE '+escapeHTML(patch)+'</div>':'')+
         winBar+
         (statCards?'<div class="lol-matchup-stats">'+statCards+'</div>':'<p class="lol-matchup-empty">MetaBot respondió, pero no entregó estadísticas en un formato que podamos mostrar como tarjetas.</p>')+
