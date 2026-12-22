@@ -189,6 +189,10 @@ let raidIconByName = new Map();
 let raidIconByShort = new Map();
 const normalizeRaidName = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]/g, "");
 const RAID_ICON_ALIASES = {
+ "wood-wall":"wall.external.high",
+ "stone-wall":"wall.external.high.stone",
+ "metal-wall":"metal.fragments",
+ "armored-wall":"metal.refined",
  "high-stone":"wall.external.high.stone",
  "high-wood":"wall.external.high",
  "high-wood-gate":"gates.external.high.wood",
@@ -216,7 +220,7 @@ const RAID_ICON_ALIASES = {
  "concrete-barricade":"barricade.concrete",
  "tool-cupboard":"cupboard.tool",
  "large-box":"box.wooden.large",
- "small-box":"woodbox",
+ "small-box":"box.wooden",
  "locker":"locker",
  "vending-machine":"vending.machine",
  "fridge":"fridge",
@@ -249,7 +253,7 @@ function getRaidIcon(item){
    icon=raidIconByName.get(wanted);
  }
  if(!icon)return "";
- return "https://raw.githubusercontent.com/LehaSex/rust-game-icons/main/webp/"+encodeURIComponent(icon.c)+"/"+encodeURIComponent(icon.s)+".webp";
+ return "https://wiki.rustclash.com/img/items180/"+encodeURIComponent(icon.s)+".png";
 }
 fetch("raid-icons.json?v=1",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(data=>{
  if(!data?.items)return;
