@@ -775,8 +775,8 @@ async function loadLolChampions(){
           current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">Las fuentes no entregaron datos de objetos o runas verificables para este enfrentamiento. No mostraremos una build general como si fuera específica del rival.</p><div class="lol-matchup-source-links"><a class="lol-matchup-source" href="'+escapeHTML(build.opggUrl||"https://op.gg/")+'" target="_blank" rel="noopener noreferrer">CONSULTAR OBJETOS EN OP.GG ↗</a> <a class="lol-matchup-source" href="'+escapeHTML(build.url)+'" target="_blank" rel="noopener noreferrer">CONSULTAR MATCHUP EN METABOT ↗</a></div>';
           return;
         }
-        const itemCards=opggHasItems?opggCards:(startCard+coreCard);
-        const sourceNotice='<p class="lol-matchup-build-muted">Objetos: '+(opggHasItems?'OP.GG · datos filtrados por rival.':'MetaBot · datos disponibles de esta fuente.')+' Runas: '+(hasRunes?'MetaBot.':'sin datos legibles de MetaBot.')+'</p>';
+        const itemCards=opggHasItems?opggCards:'<p class="lol-matchup-build-muted">OP.GG no entregó estadísticas legibles de Win Rate para este enfrentamiento. No mostraremos objetos de MetaBot como sustituto.</p>';
+        const sourceNotice='<p class="lol-matchup-build-muted">Objetos: '+(opggHasItems?'OP.GG · selección por Win Rate.':'OP.GG · estadísticas de Win Rate no disponibles.')+' Runas: '+(hasRunes?'MetaBot.':'sin datos legibles de MetaBot.')+'</p>';
         current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+sourceNotice+itemCards+runeCard+'<div class="lol-matchup-source-links"><a class="lol-matchup-source" href="'+escapeHTML(build.opggUrl||"https://op.gg/")+'" target="_blank" rel="noopener noreferrer">VER OBJETOS EN OP.GG ↗</a> <a class="lol-matchup-source" href="'+escapeHTML(build.url)+'" target="_blank" rel="noopener noreferrer">VER RUNAS Y MATCHUP EN METABOT ↗</a></div>';
       }catch(error){
         console.error("Error leyendo la build de MetaBot:",error);
