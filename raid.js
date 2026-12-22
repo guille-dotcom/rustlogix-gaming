@@ -186,6 +186,7 @@ const copyButton = document.querySelector("#raid-copy");
 const compareBody = document.querySelector("#raid-compare-body");
 const escapeHtml = value => String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 let raidIconByShort = new Map();
+// Solo iconos de objetos vanilla predeterminados. No añadir shortnames de skins.
 const RAID_ICON_ALIASES = {
   "wood-door": "door.hinged.wood",
   "sheet-door": "door.hinged.metal",
@@ -246,7 +247,7 @@ const RAID_WALL_IMAGES = {
   "armored-wall": "https://wiki.rustclash.com/img/screenshots/wall4.png"
 };
 function getRaidIcon(item){
-  // Las paredes usan su captura específica; los demás objetos requieren un shortname exacto.
+  // Las paredes usan su captura específica; el resto usa únicamente el shortname vanilla exacto, nunca variantes de skins.
   if(RAID_WALL_IMAGES[item.id])return RAID_WALL_IMAGES[item.id];
   const short=RAID_ICON_ALIASES[item.id];
   if(!short)return "";
