@@ -709,3 +709,8 @@ body.lol-modal-open{overflow:hidden}
 .lol-matchup-runes .lol-matchup-item-name{font-size:10px}
 .lol-matchup-runes .lol-matchup-item-row:hover{border-color:#d9ff3870}
 @media(max-width:560px){.lol-matchup-result-top{align-items:flex-start;flex-direction:column}.lol-matchup-verdict{min-width:0}.lol-matchup-winbar{padding:12px}.lol-matchup-winbar-heading strong{font-size:20px}}
+
+.lol-matchup-badges{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.lol-matchup-live{display:inline-flex;align-items:center;gap:6px;padding:9px 10px;border:1px solid #ffffff20;border-radius:5px;background:#ffffff06;color:#aeb7c0;font-size:8px;font-weight:900;letter-spacing:.8px;white-space:nowrap}
+.lol-matchup-live:first-letter{color:#d9ff38}
+@media(max-width:560px){.lol-matchup-badges{justify-content:flex-start}}
