@@ -407,12 +407,18 @@ async function loadLolChampions(){
       const firstRate=safeStats.find(item=>/win rate|victorias|victoria/i.test(String(item.label||""))&&new RegExp(mine.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i").test(String(item.label||"")));
       const rateText=String(firstRate?.value||"").replace("%","");
       const rate=Number.parseFloat(rateText);
-      const verdict=Number.isFinite(rate)?(rate>51?"FAVORABLE":rate<49?"DIFÍCIL":"NEUTRAL"):"DATOS";
-      const verdictClass=verdict==="FAVORABLE"?"":" "+(verdict==="DIFÍCIL"?"hard":"even");
+      const verdict=Number.isFinite(rate)?(rate>51?"FAVORABLE":rate<49?"DESFAVORABLE":"NEUTRAL"):"SIN DATOS";
+      const verdictClass=verdict==="FAVORABLE"?"":" "+(verdict==="DESFAVORABLE"?"hard":"even");
+      const enemyRateStat=safeStats.find(item=>/win rate|victorias|victoria/i.test(String(item.label||""))&&String(item.label||"").toLowerCase().includes(enemy.toLowerCase()));
+      const enemyRate=Number.parseFloat(String(enemyRateStat?.value||"").replace("%",""));
+      const winBar=Number.isFinite(rate)&&Number.isFinite(enemyRate)
+        ?'<div class="lol-matchup-winbar"><div class="lol-matchup-winbar-heading"><span><b>'+escapeHTML(mine)+'</b><strong>'+rate.toFixed(1)+'%</strong></span><span><b>'+escapeHTML(enemy)+'</b><strong>'+enemyRate.toFixed(1)+'%</strong></span></div><div class="lol-matchup-winbar-track"><i style="width:'+Math.max(0,Math.min(100,rate))+'%"></i></div><small>PORCENTAJE DE VICTORIAS EN ESTE ENFRENTAMIENTO</small></div>'
+        :"";
       const heading=laneName.toUpperCase()+" · "+mine+" VS "+enemy;
       matchupResult.innerHTML=
-        '<div class="lol-matchup-result-top"><div><span>'+escapeHTML(heading)+'</span><h3>ANÁLISIS DEL <em>ENFRENTAMIENTO</em></h3><p class="lol-matchup-subtitle">'+escapeHTML(title)+'</p></div><b class="lol-matchup-verdict'+verdictClass+'">'+verdict+'<small>METABOT EN VIVO</small></b></div>'+
+        '<div class="lol-matchup-result-top"><div><span>'+escapeHTML(heading)+'</span><h3>ANÁLISIS DEL <em>ENFRENTAMIENTO</em></h3><p class="lol-matchup-subtitle">'+escapeHTML(title)+'</p></div><b class="lol-matchup-verdict'+verdictClass+'">'+verdict+'</b></div>'+
         (patch?'<div class="lol-matchup-meta">PARCHE '+escapeHTML(patch)+'</div>':'')+
+        winBar+
         (statCards?'<div class="lol-matchup-stats">'+statCards+'</div>':'<p class="lol-matchup-empty">MetaBot respondió, pero no entregó estadísticas en un formato que podamos mostrar como tarjetas.</p>')+
         '<section class="lol-matchup-build" id="lol-matchup-build"><div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>BUILD RECOMENDADA PARA '+escapeHTML(mine.toUpperCase())+'</small></div><p class="lol-matchup-build-loading">Cargando runas y objetos actuales…</p></section>'+
         '<p class="lol-matchup-footnote">'+escapeHTML(footnote)+'</p>'+
@@ -477,6 +483,32 @@ async function loadLolChampions(){
       "sablepistola hextech":"3146.png",
       "robaalmas de mejai":"3041.png"
     };
+    let lolRuneCatalogPromise=null;
+    let lolRuneCatalog=new Map();
+    async function loadLolRuneCatalog(){
+      if(lolRuneCatalogPromise)return lolRuneCatalogPromise;
+      lolRuneCatalogPromise=(async()=>{
+        const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/es_MX/runesReforged.json",{cache:"force-cache"});
+        if(!response.ok)throw new Error("No se pudo cargar el catálogo de runas");
+        const groups=await response.json();
+        for(const group of groups||[]){
+          for(const rune of (group.slots||[]).flatMap(slot=>slot.runes||[])){
+            const key=normalizeLolItemName(rune.name);
+            if(key&&rune.icon)lolRuneCatalog.set(key,rune.icon);
+          }
+        }
+        return lolRuneCatalog;
+      })().catch(error=>{lolRuneCatalogPromise=null;throw error;});
+      return lolRuneCatalogPromise;
+    }
+    function matchupRuneHtml(item,index){
+      const name=typeof item==="string"?item:item?.name||item?.label||"Runa";
+      const explicit=typeof item?.imageUrl==="string"&&/^https:\/\//i.test(item.imageUrl)?item.imageUrl:"";
+      const runePath=lolRuneCatalog.get(normalizeLolItemName(name));
+      const imageUrl=explicit||(runePath?"https://ddragon.leagueoflegends.com/cdn/img/"+runePath:"");
+      const image=imageUrl?'<img class="lol-matchup-item-icon" src="'+escapeHTML(imageUrl)+'" alt="" loading="lazy">':'<span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span>';
+      return '<li class="lol-matchup-item-row"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span>'+image+'<span class="lol-matchup-item-name">'+escapeHTML(name)+'</span></li>';
+    }
     function matchupBuildItemHtml(item,index){
       const name=typeof item==="string"?item:item?.name||item?.label||"Objeto";
       const explicit=typeof item?.imageUrl==="string"&&/^https:\/\//i.test(item.imageUrl)?item.imageUrl:"";
@@ -515,7 +547,7 @@ async function loadLolChampions(){
         const items=rawItems;
         const note=isStarting?"Compra estos objetos al comenzar la partida.":isCore?"Son los objetos que irás completando durante la partida.": "";
         const cardClass=isRunes?"lol-matchup-build-card lol-matchup-runes":isCore?"lol-matchup-build-card lol-matchup-core":"lol-matchup-build-card";
-        return '<article class="'+cardClass+'"><div class="lol-matchup-card-kicker">'+(isRunes?"CONFIGURACIÓN RECOMENDADA":isCore?"PROGRESIÓN DE COMPRA":"PREPARACIÓN")+'</div><h4>'+escapeHTML(title)+'</h4>'+(note?'<p class="lol-matchup-build-muted">'+note+'</p>':"")+(items.length?'<ul class="lol-matchup-item-list">'+items.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>')+'</article>';
+        return '<article class="'+cardClass+'"><div class="lol-matchup-card-kicker">'+(isRunes?"CONFIGURACIÓN RECOMENDADA":isCore?"PROGRESIÓN DE COMPRA":"PREPARACIÓN")+'</div><h4>'+escapeHTML(title)+'</h4>'+(note?'<p class="lol-matchup-build-muted">'+note+'</p>':"")+(items.length?'<ul class="lol-matchup-item-list">'+items.map((item,index)=>isRunes?matchupRuneHtml(item,index):matchupBuildItemHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>')+'</article>';
       }).join("");
       const startingHtml=startingItems.length?'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul>'+startingItems.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:item?.name||JSON.stringify(item))+'</li>').join("")+'</ul></article>':"";
       const entryHtml=entries.map((entry,index)=>{
@@ -540,7 +572,8 @@ async function loadLolChampions(){
         if(!response.ok)throw new Error(payload.error||"No se pudo cargar la build.");
         const [starting]=await Promise.all([
           getMetaStartingItems(champion,laneKey),
-          loadLolItemCatalog().catch(error=>{console.warn("No se pudo cargar el catálogo de iconos de objetos:",error);return lolItemCatalog;})
+          loadLolItemCatalog().catch(error=>{console.warn("No se pudo cargar el catálogo de iconos de objetos:",error);return lolItemCatalog;}),
+          loadLolRuneCatalog().catch(error=>{console.warn("No se pudo cargar el catálogo de iconos de runas:",error);return lolRuneCatalog;})
         ]);
         const current=document.querySelector("#lol-matchup-build");
         if(current){
