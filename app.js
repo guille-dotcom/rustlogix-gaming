@@ -440,20 +440,28 @@ async function loadLolChampions(){
         const tail=source.slice(at+label.length),positions=stops.map(stop=>tail.toLowerCase().indexOf(stop.toLowerCase())).filter(i=>i>=0);
         return tail.slice(0,positions.length?Math.min(...positions):tail.length);
       };
-      const opggTitles=[["startingItems","Objetos iniciales",["Botas","Builds principales","Cuarto objeto"]],["boots","Botas",["Builds principales","Cuarto objeto"]],["mainBuilds","Builds principales",["Cuarto objeto","Quinto objeto","Sexto objeto"]],["fourth","Cuarto objeto",["Quinto objeto","Sexto objeto"]],["fifth","Quinto objeto",["Sexto objeto"]],["sixth","Sexto objeto",[]]];
+      const opggTitles=[
+        ["startingItems",["Objetos iniciales","Starting items","Starting Items"],["Botas","Boots","Builds principales","Core build","Cuarto objeto","4th item"]],
+        ["boots",["Botas","Boots"],["Builds principales","Core build","Cuarto objeto","4th item"]],
+        ["mainBuilds",["Builds principales","Core build","Main build","Core builds"],["Cuarto objeto","4th item","Quinto objeto","5th item","Sexto objeto","6th item"]],
+        ["fourth",["Cuarto objeto","4th item","Fourth item"],["Quinto objeto","5th item","Fifth item"]],
+        ["fifth",["Quinto objeto","5th item","Fifth item"],["Sexto objeto","6th item","Sixth item"]],
+        ["sixth",["Sexto objeto","6th item","Sixth item"],[]]
+      ];
       const parseOpggSections=source=>{
         const limits={startingItems:3,boots:5,mainBuilds:6,fourth:5,fifth:5,sixth:6};
         const sections={};
-        for(const [key,label,stops] of opggTitles){
-          const block=afterLabel(source,label,stops);
+        for(const [key,labels,stops] of opggTitles){
+          let block="";
+          for(const label of labels){block=afterLabel(source,label,stops);if(block)break;}
           const records=[];
           let pending=[],statBuffer="";
           const flush=()=>{
             if(!pending.length)return;
-            const percentages=[...statBuffer.matchAll(/(\\d{1,3}(?:[.,]\\d+)?)\\s*%/g)].map(m=>Number(m[1].replace(",",".")));
-            const gamesMatch=statBuffer.match(/([\\d,\\.]+)\\s*(?:games|partidas|matches)/i);
-            const games=gamesMatch?Number(gamesMatch[1].replace(/,/g,"")):0;
-            const labeled=statBuffer.match(/(?:win\\s*rate|victorias|porcentaje de victorias)[^\\d]{0,24}(\\d{1,3}(?:[.,]\\d+)?)\\s*%/i);
+            const percentages=[...statBuffer.matchAll(/(\d{1,3}(?:[.,]\d+)?)\s*%/g)].map(m=>Number(m[1].replace(",",".")));
+            const gamesMatch=statBuffer.match(/([\d,.]+)\s*(?:games|partidas|matches|partidas jugadas)/i);
+            const games=gamesMatch?Number(gamesMatch[1].replace(/[,.](?=\d{3}\b)/g,"").replace(",", ".")):0;
+            const labeled=statBuffer.match(/(?:win\s*rate|victorias|porcentaje de victorias)[^\d]{0,30}(\d{1,3}(?:[.,]\d+)?)\s*%/i);
             const winRate=labeled?Number(labeled[1].replace(",",".")):percentages.length>=2?percentages[percentages.length-1]:null;
             const names=[...new Set(pending)].filter(name=>{
               const normalized=normalizeLolItemName(name);
@@ -462,17 +470,18 @@ async function loadLolChampions(){
             if(names.length&&winRate!==null&&winRate>=0&&winRate<=100)records.push({items:names,winRate,games});
             pending=[];statBuffer="";
           };
-          const chunks=block.split(/(?=Image:\\s*)/i).filter(Boolean);
+          const chunks=block.split(/(?=Image:\s*)/i).filter(Boolean);
           for(const chunk of chunks){
-            const imageMatch=chunk.match(/^Image:\\s*([^\\r\\n]+)/i);
+            const imageMatch=chunk.match(/^Image:\s*([^\r\n]+)/i);
             if(imageMatch){
+              if(pending.length&&/(?:win\s*rate|victorias|porcentaje de victorias)/i.test(statBuffer))flush();
               const name=cleanMetaName(imageMatch[1]);
               if(name&&!/^(image|icon|loading)$/i.test(name)&&!/^https?:/i.test(name))pending.push(name);
-              statBuffer+=" "+chunk.replace(/^Image:\\s*[^\\r\\n]+/i," ");
+              statBuffer+=" "+chunk.replace(/^Image:\s*[^\r\n]+/i," ");
             }else statBuffer+=" "+chunk;
-            const hasLabeledWinRate=/(?:win\\s*rate|victorias|porcentaje de victorias)/i.test(statBuffer);
-            const percentCount=[...statBuffer.matchAll(/\\d{1,3}(?:[.,]\\d+)?\\s*%/g)].length;
-            if((hasLabeledWinRate||percentCount>=2)&&/(?:games|partidas|matches)/i.test(statBuffer))flush();
+            const hasWinLabel=/(?:win\s*rate|victorias|porcentaje de victorias)/i.test(statBuffer);
+            const percentages=[...statBuffer.matchAll(/\d{1,3}(?:[.,]\d+)?\s*%/g)].length;
+            if((hasWinLabel||percentages>=2)&&/(?:games|partidas|matches)/i.test(statBuffer))flush();
           }
           if(pending.length)flush();
           records.sort((a,b)=>b.winRate-a.winRate||b.games-a.games);
