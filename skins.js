@@ -99,6 +99,85 @@
     return data;
   }
 
+
+  let allItemsPromise = null;
+  const skinAvailability = new Map();
+  const CATALOG_CACHE_KEY = "rustlogix_skins_items_v1";
+  const CATALOG_CACHE_TTL = 24 * 60 * 60 * 1000;
+
+  async function loadAllItems() {
+    if (allItemsPromise) return allItemsPromise;
+    allItemsPromise = (async () => {
+      try {
+        const cached = JSON.parse(localStorage.getItem(CATALOG_CACHE_KEY) || "null");
+        if (cached && Date.now() - cached.savedAt < CATALOG_CACHE_TTL && Array.isArray(cached.items) && cached.items.length) return cached.items;
+      } catch (_) {}
+      const first = await api("/items?page=1&per_page=200&sort=name");
+      let items = Array.isArray(first.results) ? first.results : [];
+      const pages = Math.max(1, Number(first.pages) || 1);
+      for (let page = 2; page <= pages; page++) {
+        const data = await api("/items?page=" + page + "&per_page=200&sort=name");
+        if (Array.isArray(data.results)) items = items.concat(data.results);
+      }
+      try { localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items })); } catch (_) {}
+      return items;
+    })();
+    try { return await allItemsPromise; } catch (error) { allItemsPromise = null; throw error; }
+  }
+
+  function matchingItems(items, query) {
+    const q = normalize(query);
+    const mapped = spanishAliases[q];
+    const terms = mapped ? [normalize(mapped)] : [q];
+    if (!mapped && q.length >= 3) {
+      const alias = Object.entries(spanishAliases).find(([key]) => key.startsWith(q));
+      if (alias) terms.push(normalize(alias[1]));
+      if (q.startsWith("puerta")) terms.push("door");
+      if (q.startsWith("caja")) terms.push("box");
+    }
+    const unique = new Map();
+    for (const item of items) {
+      if (normalize(item.category || "") === "component") continue;
+      const name = normalize(itemName(item));
+      const short = normalize(itemShortname(item));
+      let score = 0;
+      for (const term of terms) {
+        if (!term) continue;
+        if (name === term) score = Math.max(score, 100);
+        else if (name.startsWith(term)) score = Math.max(score, 80);
+        else if (name.includes(term)) score = Math.max(score, 60);
+        else if (short.includes(term)) score = Math.max(score, 45);
+      }
+      if (score) unique.set(itemShortname(item), { item, score });
+    }
+    return [...unique.values()].sort((a,b) => b.score - a.score || itemName(a.item).localeCompare(itemName(b.item), "es")).map(x => x.item);
+  }
+
+  async function itemHasSkins(item) {
+    const shortname = itemShortname(item);
+    if (skinAvailability.has(shortname)) return skinAvailability.get(shortname);
+    try {
+      const data = await api("/items/" + encodeURIComponent(shortname) + "/skins?page=1&per_page=1");
+      const has = Number(data.total || 0) > 0 || (Array.isArray(data.results) && data.results.length > 0);
+      skinAvailability.set(shortname, has);
+      return has;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function onlyItemsWithSkins(items, limit = 40) {
+    const candidates = items.slice(0, limit);
+    const found = [];
+    for (let i = 0; i < candidates.length; i += 6) {
+      const batch = candidates.slice(i, i + 6);
+      const checks = await Promise.all(batch.map(async item => ({ item, has: await itemHasSkins(item) })));
+      found.push(...checks.filter(result => result.has).map(result => result.item));
+      if (found.length >= 10) break;
+    }
+    return found;
+  }
+
   function renderItems(items) {
     itemsGrid.replaceChildren();
     if (!items.length) {
@@ -153,178 +232,42 @@
     const sequence = ++searchSequence;
     const clean = query.trim();
     if (clean.length < 2) { closeAutocomplete(); return; }
-    autocomplete.innerHTML = '<div class="skins-suggestion-empty">Buscando objetos…</div>';
+    autocomplete.innerHTML = '<div class="skins-suggestion-empty">Cargando catálogo completo y comprobando skins…</div>';
     autocomplete.hidden = false;
     input.setAttribute("aria-expanded", "true");
     try {
-      const normalizedQuery = normalize(clean);
-      const partialAlias = Object.entries(spanishAliases).find(([alias]) => alias.startsWith(normalizedQuery));
-      const mapped = spanishAliases[normalizedQuery] ||
-        (normalizedQuery.startsWith("puerta") ? "door" :
-         normalizedQuery.startsWith("caja") ? "box" :
-         partialAlias ? partialAlias[1] : clean);
-      const data = await api("/items?search=" + encodeURIComponent(mapped) + "&per_page=30");
+      const catalogue = await loadAllItems();
       if (sequence !== searchSequence || normalize(input.value) !== normalize(clean)) return;
-      let results = Array.isArray(data.results) ? data.results : [];
-      results = results.filter(item => normalize(item.category || "").indexOf("component") === -1);
-      if (spanishAliases[normalize(clean)]) {
-        const wanted = normalize(mapped);
-        results = results.filter(item => normalize(itemName(item)) === wanted);
+      const matches = matchingItems(catalogue, clean);
+      const withSkins = await onlyItemsWithSkins(matches, 60);
+      if (sequence !== searchSequence || normalize(input.value) !== normalize(clean)) return;
+      renderSuggestions(withSkins.slice(0, 10));
+      if (!withSkins.length) {
+        autocomplete.innerHTML = '<div class="skins-suggestion-empty">No encontramos objetos con skins para esa búsqueda. Prueba otro nombre.</div>';
       }
-      renderSuggestions(results.slice(0, 10));
     } catch (error) {
       if (sequence !== searchSequence) return;
-      autocomplete.innerHTML = '<div class="skins-suggestion-empty">No se pudo consultar el catálogo. Inténtalo de nuevo.</div>';
+      autocomplete.innerHTML = '<div class="skins-suggestion-empty">No se pudo cargar el catálogo completo. Inténtalo de nuevo.</div>';
       autocomplete.hidden = false;
     }
   }
-
   async function searchItems(query) {
-    status.textContent = "Buscando objetos en el catálogo oficial…";
-    itemsGrid.innerHTML = '<div class="skins-empty">Buscando objetos…</div>';
+    status.textContent = "Cargando el catálogo completo de objetos de Rust…";
+    itemsGrid.innerHTML = '<div class="skins-empty">Cargando objetos y comprobando cuáles tienen skins…</div>';
     catalogSection.hidden = true;
     itemSection.hidden = false;
-
-    const mapped = spanishAliases[normalize(query)] || query;
     try {
-      const data = await api("/items?search=" + encodeURIComponent(mapped) + "&per_page=100");
-      let results = Array.isArray(data.results) ? data.results : [];
-      if (spanishAliases[normalize(query)]) {
-        const wanted = normalize(mapped);
-        results = results.filter(item => normalize(itemName(item)) === wanted);
-      } else {
-        results = results.filter(item => normalize(item.category || "").indexOf("component") === -1);
-      }
+      const catalogue = await loadAllItems();
+      const matches = matchingItems(catalogue, query);
+      status.textContent = "Catálogo completo cargado. Comprobando qué objetos tienen skins…";
+      const results = await onlyItemsWithSkins(matches, 100);
       renderItems(results);
       status.textContent = results.length
-        ? "Selecciona un objeto para consultar todas sus skins."
-        : "No hubo coincidencias. Prueba con otro nombre.";
+        ? "Mostrando objetos que tienen skins registradas. Selecciona uno para ver su catálogo completo."
+        : "No encontramos objetos con skins para esa búsqueda. Prueba con otro nombre.";
     } catch (error) {
-      itemsGrid.innerHTML = '<div class="skins-empty">No se pudo consultar el catálogo. ' + escapeHtml(error.message) + '</div>';
+      itemsGrid.innerHTML = '<div class="skins-empty">No se pudo consultar el catálogo completo. ' + escapeHtml(error.message) + '</div>';
       status.textContent = "Error de conexión.";
     }
   }
-
-  async function openCatalog(item) {
-    currentItem = item;
-    currentSkins = [];
-    itemSection.hidden = true;
-    catalogSection.hidden = false;
-    selectedBox.innerHTML =
-      '<div class="skins-selected-top"><img src="' + escapeHtml(item.icon_url || "") + '" alt=""><div><div class="eyebrow">OBJETO SELECCIONADO</div><h2>' +
-      escapeHtml(itemLabel(item)) + '</h2><p>' + escapeHtml(itemShortname(item)) + '</p></div></div>';
-    skinsGrid.innerHTML = '<div class="skins-empty">Cargando todas las skins y sus precios…</div>';
-    skinsCount.textContent = "CONSULTANDO CATÁLOGO";
-    status.textContent = "Obteniendo skins de " + itemLabel(item) + "…";
-
-    try {
-      const first = await api("/items/" + encodeURIComponent(itemShortname(item)) + "/skins?page=1&per_page=200");
-      let all = Array.isArray(first.results) ? first.results : [];
-      const pages = Math.max(1, Number(first.pages) || 1);
-      for (let page = 2; page <= pages; page++) {
-        const next = await api("/items/" + encodeURIComponent(itemShortname(item)) + "/skins?page=" + page + "&per_page=200");
-        if (Array.isArray(next.results)) all = all.concat(next.results);
-      }
-      currentSkins = all;
-      renderSkins();
-      status.textContent = "Catálogo cargado. Los precios se muestran en USD.";
-    } catch (error) {
-      skinsGrid.innerHTML = '<div class="skins-empty">No se pudieron cargar las skins. ' + escapeHtml(error.message) + '</div>';
-      skinsCount.textContent = "ERROR AL CARGAR";
-      status.textContent = "No se pudo completar la consulta.";
-    }
-  }
-
-  function renderSkins() {
-    const mode = sortSelect.value;
-    const nameQuery = normalize(skinNameFilter.value);
-    const priceMode = skinPriceFilter.value;
-    let skins = currentSkins.filter(skin => {
-      if (nameQuery && !normalize(skin.name || "").includes(nameQuery)) return false;
-      if (marketableFilter.checked && !skin.marketable) return false;
-      if (tradableFilter.checked && !skin.tradable) return false;
-      const price = skin.price == null ? null : Number(skin.price) / 100;
-      if (priceMode === "free" && price !== null && price !== 0) return false;
-      if (priceMode === "under1" && (price === null || price >= 1)) return false;
-      if (priceMode === "1to5" && (price === null || price < 1 || price > 5)) return false;
-      if (priceMode === "5to20" && (price === null || price < 5 || price > 20)) return false;
-      if (priceMode === "over20" && (price === null || price <= 20)) return false;
-      return true;
-    });
-    skins.sort((a, b) => {
-      const ap = a.price == null ? Number.POSITIVE_INFINITY : Number(a.price);
-      const bp = b.price == null ? Number.POSITIVE_INFINITY : Number(b.price);
-      if (mode === "name") return String(a.name || "").localeCompare(String(b.name || ""), "es");
-      if (mode === "popular") return Number(b.subscriptions || 0) - Number(a.subscriptions || 0);
-      if (mode === "expensive") return bp - ap;
-      return ap - bp;
-    });
-    skinsGrid.replaceChildren();
-    skinsCount.textContent = skins.length + " DE " + currentSkins.length + " SKINS";
-    if (!skins.length) {
-      skinsGrid.innerHTML = '<div class="skins-empty">No hay skins que coincidan con esos filtros. Prueba a cambiarlos.</div>';
-      return;
-    }
-    for (const skin of skins) {
-      const marketName = skin.market_hash_name || skin.name || "";
-      const marketUrl = "https://steamcommunity.com/market/listings/252490/" + encodeURIComponent(marketName);
-      const priceText = skin.price == null ? "Sin precio disponible" : money(skin.price);
-      const card = document.createElement("article");
-      card.className = "skin-card";
-      card.innerHTML =
-        '<div class="skin-image"><img loading="lazy" src="' + escapeHtml(skin.icon_url_large || skin.icon_url || "") + '" alt="' + escapeHtml(skin.name || "Skin de Rust") + '"></div>' +
-        '<div class="skin-card-body"><h3>' + escapeHtml(skin.name || "Skin sin nombre") + '</h3>' +
-        '<div class="skin-price"><strong>' + escapeHtml(priceText) + '</strong><small>PRECIO STEAM · USD</small></div>' +
-        '<a class="skin-market" href="' + escapeHtml(marketUrl) + '" target="_blank" rel="noopener noreferrer">VER EN STEAM ↗</a></div>';
-      skinsGrid.append(card);
-    }
-  }
-
-  input.addEventListener("input", () => {
-    clearTimeout(searchTimer);
-    suggestions = [];
-    activeSuggestion = -1;
-    searchTimer = setTimeout(() => autocompleteSearch(input.value), 250);
-  });
-  input.addEventListener("keydown", (event) => {
-    if (autocomplete.hidden || !suggestions.length) {
-      if (event.key === "Enter") { event.preventDefault(); autocompleteSearch(input.value); }
-      return;
-    }
-    if (event.key === "ArrowDown") { event.preventDefault(); activeSuggestion = Math.min(activeSuggestion + 1, suggestions.length - 1); }
-    else if (event.key === "ArrowUp") { event.preventDefault(); activeSuggestion = Math.max(activeSuggestion - 1, 0); }
-    else if (event.key === "Escape") { closeAutocomplete(); return; }
-    else if (event.key === "Enter") {
-      event.preventDefault();
-      const item = suggestions[activeSuggestion >= 0 ? activeSuggestion : 0];
-      if (item) { input.value = itemLabel(item); closeAutocomplete(); openCatalog(item); }
-      return;
-    } else return;
-    [...autocomplete.querySelectorAll(".skins-suggestion")].forEach((option, index) => option.setAttribute("aria-selected", index === activeSuggestion ? "true" : "false"));
-  });
-  document.addEventListener("click", (event) => { if (!event.target.closest("#skins-search-form")) closeAutocomplete(); });
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const query = input.value.trim();
-    if (!query) return;
-    if (suggestions.length) {
-      const chosen = suggestions.find(item => normalize(itemLabel(item)) === normalize(query)) || suggestions[0];
-      input.value = itemLabel(chosen); closeAutocomplete(); openCatalog(chosen);
-    } else autocompleteSearch(query);
-  });
-  sortSelect.addEventListener("change", renderSkins);
-  skinNameFilter.addEventListener("input", renderSkins);
-  skinPriceFilter.addEventListener("change", renderSkins);
-  marketableFilter.addEventListener("change", renderSkins);
-  tradableFilter.addEventListener("change", renderSkins);
-  backButton.addEventListener("click", () => {
-    catalogSection.hidden = true;
-    itemSection.hidden = false;
-    status.textContent = "Selecciona otro objeto o realiza una nueva búsqueda.";
-  });
-
-  // Comprobación ligera del Worker al abrir la página.
-  api("/items?search=door&per_page=1")
-    .then(() => { status.textContent = "Conexión activa con Rust Wiki. Busca un objeto para empezar."; })
-    .catch(() => { status.textContent = "No se pudo verificar la conexión con Rust Wiki. Intenta buscar igualmente."; });
-})();
+;
