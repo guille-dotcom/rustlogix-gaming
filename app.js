@@ -438,7 +438,7 @@ async function loadLolChampions(){
         .replace(/&quot;/gi,'"').replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
         .replace(/\s*[–—-]\s*League of Legends\s+(?:item|rune)\s*$/i,"")
         .replace(/\s+/g," ").trim();
-      const imageNames=block=>Array.from(String(block||"").matchAll(/^Image:\s*(.+?)\s*$/gim),m=>cleanMetaName(m[1]))
+      const imageNames=block=>Array.from(String(block||"").matchAll(/Image:\s*([^\r\n]+)/gi),m=>cleanMetaName(m[1]))
         .filter(name=>name&&!/^(image|icon|loading)$/i.test(name)&&!/^https?:/i.test(name)
           &&!/view reverse matchup|reverse matchup stats|vs\s+(?:akali|yone|annie)\s*-/i.test(name));
       const afterLabel=(source,label,stops=[])=>{
@@ -466,25 +466,20 @@ async function loadLolChampions(){
         const buildBlock=afterLabel(pageText,buildLabel,[runesLabel]);
         const runesBlock=afterLabel(pageText,runesLabel,["See this matchup","MetaBot Desktop","Plan your"]);
 
-        // Selecciona el conjunto de inicio con mayor frecuencia real contra el rival.
-        const changeLines=changesBlock.split(/\r?\n/);
+        // Extrae cada conjunto inicial publicado por MetaBot y compara su porcentaje contra el rival.
         const startChoices=[];
-        let pendingImages=[];
-        for(let i=0;i<changeLines.length;i++){
-          const line=changeLines[i].trim();
-          if(/^Image:\s*/i.test(line)){
-            pendingImages.push(line.replace(/^Image:\s*/i,"").trim());
-          }else if(/Starting items/i.test(line)){
-            const nextLines=changeLines.slice(i+1,i+8).join(" ");
-            const rateMatch=nextLines.match(/vs\s+.+?\s+([\d.]+)\s*%/i);
-            startChoices.push({items:pendingImages.slice(),rate:rateMatch?Number(rateMatch[1]):0});
-            pendingImages=[];
-          }else if(/vs\s+.+?\s+[\d.]+\s*%/i.test(line)){
-            pendingImages=[];
-          }
+        const startRegex=/Starting items/gi;
+        let startMatch;
+        while((startMatch=startRegex.exec(changesBlock))){
+          const previousStart=changesBlock.toLowerCase().lastIndexOf("starting items",startMatch.index-1);
+          const segmentStart=previousStart>=0?previousStart+"Starting items".length:0;
+          const images=imageNames(changesBlock.slice(segmentStart,startMatch.index));
+          const after=changesBlock.slice(startMatch.index,startMatch.index+260);
+          const rateMatch=after.match(new RegExp("vs\\s+"+enemy+"\\s+([\\d.]+)\\s*%","i"));
+          if(images.length)startChoices.push({items:images,rate:rateMatch?Number(rateMatch[1]):0});
         }
-        const bestStart=startChoices.filter(choice=>choice.items.length).sort((x,y)=>y.rate-x.rate)[0];
-        const startingItems=(bestStart?.items||[]).map(name=>({name:cleanMetaName(name)}));
+        const bestStart=startChoices.sort((x,y)=>y.rate-x.rate)[0];
+        const startingItems=(bestStart?.items||[]).map(name=>({name}));
 
         const againstBuild=afterLabel(buildBlock,"Against "+enemy,["Limited sample","Builds are ranked"]);
         const coreNames=imageNames(againstBuild);
