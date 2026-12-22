@@ -475,13 +475,22 @@ async function loadLolChampions(){
       })().catch(error=>{lolItemCatalogPromise=null;throw error;});
       return lolItemCatalogPromise;
     }
+    /* Claves normalizadas: sin espacios, tildes ni signos. */
     const matchupItemAliases={
-      "botas de hechicero":"3020.png",
+      "botasdehechicero":"3020.png",
       "llamasombria":"4645.png",
-      "sombrero mortal de rabadon":"3089.png",
-      "sobrecarga tormentosa":"4646.png",
-      "sablepistola hextech":"3146.png",
-      "robaalmas de mejai":"3041.png"
+      "sombreromortalderabadon":"3089.png",
+      "sobrecargatormentosa":"4646.png",
+      "sablepistolahextech":"3146.png",
+      "robaalmasdemejai":"3041.png"
+    };
+    const matchupRuneAliases={
+      "electrocutar":"perk-images/Styles/Domination/Electrocute/Electrocute.png",
+      "impactorepentino":"perk-images/Styles/Domination/SuddenImpact/SuddenImpact.png",
+      "recuerdomacabro":"perk-images/Styles/Domination/GrislyMementos/GrislyMementos.png",
+      "cazadordefinitivo":"perk-images/Styles/Domination/UltimateHunter/UltimateHunter.png",
+      "sobrecrecimiento":"perk-images/Styles/Resolve/Overgrowth/Overgrowth.png",
+      "fuerzasrenovadas":"perk-images/Styles/Resolve/SecondWind/SecondWind.png"
     };
     let lolRuneCatalogPromise=null;
     let lolRuneCatalog=new Map();
@@ -504,7 +513,8 @@ async function loadLolChampions(){
     function matchupRuneHtml(item,index){
       const name=typeof item==="string"?item:item?.name||item?.label||"Runa";
       const explicit=typeof item?.imageUrl==="string"&&/^https:\/\//i.test(item.imageUrl)?item.imageUrl:"";
-      const runePath=lolRuneCatalog.get(normalizeLolItemName(name));
+      const normalized=normalizeLolItemName(name);
+      const runePath=matchupRuneAliases[normalized]||lolRuneCatalog.get(normalized);
       const imageUrl=explicit||(runePath?"https://ddragon.leagueoflegends.com/cdn/img/"+runePath:"");
       const image=imageUrl?'<img class="lol-matchup-item-icon" src="'+escapeHTML(imageUrl)+'" alt="" loading="lazy">':'<span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span>';
       return '<li class="lol-matchup-item-row"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span>'+image+'<span class="lol-matchup-item-name">'+escapeHTML(name)+'</span></li>';
