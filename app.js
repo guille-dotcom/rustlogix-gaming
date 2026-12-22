@@ -469,11 +469,22 @@ async function loadLolChampions(){
       })().catch(error=>{lolItemCatalogPromise=null;throw error;});
       return lolItemCatalogPromise;
     }
+    const matchupItemAliases={
+      "botas de hechicero":"3020.png",
+      "llamasombria":"4645.png",
+      "sombrero mortal de rabadon":"3089.png",
+      "sobrecarga tormentosa":"4646.png",
+      "sablepistola hextech":"3146.png",
+      "robaalmas de mejai":"3041.png"
+    };
     function matchupBuildItemHtml(item,index){
       const name=typeof item==="string"?item:item?.name||item?.label||"Objeto";
       const explicit=typeof item?.imageUrl==="string"&&/^https:\/\//i.test(item.imageUrl)?item.imageUrl:"";
-      const catalogItem=lolItemCatalog.get(normalizeLolItemName(name));
-      const imageUrl=explicit||(catalogItem?"https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/"+encodeURIComponent(catalogItem.image):"");
+      const normalizedName=normalizeLolItemName(name);
+      const catalogItem=lolItemCatalog.get(normalizedName);
+      const aliasImage=matchupItemAliases[normalizedName];
+      const imageFile=catalogItem?.image||aliasImage;
+      const imageUrl=explicit||(imageFile?"https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/"+encodeURIComponent(imageFile):"");
       const image=imageUrl?'<img class="lol-matchup-item-icon" src="'+escapeHTML(imageUrl)+'" alt="" loading="lazy">':'<span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span>';
       const details=typeof item==="object"&&item?[
         item.subtitle?'<small>'+escapeHTML(item.subtitle)+'</small>':"",
