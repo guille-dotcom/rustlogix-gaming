@@ -430,7 +430,7 @@ async function loadLolChampions(){
       const roles={top:"top",jungle:"jungle",mid:"middle",bot:"bottom",support:"support"};
       const role=roles[laneKey]||"middle";
       const slug=name=>matchupSlug(name);
-      const page="https://lolalytics.com/lol/"+encodeURIComponent(slug(champion))+"/vs/"+encodeURIComponent(slug(enemy))+"/build/?lane="+role+"&vslane="+role+"&tier=emerald_plus";
+      const page="https://lolalytics.com/lol/"+encodeURIComponent(slug(champion))+"/vs/"+encodeURIComponent(slug(enemy))+"/build/?lane="+role+"&vslane="+role;
       const empty={startingItems:[],coreItems:Array(6).fill(null),url:page,source:"",patch:""};
       const cleanName=value=>String(value||"")
         .replace(/^Image:\s*/i,"")
@@ -464,14 +464,16 @@ async function loadLolChampions(){
         const to=stops.length?Math.min(...stops.map(item=>item.index)):rest.length;
         return rest.slice(0,to);
       };
+      const encodedPage=encodeURIComponent(page);
       const readers=[
         "https://r.jina.ai/"+page,
-        "https://r.jina.ai/http://"+page.replace(/^https?:\/\//,"")
+        "https://api.allorigins.win/raw?url="+encodedPage,
+        "https://corsproxy.io/?url="+encodedPage
       ];
       let lastError=null;
       for(const reader of readers){
         try{
-          const response=await fetchWithTimeout(reader,14000);
+          const response=await fetchWithTimeout(reader,18000);
           if(!response.ok)throw new Error("Lector HTTP "+response.status);
           const markdown=await response.text();
           if(!markdown||markdown.length<300)throw new Error("El lector devolvió una página incompleta.");
