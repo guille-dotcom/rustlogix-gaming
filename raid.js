@@ -339,7 +339,7 @@ function renderCompare(){
  }
  methods.sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name));
  compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note,mats},index)=>
-  '<tr'+(index===0?' class="raid-cheapest-row"':'')+'><td><b>'+escapeHtml(e.name)+'</b>'+(index===0?' <span class="raid-cheapest-label">MÁS ECONÓMICO</span>':'')+'</td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+fmt(mats.gunpowder)+'</td><td>'+fmt(mats.charcoal)+'</td><td>'+fmt(mats.lowGrade)+'</td><td>'+((mats.components||[]).map(([name,amount])=>escapeHtml(name)+": "+fmt(amount)).join(" · ")||"—")+'</td><td>'+note+'</td></tr>'
+  '<tr'+(index===0?' class="raid-cheapest-row"':'')+'><td><b>'+escapeHtml(e.name)+'</b>'+(index===0?' <span class="raid-cheapest-label">MÁS ECONÓMICO</span>':'')+'</td><td>'+(typeof count==='number'?fmt(count):escapeHtml(count))+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+fmt(mats.gunpowder)+'</td><td>'+fmt(mats.charcoal)+'</td><td>'+fmt(mats.lowGrade)+'</td><td>'+((mats.components||[]).map(([name,amount])=>escapeHtml(name)+": "+fmt(amount)).join(" · ")||"—")+'</td><td>'+note+'</td></tr>'
  ).join(""):'<tr><td colspan="8">No hay métodos con cantidades y costes verificados para esta estructura.</td></tr>';
  renderMelee();
 }
