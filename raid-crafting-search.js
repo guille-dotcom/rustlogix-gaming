@@ -124,9 +124,13 @@
         const blueprint = item.bp ? "Plano predeterminado" : (item.r ? "Requiere aprender el plano" : "No requiere plano investigable");
         const sulfurHeader = (item.category === "ammo" || item.category === "explosives") && calc.sulfur > 0
           ? '<strong>' + fmt(calc.sulfur) + ' <small>AZUFRE TOTAL</small></strong>' : "";
+        const directRows = (item.i || []).map(([ingredient, perBatch]) =>
+          '<div><span>' + esc(names[ingredient] || ingredient) + '</span><b>' + fmt(perBatch * calc.batches) + '</b></div>'
+        ).join("");
         const rows = calc.rows.map(([name,value]) =>
           '<div><span>' + esc(name) + '</span><b>' + fmt(value) + '</b></div>'
         ).join("");
+        const gunpowderNeeded = item.s === "gunpowder" ? calc.produced : calc.gunpowder;
         const flags = [
           item.steam ? "Requiere desbloqueo de contenido especial." : "",
           item.u ? "Requiere tener desbloqueado: " + (names[item.u] || item.u) + "." : ""
@@ -136,9 +140,13 @@
           '<div class="raid-craft-summary"><div class="raid-craft-item-heading"><img class="raid-craft-item-image" src="' + iconUrl + '" alt="' + esc(item.n) + '" loading="lazy" onerror="this.hidden=true"><div class="raid-craft-item-copy"><span class="raid-item-group">' + esc(categoryName.toUpperCase()) + ' · RECETA DE FABRICACIÓN</span><h3>' + esc(item.n) + '</h3><p>' +
           esc(item.n !== item.en ? item.en + " · " : "") + esc(bench) + ' · ' + esc(blueprint) + (flags ? ' · ' + esc(flags) : '') +
           '</p></div></div>' + sulfurHeader + '</div>' +
-          '<div class="raid-materials">' + (rows || '<p class="raid-materials-empty">La receta no declara materiales.</p>') + '</div>' +
+          '<div class="raid-craft-section"><span class="raid-item-group">INGREDIENTES DIRECTOS DE LA RECETA</span><div class="raid-materials">' +
+          (directRows || '<p class="raid-materials-empty">La receta no declara materiales.</p>') + '</div></div>' +
+          '<div class="raid-craft-section"><span class="raid-item-group">MATERIALES TOTALES PARA FABRICARLO</span>' +
+          (gunpowderNeeded > 0 ? '<p class="raid-craft-intermediate">Pólvora que debes producir: <b>' + fmt(gunpowderNeeded) + '</b> (ingrediente intermedio).</p>' : '') +
+          '<div class="raid-materials">' + (rows || '<p class="raid-materials-empty">La receta no declara materiales.</p>') + '</div></div>' +
           '<p class="raid-craft-footnote">Solicitaste ' + fmt(requested) + ' · Fabricación necesaria: ' + fmt(calc.batches) +
-          ' lote(s) · Producción real: ' + fmt(calc.produced) + ' unidad(es). Los ingredientes fabricables se desglosan hasta sus materiales base y se redondean a lotes completos.</p>';
+          ' lote(s) · Producción real: ' + fmt(calc.produced) + ' unidad(es). La primera lista muestra los ingredientes que pide la receta; la segunda desglosa los materiales que necesitas reunir o fabricar, redondeando cada receta a lotes completos. El carbón muestra el método manual y, cuando ahorra carbón, la alternativa de mesa de mezclas.</p>';
       }
 
       category.addEventListener("change", populate);
