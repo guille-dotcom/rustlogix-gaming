@@ -128,8 +128,12 @@
       const first = await api("/items?page=1&per_page=200&sort=name");
       let items = Array.isArray(first.results) ? first.results : [];
       const pages = Math.max(1, Number(first.pages) || 1);
-      for (let page = 2; page <= pages; page++) {
-        const data = await api("/items?page=" + page + "&per_page=200&sort=name");
+      const restPages = await Promise.all(
+        Array.from({ length: Math.max(0, pages - 1) }, (_, index) =>
+          api("/items?page=" + (index + 2) + "&per_page=200&sort=name")
+        )
+      );
+      for (const data of restPages) {
         if (Array.isArray(data.results)) items = items.concat(data.results);
       }
       try { localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), items })); } catch (_) {}
@@ -273,44 +277,69 @@
     input.setAttribute("aria-expanded", "true");
   }
 
+  async function findSkinnedMatches(query, onProgress) {
+    const catalogue = await loadAllItems();
+    const matches = matchingItems(catalogue, query).slice(0, 40);
+    const found = [];
+    let completed = 0;
+    const total = matches.length;
+    let cursor = 0;
+    async function worker() {
+      while (true) {
+        const index = cursor++;
+        if (index >= total) return;
+        const item = matches[index];
+        try {
+          if (await itemHasSkins(item)) found.push(item);
+        } catch (_) {
+          // Un fallo puntual al consultar un objeto no bloquea el resto de resultados.
+        }
+        completed++;
+        if (onProgress) onProgress(completed, total, found.length);
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(8, total) }, () => worker()));
+    return found.sort((a,b) => itemName(a).localeCompare(itemName(b), "es"));
+  }
+
   async function autocompleteSearch(query) {
     const sequence = ++searchSequence;
     const clean = query.trim();
     if (clean.length < 2) { closeAutocomplete(); return; }
-    autocomplete.innerHTML = '<div class="skins-suggestion-empty">Cargando índice completo de skins…</div>';
+    autocomplete.innerHTML = '<div class="skins-suggestion-empty">Buscando objetos…</div>';
     autocomplete.hidden = false;
     input.setAttribute("aria-expanded", "true");
     try {
-      const indexed = await getCompleteSkinIndex((done, total, found) => {
-        if (sequence === searchSequence) autocomplete.innerHTML = '<div class="skins-suggestion-empty">Comprobando skins: ' + done + ' de ' + total + ' objetos · ' + found + ' con skins…</div>';
+      const matches = await findSkinnedMatches(clean, (done, total, found) => {
+        if (sequence === searchSequence) autocomplete.innerHTML =
+          '<div class="skins-suggestion-empty">Comprobando coincidencias: ' + done + ' de ' + total + ' · ' + found + ' con skins…</div>';
       });
       if (sequence !== searchSequence || normalize(input.value) !== normalize(clean)) return;
-      const matches = matchingItems(indexed, clean);
       renderSuggestions(matches.slice(0, 10));
       if (!matches.length) autocomplete.innerHTML = '<div class="skins-suggestion-empty">No encontramos objetos con skins para esa búsqueda. Prueba otro nombre.</div>';
     } catch (error) {
       if (sequence !== searchSequence) return;
-      autocomplete.innerHTML = '<div class="skins-suggestion-empty">No se pudo completar el índice. Inténtalo de nuevo.</div>';
+      autocomplete.innerHTML = '<div class="skins-suggestion-empty">No se pudo consultar el catálogo. Inténtalo de nuevo.</div>';
       autocomplete.hidden = false;
     }
   }
+
   async function searchItems(query) {
-    status.textContent = "Preparando índice completo de objetos con skins…";
-    itemsGrid.innerHTML = '<div class="skins-empty">Comprobando todos los objetos de Rust. La primera carga puede tardar un poco…</div>';
+    status.textContent = "Buscando coincidencias en el catálogo de Rust…";
+    itemsGrid.innerHTML = '<div class="skins-empty">Buscando objetos que coincidan y comprobando sus skins…</div>';
     catalogSection.hidden = true;
     itemSection.hidden = false;
     try {
-      const indexed = await getCompleteSkinIndex((done, total, found) => {
-        status.textContent = "Comprobando skins de todo Rust: " + done + " de " + total + " objetos · " + found + " con skins…";
+      const results = await findSkinnedMatches(query, (done, total, found) => {
+        status.textContent = "Comprobando coincidencias: " + done + " de " + total + " · " + found + " con skins…";
       });
-      const results = matchingItems(indexed, query);
       renderItems(results);
       status.textContent = results.length
-        ? "Mostrando objetos con skins registradas en todo el catálogo. Selecciona uno para verlas."
+        ? "Selecciona un objeto para consultar todas sus skins y precios."
         : "No encontramos objetos con skins para esa búsqueda. Prueba con otro nombre.";
     } catch (error) {
-      itemsGrid.innerHTML = '<div class="skins-empty">No se pudo completar el índice. ' + escapeHtml(error.message) + '</div>';
-      status.textContent = "Error al comprobar el catálogo completo.";
+      itemsGrid.innerHTML = '<div class="skins-empty">No se pudo consultar el catálogo. ' + escapeHtml(error.message) + '</div>';
+      status.textContent = "Error al buscar objetos.";
     }
   }
   async function openCatalog(item) {
