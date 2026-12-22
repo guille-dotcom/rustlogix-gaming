@@ -517,13 +517,20 @@ async function loadLolChampions(){
     async function loadLolRuneCatalog(){
       if(lolRuneCatalogPromise)return lolRuneCatalogPromise;
       lolRuneCatalogPromise=(async()=>{
-        const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/es_MX/runesReforged.json",{cache:"force-cache"});
-        if(!response.ok)throw new Error("No se pudo cargar el catálogo de runas");
-        const groups=await response.json();
-        for(const group of groups||[]){
-          for(const rune of (group.slots||[]).flatMap(slot=>slot.runes||[])){
-            const key=normalizeLolItemName(rune.name);
-            if(key&&rune.icon)lolRuneCatalog.set(key,rune.icon);
+        /* Los nombres de MetaBot pueden venir en es_ES o es_MX.
+           Unimos ambos catálogos oficiales para reconocer todas las runas. */
+        const locales=["es_ES","es_MX"];
+        const catalogs=await Promise.all(locales.map(async locale=>{
+          const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/"+locale+"/runesReforged.json",{cache:"force-cache"});
+          if(!response.ok)throw new Error("No se pudo cargar el catálogo de runas "+locale);
+          return response.json();
+        }));
+        for(const groups of catalogs){
+          for(const group of groups||[]){
+            for(const rune of (group.slots||[]).flatMap(slot=>slot.runes||[])){
+              const key=normalizeLolItemName(rune.name);
+              if(key&&rune.icon)lolRuneCatalog.set(key,rune.icon);
+            }
           }
         }
         return lolRuneCatalog;
@@ -534,7 +541,7 @@ async function loadLolChampions(){
       const name=typeof item==="string"?item:item?.name||item?.label||"Runa";
       const explicit=typeof item?.imageUrl==="string"&&/^https:\/\//i.test(item.imageUrl)?item.imageUrl:"";
       const normalized=normalizeLolItemName(name);
-      const runePath=matchupRuneAliases[normalized]||lolRuneCatalog.get(normalized);
+      const runePath=lolRuneCatalog.get(normalized)||matchupRuneAliases[normalized];
       const imageUrl=explicit||(runePath?"https://ddragon.leagueoflegends.com/cdn/img/"+runePath:"");
       const image=imageUrl?'<img class="lol-matchup-item-icon" src="'+escapeHTML(imageUrl)+'" alt="" loading="lazy">':'<span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span>';
       return '<li class="lol-matchup-item-row"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span>'+image+'<span class="lol-matchup-item-name">'+escapeHTML(name)+'</span></li>';
