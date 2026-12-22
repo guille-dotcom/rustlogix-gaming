@@ -432,8 +432,15 @@ async function loadLolChampions(){
       const slug=name=>matchupSlug(name);
       const page="https://metabot.gg/en/league/champion/"+encodeURIComponent(slug(champion))+"/matchups/"+encodeURIComponent(slug(enemy))+"?role="+role;
       const empty={startingItems:[],coreItems:Array(6).fill(null),runes:[],url:page,source:"",patch:""};
-      const imageNames=block=>Array.from(String(block||"").matchAll(/^Image:\s*(.+?)\s*$/gim),m=>m[1].trim())
-        .filter(name=>name&&!/^(image|icon|loading)$/i.test(name)&&!/^https?:/i.test(name));
+      const cleanMetaName=value=>String(value||"")
+        .replace(/\\u00a0/g," ")
+        .replace(/&amp;/gi,"&").replace(/&#x27;|&#39;|&apos;/gi,"'")
+        .replace(/&quot;/gi,'"').replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
+        .replace(/\\s*[–—-]\\s*League of Legends\\s+(?:item|rune)\\s*$/i,"")
+        .replace(/\\s+/g," ").trim();
+      const imageNames=block=>Array.from(String(block||"").matchAll(/^Image:\\s*(.+?)\\s*$/gim),m=>cleanMetaName(m[1]))
+        .filter(name=>name&&!/^(image|icon|loading)$/i.test(name)&&!/^https?:/i.test(name)
+          &&!/view reverse matchup|reverse matchup stats|vs\\s+(?:akali|yone|annie)\\s*-/i.test(name));
       const afterLabel=(source,label,stops=[])=>{
         const lower=source.toLowerCase();
         const at=lower.indexOf(label.toLowerCase());
@@ -477,7 +484,7 @@ async function loadLolChampions(){
           }
         }
         const bestStart=startChoices.filter(choice=>choice.items.length).sort((x,y)=>y.rate-x.rate)[0];
-        const startingItems=(bestStart?.items||[]).map(name=>({name}));
+        const startingItems=(bestStart?.items||[]).map(name=>({name:cleanMetaName(name)}));
 
         const againstBuild=afterLabel(buildBlock,"Against "+enemy,["Limited sample","Builds are ranked"]);
         const coreNames=imageNames(againstBuild);
@@ -485,7 +492,8 @@ async function loadLolChampions(){
         coreNames.slice(0,6).forEach((name,index)=>coreItems[index]={name});
 
         const againstRunes=afterLabel(runesBlock,"Against "+enemy,["See this matchup","MetaBot Desktop"]);
-        const runes=imageNames(againstRunes).map(name=>({name}));
+        // MetaBot publica seis runas y tres fragmentos de atributos: son nueve elecciones válidas.
+        const runes=imageNames(againstRunes).slice(0,9).map(name=>({name}));
 
         if(!coreItems.some(Boolean)&&!runes.length&&!startingItems.length){
           throw new Error("MetaBot respondió, pero no publicó datos legibles para este enfrentamiento y línea.");
@@ -715,7 +723,7 @@ async function loadLolChampions(){
         const notice='<p class="lol-matchup-build-muted">Fuente: MetaBot · '+escapeHTML(build.patch||"parche actual")+'. Datos publicados para '+escapeHTML(laneText)+' contra '+escapeHTML(enemy)+'.</p>';
         const startCard='<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS · METABOT</div><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Conjunto inicial más frecuente entre las opciones publicadas específicamente contra '+escapeHTML(enemy)+'.</p>'+(hasStarting?'<ul class="lol-matchup-item-list">'+build.startingItems.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">MetaBot no publicó objetos iniciales legibles para este enfrentamiento.</p>')+'</article>';
         const coreCard='<article class="lol-matchup-build-card lol-matchup-core"><div class="lol-matchup-card-kicker">PROGRESIÓN DE COMPRA · METABOT</div><h4>OBJETOS PRINCIPALES</h4><p class="lol-matchup-build-muted">Objetos observados en las partidas contra '+escapeHTML(enemy)+'. Los espacios sin datos se dejan vacíos.</p><ul class="lol-matchup-item-list">'+Array.from({length:6},(_,index)=>build.coreItems[index]?matchupBuildItemHtml(build.coreItems[index],index):'<li class="lol-matchup-item-row lol-matchup-item-missing"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span><span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span><span class="lol-matchup-item-name">Sin objeto publicado</span></li>').join("")+'</ul><p class="lol-matchup-build-muted">El tamaño de muestra puede ser reducido; consulta la nota de MetaBot antes de tomar la build como recomendación.</p></article>';
-        const runeCard='<article class="lol-matchup-build-card lol-matchup-runes"><div class="lol-matchup-card-kicker">CONFIGURACIÓN DE RUNAS · METABOT</div><h4>RUNAS</h4>'+(hasRunes?'<ul class="lol-matchup-item-list">'+build.runes.map((item,index)=>matchupRuneHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">MetaBot no devolvió runas legibles para este enfrentamiento.</p>')+'</article>';
+        const runeCard='<article class="lol-matchup-build-card lol-matchup-runes"><div class="lol-matchup-card-kicker">RUNAS Y FRAGMENTOS · METABOT</div><h4>RUNAS Y FRAGMENTOS DE ATRIBUTOS</h4>'+(hasRunes?'<ul class="lol-matchup-item-list">'+build.runes.map((item,index)=>matchupRuneHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">MetaBot no devolvió runas legibles para este enfrentamiento.</p>')+'</article>';
         if(!hasItems&&!hasStarting&&!hasRunes){
           current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">No se pudieron interpretar los datos específicos de MetaBot. No mostraremos una build general como si fuera de este rival.</p><a class="lol-matchup-source" href="'+escapeHTML(build.url)+'" target="_blank" rel="noopener noreferrer">ABRIR EN METABOT ↗</a>';
           return;
