@@ -288,7 +288,26 @@ function changeAmount(id,delta){
   render();
 }
 function getEntryCounts(item){
-  if(selectedRaidMethod==="best"||selectedRaidMethod==="all")return item.best;
+  if(selectedRaidMethod==="best"||selectedRaidMethod==="all"){
+    const extra=EXTRA_COUNTS[item.id]||{};
+    const candidates=[];
+    for(const e of EXPLOSIVES){
+      if(e.id==="propaneCatapult"||e.ineffective||e.id==="molotov")continue;
+      const count=item.counts[e.id]??extra[e.id]??null;
+      if(count==null||e.sulfur===null||count<=0)continue;
+      const cost=getExplosiveMaterials(e.id,count).sulfur;
+      candidates.push({counts:{[e.id]:count},cost});
+    }
+    const comboSet=MIXED_RAID_COMBOS[item.id];
+    const combos=Array.isArray(comboSet)?comboSet:(comboSet?[comboSet]:[]);
+    for(const combo of combos){
+      const counts={...combo};
+      const cost=Object.entries(counts).reduce((sum,[id,count])=>sum+getExplosiveMaterials(id,count).sulfur,0);
+      if(Object.keys(counts).length>1)candidates.push({counts,cost});
+    }
+    candidates.sort((a,b)=>a.cost-b.cost);
+    return candidates[0]?.counts||item.best||{};
+  }
   const count=item.counts[selectedRaidMethod]??(EXTRA_COUNTS[item.id]||{})[selectedRaidMethod];
   return count==null?{}:{[selectedRaidMethod]:count};
 }
