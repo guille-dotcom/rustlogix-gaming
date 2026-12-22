@@ -591,23 +591,33 @@ async function loadLolChampions(){
     };
     let lolRuneCatalogPromise=null;
     let lolRuneCatalog=new Map();
+    let lolRuneEnglishToSpanish=new Map();
     async function loadLolRuneCatalog(){
       if(lolRuneCatalogPromise)return lolRuneCatalogPromise;
       lolRuneCatalogPromise=(async()=>{
-        /* Los nombres de MetaBot pueden venir en es_ES o es_MX.
-           Unimos ambos catálogos oficiales para reconocer todas las runas. */
-        const locales=["es_ES","es_MX"];
+        const locales=["es_ES","es_MX","en_US"];
         const catalogs=await Promise.all(locales.map(async locale=>{
           const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/"+locale+"/runesReforged.json",{cache:"force-cache"});
           if(!response.ok)throw new Error("No se pudo cargar el catálogo de runas "+locale);
-          return response.json();
+          return {locale,groups:await response.json()};
         }));
-        for(const groups of catalogs){
-          for(const group of groups||[]){
+        const spanishById=new Map();
+        for(const catalog of catalogs.filter(entry=>entry.locale!=="en_US")){
+          for(const group of catalog.groups||[]){
             for(const rune of (group.slots||[]).flatMap(slot=>slot.runes||[])){
+              if(rune.id!=null&&!spanishById.has(String(rune.id)))spanishById.set(String(rune.id),rune.name);
               const key=normalizeLolItemName(rune.name);
               if(key&&rune.icon)lolRuneCatalog.set(key,rune.icon);
             }
+          }
+        }
+        const english=catalogs.find(entry=>entry.locale==="en_US");
+        for(const group of english?.groups||[]){
+          for(const rune of (group.slots||[]).flatMap(slot=>slot.runes||[])){
+            const key=normalizeLolItemName(rune.name);
+            if(key&&rune.icon)lolRuneCatalog.set(key,rune.icon);
+            const spanish=spanishById.get(String(rune.id));
+            if(key&&spanish)lolRuneEnglishToSpanish.set(key,spanish);
           }
         }
         return lolRuneCatalog;
@@ -615,9 +625,10 @@ async function loadLolChampions(){
       return lolRuneCatalogPromise;
     }
     function matchupRuneHtml(item,index){
-      const name=typeof item==="string"?item:item?.name||item?.label||"Runa";
+      const sourceName=typeof item==="string"?item:item?.name||item?.label||"Runa";
+      const normalized=normalizeLolItemName(sourceName);
+      const name=lolRuneEnglishToSpanish.get(normalized)||sourceName;
       const explicit=typeof item?.imageUrl==="string"&&/^https:\/\//i.test(item.imageUrl)?item.imageUrl:"";
-      const normalized=normalizeLolItemName(name);
       const runePath=lolRuneCatalog.get(normalized)||matchupRuneAliases[normalized];
       const imageUrl=explicit||(runePath?"https://ddragon.leagueoflegends.com/cdn/img/"+runePath:"");
       const image=imageUrl?'<img class="lol-matchup-item-icon" src="'+escapeHTML(imageUrl)+'" alt="" loading="lazy">':'<span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span>';
