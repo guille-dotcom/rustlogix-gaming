@@ -427,86 +427,73 @@ async function loadLolChampions(){
     const metaChampionIds={"Aurelion Sol":"AurelionSol","Cho'Gath":"Chogath","Dr. Mundo":"DrMundo","Jarvan IV":"JarvanIV","Kai'Sa":"Kaisa","Kha'Zix":"Khazix","Kog'Maw":"KogMaw","Lee Sin":"LeeSin","Master Yi":"MasterYi","Miss Fortune":"MissFortune","Nunu & Willump":"Nunu","Rek'Sai":"RekSai","Renata Glasc":"Renata","Tahm Kench":"TahmKench","Twisted Fate":"TwistedFate","Vel'Koz":"Velkoz","Xin Zhao":"XinZhao","Wukong":"MonkeyKing","Bel'Veth":"BelVeth","K'Sante":"KSante","LeBlanc":"Leblanc"};
     const startingItemNames={"Doran's Ring":"Anillo de Doran","Health Potion":"Poción de vida","Doran's Shield":"Escudo de Doran","Doran's Blade":"Espada de Doran","Doran's Bow":"Arco de Doran","Dark Seal":"Sello oscuro","Refillable Potion":"Poción reutilizable","Stealth Ward":"Guardián invisible","Control Ward":"Guardián de control","World Atlas":"Atlas mundial","Gustwalker Hatchling":"Cría Caminabrisas","Mosstomper Seedling":"Cría Musgoso","Scorchclaw Pup":"Cría Garra ígnea","Relic Shield":"Escudo reliquia","Spectral Sickle":"Hoz espectral","Spellthief's Edge":"Borde del ladrón de hechizos","Steel Shoulderguards":"Hombreras de acero"};
     async function getLolalyticsFallback(champion,laneKey,enemy){
-      const roles={top:"top",jungle:"jungle",mid:"middle",bot:"bottom",support:"support"};
-      const role=roles[laneKey]||"middle";
+      const roles={top:"TOP",jungle:"JUNGLE",mid:"MIDDLE",bot:"BOTTOM",support:"SUPPORT"};
+      const role=roles[laneKey]||"MIDDLE";
       const slug=name=>matchupSlug(name);
-      const page="https://lolalytics.com/lol/"+encodeURIComponent(slug(champion))+"/vs/"+encodeURIComponent(slug(enemy))+"/build/?lane="+role+"&vslane="+role;
-      const empty={startingItems:[],coreItems:Array(6).fill(null),url:page,source:"",patch:""};
+      const page="https://metabot.gg/en/league/champion/"+encodeURIComponent(slug(champion))+"/matchups/"+encodeURIComponent(slug(enemy))+"?role="+role;
+      const empty={startingItems:[],coreItems:Array(6).fill(null),runes:[],url:page,source:"",patch:""};
       const cleanName=value=>String(value||"")
-        .replace(/^Image:\s*/i,"")
-        .replace(/\s+Loading\.\.\..*$/i,"")
-        .replace(/\s*[†】|]+\s*$/g,"")
-        .replace(/\s+/g," ").trim();
+        .replace(/^Image:\\s*/i,"")
+        .replace(/\\s+Loading\\.\\.\\..*$/i,"")
+        .replace(/\\s*[†】|]+\\s*$/g,"")
+        .replace(/\\s+/g," ").trim();
       const extractImages=block=>{
         const found=[];
-        const add=(name,index)=>{
-          const clean=cleanName(name);
-          if(!clean||/^(statmod|loading|image|icon)$/i.test(clean)||/^https?:/i.test(clean))return;
-          found.push({name:clean,index});
-        };
-        for(const match of block.matchAll(/\bImage:\s*([^\r\n]+)/gi))add(match[1],match.index);
-        for(const match of block.matchAll(/!\[([^\]]+)\]\([^)]+\)/g))add(match[1],match.index);
-        for(const match of block.matchAll(/\bImage\s*\[\s*([^\]]+)\s*\]/gi))add(match[1],match.index);
+        for(const match of String(block||"").matchAll(/\\bImage:\\s*([^\\r\\n]+)/gi)){
+          const name=cleanName(match[1]);
+          if(name&&!/^(image|icon|loading)$/i.test(name)&&!/^https?:/i.test(name))found.push({name,index:match.index});
+        }
         const seen=new Set();
-        return found.sort((a,b)=>a.index-b.index).map(item=>item.name).filter(name=>{
+        return found.sort((a,b)=>a.index-b.index).map(x=>x.name).filter(name=>{
           const key=normalizeLolItemName(name);
           if(!key||seen.has(key))return false;
           seen.add(key);
           return true;
         });
       };
-      const getBlock=(source,label,nextLabels)=>{
-        const match=new RegExp("\\b"+label+"\\b","i").exec(source);
-        if(!match)return "";
-        const from=match.index+match[0].length;
-        const rest=source.slice(from);
-        const stops=nextLabels.map(value=>new RegExp("\\b"+value+"\\b","i").exec(rest)).filter(Boolean);
-        const to=stops.length?Math.min(...stops.map(item=>item.index)):rest.length;
-        return rest.slice(0,to);
+      const afterLabel=(source,label,stops=[])=>{
+        const lower=source.toLowerCase();
+        const at=lower.indexOf(label.toLowerCase());
+        if(at<0)return "";
+        const from=at+label.length;
+        const tail=source.slice(from);
+        const positions=stops.map(stop=>tail.toLowerCase().indexOf(stop.toLowerCase())).filter(i=>i>=0);
+        return tail.slice(0,positions.length?Math.min(...positions):tail.length);
       };
-      const workerUrl=new URL("https://rustlogix-lol-api.gnavapalma1.workers.dev/api/lol/build");
-      workerUrl.searchParams.set("champion",champion);
-      workerUrl.searchParams.set("enemy",enemy);
-      workerUrl.searchParams.set("lane",role);
-      const readers=[workerUrl.toString()];
-      let lastError=null;
-      for(const reader of readers){
-        try{
-          const response=await fetchWithTimeout(reader,18000);
-          if(!response.ok)throw new Error("Lector HTTP "+response.status);
-          const markdown=await response.text();
-          if(!markdown||markdown.length<300)throw new Error("El lector devolvió una página incompleta.");
-          const startBlock=getBlock(markdown,"Starting Items",["Core Build","Summoner Spells","Starting Item Sets","Skill Order","Primary Runes","Runes","Counters"]);
-          const coreBlock=getBlock(markdown,"Core Build",["Summoner Spells","Starting Item Sets","Skill Order","Primary Runes","Runes","Counters","Abilities"]);
-          const primaryRuneBlock=getBlock(markdown,"Primary Runes",["Secondary","Stat Mods","Starting Items","Core Build"]);
-          const secondaryRuneBlock=getBlock(markdown,"Secondary",["Stat Mods","Starting Items","Core Build"]);
-          const runes=[...extractImages(primaryRuneBlock),...extractImages(secondaryRuneBlock)].map(name=>({name}));
-          const startingItems=extractImages(startBlock).map(name=>({name}));
-          const allCoreNames=extractImages(coreBlock);
-          const itemHeads=[...coreBlock.matchAll(/\b(?:Item\s*([456])|([456])(?:st|nd|rd|th)?\s+Item)\b/gi)];
-          const coreItems=Array(6).fill(null);
-          if(itemHeads.length){
-            extractImages(coreBlock.slice(0,itemHeads[0].index)).slice(0,3).forEach((name,index)=>coreItems[index]={name});
-            for(let i=0;i<itemHeads.length;i++){
-              const head=itemHeads[i];
-              const slotBlock=coreBlock.slice(head.index,itemHeads[i+1]?.index??coreBlock.length);
-              const names=extractImages(slotBlock);
-              const slot=Number(head[1]||head[2])-1;
-              if(names[0]&&slot>=0&&slot<6)coreItems[slot]={name:names[0]};
-            }
-          }else{
-            allCoreNames.slice(0,6).forEach((name,index)=>coreItems[index]={name});
-          }
-          if(!startingItems.length&&!coreItems.some(Boolean))throw new Error("La página respondió, pero no se reconocieron los apartados Starting Items y Core Build.");
-          const patchMatch=markdown.match(/\bPatch\s*[:：]?\s*(?:\n\s*)?(\d{2}\.\d{1,2})\b/i);
-          return {startingItems,coreItems,runes,url:page,source:"LoLalytics",patch:patchMatch?.[1]||"parche actual"};
-        }catch(error){
-          lastError=error;
-          console.warn("Lector LoLalytics no válido:",reader,error);
+      try{
+        const workerUrl=new URL("https://rustlogix-lol-api.gnavapalma1.workers.dev/api/lol/build");
+        workerUrl.searchParams.set("champion",champion);
+        workerUrl.searchParams.set("enemy",enemy);
+        workerUrl.searchParams.set("lane",({TOP:"top",JUNGLE:"jungle",MIDDLE:"middle",BOTTOM:"bottom",SUPPORT:"support"})[role]);
+        const response=await fetchWithTimeout(workerUrl.toString(),16000);
+        if(!response.ok)throw new Error("MetaBot/Worker respondió HTTP "+response.status);
+        const markdown=await response.text();
+        if(!markdown||markdown.length<300)throw new Error("MetaBot devolvió una página incompleta.");
+
+        const changesLabel="What "+champion+" Changes Against "+enemy;
+        const buildLabel="Best "+champion+" Build vs "+enemy;
+        const runesLabel="Best "+champion+" Runes vs "+enemy;
+        const changesBlock=afterLabel(markdown,changesLabel,[buildLabel]);
+        const buildBlock=afterLabel(markdown,buildLabel,[runesLabel]);
+        const runesBlock=afterLabel(markdown,runesLabel,["See this matchup","MetaBot Desktop","Plan your"]);
+        const startMarker=changesBlock.toLowerCase().indexOf("starting items");
+        const startingItems=startMarker>=0
+          ? extractImages(changesBlock.slice(0,startMarker)).map(name=>({name}))
+          : [];
+        const coreNames=extractImages(afterLabel(buildBlock,"Against "+enemy,["Limited sample","Builds are ranked"]));
+        const coreItems=Array(6).fill(null);
+        coreNames.slice(0,6).forEach((name,index)=>coreItems[index]={name});
+        const runeNames=extractImages(afterLabel(runesBlock,"Against "+enemy,["See this matchup","MetaBot Desktop"]));
+        const runes=runeNames.map(name=>({name}));
+        if(!coreItems.some(Boolean)&&!runes.length&&!startingItems.length){
+          throw new Error("MetaBot respondió, pero no publicó datos legibles para este enfrentamiento y línea.");
         }
+        const patchMatch=markdown.match(/\\bPatch\\s*[:：]?\\s*(?:\\n\\s*)?(\\d{2}\\.\\d{1,2})\\b/i);
+        return {startingItems,coreItems,runes,url:page,source:"MetaBot · datos del enfrentamiento",patch:patchMatch?.[1]||"parche actual"};
+      }catch(error){
+        console.warn("No se pudo leer la build específica de MetaBot:",champion,enemy,laneKey,error);
+        return empty;
       }
-      console.warn("No se pudo leer la build de LoLalytics:",champion,enemy,lastError);
-      return empty;
     }
     async function getMetaStartingItems(champion,laneKey){
       const role={top:"TOP",jungle:"JUNGLE",mid:"MIDDLE",bot:"BOTTOM",support:"SUPPORT"}[laneKey]||"MIDDLE";
