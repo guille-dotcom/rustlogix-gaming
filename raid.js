@@ -185,6 +185,81 @@ const clearButton = document.querySelector("#raid-clear");
 const copyButton = document.querySelector("#raid-copy");
 const compareBody = document.querySelector("#raid-compare-body");
 const escapeHtml = value => String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+let raidIconByName = new Map();
+let raidIconByShort = new Map();
+const normalizeRaidName = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("es").replace(/[^a-z0-9]/g, "");
+const RAID_ICON_ALIASES = {
+ "high-stone":"wall.external.high.stone",
+ "high-wood":"wall.external.high",
+ "high-wood-gate":"gates.external.high.wood",
+ "high-stone-gate":"gates.external.high.stone",
+ "high-ice":"wall.external.high.ice",
+ "shop-front":"wall.frame.shopfront",
+ "wood-window-bars":"wall.window.bars.wood",
+ "metal-window-bars":"wall.window.bars.metal",
+ "reinforced-glass":"wall.window.bars.toptier",
+ "strengthened-glass":"wall.window.glass.reinforced",
+ "wood-shutter":"shutter.wood.a",
+ "metal-embrasure":"shutter.metal.embrasure.a",
+ "floor-grill":"floor.grill",
+ "prison-wall":"wall.frame.cell",
+ "prison-gate":"wall.frame.cell.gate",
+ "chainlink-fence":"wall.frame.fence",
+ "chainlink-gate":"wall.frame.fence.gate",
+ "netting":"wall.frame.netting",
+ "large-battery":"electric.battery.rechargable.large",
+ "auto-turret":"autoturret",
+ "flame-turret":"flameturret",
+ "sam-site":"samsite",
+ "shotgun-trap":"guntrap",
+ "metal-barricade":"barricade.metal",
+ "concrete-barricade":"barricade.concrete",
+ "tool-cupboard":"cupboard.tool",
+ "large-box":"box.wooden.large",
+ "small-box":"woodbox",
+ "locker":"locker",
+ "vending-machine":"vending.machine",
+ "fridge":"fridge",
+ "coffin":"coffin",
+ "workbench-1":"workbench1",
+ "workbench-2":"workbench2",
+ "workbench-3":"workbench3",
+ "furnace":"furnace",
+ "large-furnace":"furnace.large",
+ "research-table":"research.table",
+ "oil-refinery":"small.oil.refinery",
+ "wood-door":"door.hinged.wood",
+ "sheet-door":"door.hinged.metal",
+ "armored-door":"door.hinged.toptier",
+ "wood-double":"door.double.hinged.wood",
+ "sheet-double":"door.double.hinged.metal",
+ "armored-double":"door.double.hinged.toptier",
+ "garage-door":"wall.frame.garagedoor",
+ "industrial-garage":"wall.frame.garagedoor",
+ "ladder-hatch":"floor.ladder.hatch",
+ "armored-ladder-hatch":"floor.ladder.hatch.toptier",
+ "armored-triangle-hatch":"floor.triangle.ladder.hatch.toptier",
+ "factory-door":"door.hinged.metal"
+};
+function getRaidIcon(item){
+ const short=RAID_ICON_ALIASES[item.id];
+ let icon=short ? raidIconByShort.get(short) : null;
+ if(!icon){
+   const wanted=normalizeRaidName(item.name);
+   icon=raidIconByName.get(wanted);
+ }
+ if(!icon)return "";
+ return "https://raw.githubusercontent.com/LehaSex/rust-game-icons/main/webp/"+encodeURIComponent(icon.c)+"/"+encodeURIComponent(icon.s)+".webp";
+}
+fetch("raid-icons.json?v=1",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(data=>{
+ if(!data?.items)return;
+ for(const icon of data.items){
+   raidIconByShort.set(icon.s,icon);
+   raidIconByName.set(normalizeRaidName(icon.n),icon);
+   raidIconByName.set(normalizeRaidName(icon.en),icon);
+ }
+ renderPlan();
+}).catch(()=>{});
 function addTarget(id,amount=1){
   const item=RAID_DATA.find(x=>x.id===id);if(!item)return;
   const existing=plan.find(x=>x.id===id);
@@ -218,7 +293,7 @@ function renderPlan(){
     const selectedCounts=getEntryCounts(item);
     const parts=Object.entries(selectedCounts).filter(([,count])=>count>0).map(([id,count])=>count*entry.amount+" "+(EXPLOSIVES.find(x=>x.id===id)?.name||id));
     const methodUnavailable=!Object.keys(selectedCounts).length;
-    return '<article class="raid-plan-item"><div class="raid-plan-main"><div><span class="raid-item-group">'+item.group+' · '+item.hp+' HP</span><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(methodUnavailable?"Este objetivo no tiene datos para el método seleccionado.":parts.join(" + "))+'</p></div><strong>'+(methodUnavailable?"SIN DATOS":fmt(entrySulfur(item,entry.amount))+' <small>AZUFRE</small>')+'</strong></div><div class="raid-item-controls"><button type="button" data-minus="'+item.id+'" aria-label="Quitar uno">−</button><span>'+entry.amount+'</span><button type="button" data-plus="'+item.id+'" aria-label="Añadir uno">+</button><button type="button" class="raid-remove" data-remove="'+item.id+'">ELIMINAR</button></div></article>';
+    const icon=getRaidIcon(item);return '<article class="raid-plan-item"><div class="raid-plan-main"><div class="raid-plan-heading">'+(icon?'<img class="raid-plan-image" src="'+icon+'" alt="" loading="lazy" onerror="this.hidden=true">':'')+'<div class="raid-plan-copy"><span class="raid-item-group">'+item.group+' · '+item.hp+' HP</span><h4>'+escapeHtml(item.name)+'</h4><p>'+escapeHtml(methodUnavailable?"Este objetivo no tiene datos para el método seleccionado.":parts.join(" + "))+'</p></div></div><strong>'+(methodUnavailable?"SIN DATOS":fmt(entrySulfur(item,entry.amount))+' <small>AZUFRE</small>')+'</strong></div><div class="raid-item-controls"><button type="button" data-minus="'+item.id+'" aria-label="Quitar uno">−</button><span>'+entry.amount+'</span><button type="button" data-plus="'+item.id+'" aria-label="Añadir uno">+</button><button type="button" class="raid-remove" data-remove="'+item.id+'">ELIMINAR</button></div></article>';
   }).join("");
 }
 function renderCompare(){
