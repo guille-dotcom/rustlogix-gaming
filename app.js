@@ -534,7 +534,7 @@ async function loadLolChampions(){
         const tools=await getMetaTools();
         const tool=tools.find(item=>item.name==="get_entity_build");
         if(!tool)throw new Error("MetaBot no ofrece la consulta de builds ahora.");
-        const args=buildMetaArguments(tool,{role:laneKey,first:champion,second:""});
+        const args={game:"league",name:champion,lang:"es_ES"};
         const response=await fetch(METABOT_API+"/api/metabot/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:tool.name,arguments:args})});
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.error||"No se pudo cargar la build.");
@@ -565,7 +565,7 @@ async function loadLolChampions(){
         const tools=await getMetaTools();
         const tool=tools.find(item=>item.name==="compare_game_entities");
         if(!tool)throw new Error("MetaBot no ofrece la herramienta de comparación en este momento.");
-        const args=buildMetaArguments(tool,{role:laneKey,first:mine,second:enemy});
+        const args={game:"league",entity_a:mine,entity_b:enemy,lang:"es_ES"};
         const response=await fetch(METABOT_API+"/api/metabot/call",{
           method:"POST",headers:{"content-type":"application/json"},
           body:JSON.stringify({name:tool.name,arguments:args})
