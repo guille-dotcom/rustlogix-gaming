@@ -627,7 +627,7 @@ async function loadLolChampions(){
         const note=isStarting?"Compra estos objetos al comenzar la partida.":isCore?"Son los objetos que irás completando durante la partida. La build puede incluir hasta 6 objetos en el inventario.": "";
         const cardClass=isRunes?"lol-matchup-build-card lol-matchup-runes":isCore?"lol-matchup-build-card lol-matchup-core":"lol-matchup-build-card";
         const itemList=isCore
-          ?'<ul class="lol-matchup-item-list">'+Array.from({length:6},(_,index)=>items[index]?matchupBuildItemHtml(items[index],index):'<li class="lol-matchup-item-row lol-matchup-item-missing"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span><span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span><span class="lol-matchup-item-name">Sin objeto publicado</span></li>').join("")+'</ul>'+(items.length<6?'<p class="lol-matchup-build-muted">MetaBot solo ha publicado '+items.length+' de los 6 objetos posibles. El espacio restante queda vacío para no inventar una recomendación.</p>':"")
+          ?'<ul class="lol-matchup-item-list">'+Array.from({length:6},(_,index)=>items[index]?matchupBuildItemHtml(items[index],index):'<li class="lol-matchup-item-row lol-matchup-item-missing"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span><span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span><span class="lol-matchup-item-name">Sin objeto publicado</span></li>').join("")+'</ul>'+(items.filter(Boolean).length<6?'<p class="lol-matchup-build-muted">Solo hay '+items.filter(Boolean).length+' recomendaciones verificadas de 6. No añadimos objetos sin datos.</p>':"")
           :items.length?'<ul class="lol-matchup-item-list">'+items.map((item,index)=>isRunes?matchupRuneHtml(item,index):matchupBuildItemHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>';
         const runeNote=isRunes&&items.length>0&&items.length<6?'<p class="lol-matchup-build-muted">MetaBot solo ha publicado '+items.length+' elecciones de runa. La configuración está incompleta; no añadimos runas por nuestra cuenta.</p>':"";
         return '<article class="'+cardClass+'"><div class="lol-matchup-card-kicker">'+(isRunes?"CONFIGURACIÓN RECOMENDADA":isCore?"PROGRESIÓN DE COMPRA":"PREPARACIÓN")+'</div><h4>'+escapeHTML(title)+'</h4>'+(note?'<p class="lol-matchup-build-muted">'+note+'</p>':"")+itemList+runeNote+'</article>';
@@ -667,17 +667,21 @@ async function loadLolChampions(){
         const response=await fetch(METABOT_API+"/api/metabot/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:tool.name,arguments:args})});
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.error||"No se pudo cargar la build.");
-        const [starting]=await Promise.all([
+        const [starting,backup]=await Promise.all([
           getMetaStartingItems(champion,laneKey),
+          getLolalyticsFallback(champion,laneKey,enemy),
           loadLolItemCatalog().catch(error=>{console.warn("No se pudo cargar el catálogo de iconos de objetos:",error);return lolItemCatalog;}),
           loadLolRuneCatalog().catch(error=>{console.warn("No se pudo cargar el catálogo de iconos de runas:",error);return lolRuneCatalog;})
         ]);
         const current=document.querySelector("#lol-matchup-build");
         if(current){
-          const base=renderMatchupBuild(payload,champion);
-          const startCard=starting.items.length?'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS · '+escapeHTML(starting.source)+'</div><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul class="lol-matchup-item-list">'+starting.items.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul></article>':'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS</div><h4>OBJETOS INICIALES</h4><div class="lol-starting-empty"><span class="lol-starting-empty-mark">—</span><p class="lol-matchup-build-muted">MetaBot no ha publicado objetos iniciales para esta combinación de campeón y posición.</p></div><a class="lol-matchup-source" href="'+escapeHTML(starting.url)+'" target="_blank" rel="noopener">CONSULTAR BUILD EN METABOT <span>↗</span></a></article>';
-          const heading=isSpecific?'BUILD PARA '+champion.toUpperCase()+' VS '+enemy.toUpperCase():'BUILD GENERAL DE '+champion.toUpperCase();
-          const notice=isSpecific?'':'<p class="lol-matchup-build-muted">MetaBot no ofrece una build filtrada por rival para esta consulta. Esta es la build general del campeón; no se presenta como una recomendación específica.</p>';
+          const useBackup=!isSpecific&&backup.coreItems.some(Boolean);
+          const selectedStarting=starting.items.length?starting:{items:backup.startingItems,url:backup.url,source:backup.source};
+          const base=renderMatchupBuild(payload,champion,backup,useBackup);
+          const startCard=selectedStarting.items.length?'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS · '+escapeHTML(selectedStarting.source||"Fuente secundaria")+'</div><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul class="lol-matchup-item-list">'+selectedStarting.items.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul></article>':'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS</div><h4>OBJETOS INICIALES</h4><div class="lol-starting-empty"><span class="lol-starting-empty-mark">—</span><p class="lol-matchup-build-muted">Ninguna fuente ha publicado objetos iniciales verificables para esta combinación.</p></div><a class="lol-matchup-source" href="'+escapeHTML(backup.url||starting.url)+'" target="_blank" rel="noopener">CONSULTAR FUENTE EXTERNA <span>↗</span></a></article>';
+          const hasMatchupItems=isSpecific||useBackup;
+          const heading=hasMatchupItems?'BUILD PARA '+champion.toUpperCase()+' VS '+enemy.toUpperCase():'BUILD GENERAL DE '+champion.toUpperCase();
+          const notice=useBackup?'<p class="lol-matchup-build-muted">Objetos iniciales y progresión por enfrentamiento obtenidos de LoLalytics ('+escapeHTML(backup.patch)+'). Las runas siguen procediendo de MetaBot.</p>':isSpecific?'':'<p class="lol-matchup-build-muted">No hay una build filtrada por rival disponible. Se muestran los datos generales del campeón.</p>';
           current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+notice+startCard+base;
         }
       }catch(error){
