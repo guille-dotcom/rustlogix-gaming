@@ -656,3 +656,35 @@ body.lol-modal-open{overflow:hidden}
  .tool-sidebar-title{font-size:8px;letter-spacing:1px}
  .tool-sidebar a{min-height:38px}
 }
+
+
+/* RUSTLOGIX · presentación visual de la build de campeón */
+#lol-matchup-build{margin-top:22px;padding-top:18px;border-top:1px solid #ffffff16}
+.lol-matchup-build-heading{align-items:flex-end;margin-bottom:16px}
+.lol-matchup-build-heading span{font-family:"Barlow Condensed",sans-serif;font-size:18px;letter-spacing:1.5px;color:#d9ff38}
+.lol-matchup-build-heading small{font-size:8px;letter-spacing:1px}
+.lol-matchup-build-card{position:relative;overflow:hidden;margin-top:14px;padding:17px;border:1px solid #ffffff18;border-radius:7px;background:linear-gradient(135deg,#171d29 0%,#10141d 70%,#111820 100%);box-shadow:0 8px 24px #00000018}
+.lol-matchup-build-card:before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:linear-gradient(180deg,#d9ff38,#d9ff3820)}
+.lol-matchup-card-kicker{margin-bottom:6px;color:#9da7b7;font-size:8px;font-weight:900;letter-spacing:1.4px}
+.lol-matchup-build-card h4{margin:0 0 8px;color:#f1f3ed;font-family:"Barlow Condensed",sans-serif;font-size:19px;letter-spacing:1px}
+.lol-matchup-build-muted{margin:0 0 13px;color:#aab2c0;font-size:10px;line-height:1.6}
+.lol-matchup-item-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0 0;padding:0;list-style:none}
+.lol-matchup-item-row{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;padding:12px 9px;border:1px solid #ffffff13;border-radius:6px;background:linear-gradient(145deg,#202838,#111722);text-align:center;transition:border-color .18s,transform .18s}
+.lol-matchup-item-row:hover{border-color:#d9ff3870;transform:translateY(-2px)}
+.lol-matchup-item-icon{width:52px;height:52px;flex:0 0 52px;border:1px solid #ffffff18;border-radius:7px;background:#080c13;object-fit:contain}
+.lol-matchup-item-name{color:#e7eaf0;font-size:11px;font-weight:800;line-height:1.35}
+.lol-matchup-item-order{position:absolute;top:7px;left:8px;color:#d9ff38;font-size:8px;font-weight:900;letter-spacing:.6px}
+.lol-matchup-runes .lol-matchup-item-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lol-matchup-runes .lol-matchup-item-row{min-height:68px;flex-direction:row;justify-content:flex-start;text-align:left;padding:12px 12px 12px 29px}
+.lol-matchup-runes .lol-matchup-item-icon{width:30px;height:30px;flex-basis:30px}
+.lol-matchup-runes .lol-matchup-item-order{top:50%;left:9px;transform:translateY(-50%)}
+.lol-starting-items{border-color:#d9ff3830;background:linear-gradient(110deg,#d9ff380b,#111722 48%)}
+.lol-starting-items .lol-matchup-build-card h4{color:#d9ff38}
+.lol-starting-empty{display:flex;align-items:center;gap:12px;margin:10px 0 14px;padding:12px;border:1px dashed #ffffff24;border-radius:5px;background:#080c1370}
+.lol-starting-empty-mark{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:#ffffff0a;color:#d9ff38;font-size:20px}
+.lol-starting-empty .lol-matchup-build-muted{margin:0}
+.lol-matchup-source{display:inline-flex!important;align-items:center;gap:10px;margin-top:2px;padding:10px 13px;border:1px solid #d9ff3850;border-radius:4px;background:#d9ff380d;color:#d9ff38!important;font-size:8px!important;font-weight:900;letter-spacing:1px;transition:background .2s}
+.lol-matchup-source:hover{background:#d9ff3820}
+.lol-matchup-source span{font-size:13px}
+@media(max-width:620px){.lol-matchup-item-list,.lol-matchup-runes .lol-matchup-item-list{grid-template-columns:repeat(2,minmax(0,1fr))}.lol-matchup-item-row{min-height:104px}}
+@media(max-width:390px){.lol-matchup-item-list,.lol-matchup-runes .lol-matchup-item-list{grid-template-columns:1fr}.lol-matchup-runes .lol-matchup-item-row{min-height:56px}}
