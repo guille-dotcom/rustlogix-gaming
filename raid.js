@@ -474,6 +474,8 @@ raidSpeedMode?.addEventListener("change",()=>{
  const description=document.querySelector("#raid-mode-description");
  if(title)title.textContent=prioritizeSpeed?"MÉTODO RÁPIDO · MENOR TIEMPO ESTIMADO":"MÉTODO ECONÓMICO · MENOR COSTE";
  if(description)description.textContent=prioritizeSpeed?"Prioriza las combinaciones que estimamos que destruyen cada estructura en menos tiempo.":"Elige automáticamente la combinación que necesita menos azufre para cada estructura.";
+  const compareDescription=document.querySelector("#raid-compare-description");
+  if(compareDescription)compareDescription.textContent=prioritizeSpeed?"La tabla compara explosivos individuales y combinaciones mixtas verificadas para el lado fuerte. El método con menor tiempo estimado aparece primero. Los objetivos sin combinación contrastada muestran solo los métodos individuales disponibles.":"La tabla compara explosivos individuales y combinaciones mixtas verificadas para el lado fuerte. El método más económico aparece primero. Los objetivos sin combinación contrastada muestran solo los métodos individuales disponibles.";
  render();
 });
 document.querySelector("#raid-melee-side").addEventListener("change",renderMelee);
