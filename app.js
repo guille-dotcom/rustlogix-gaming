@@ -442,10 +442,15 @@ async function loadLolChampions(){
       };
       const opggTitles=[["startingItems","Objetos iniciales",["Botas","Builds principales","Cuarto objeto"]],["boots","Botas",["Builds principales","Cuarto objeto"]],["mainBuilds","Builds principales",["Cuarto objeto","Quinto objeto","Sexto objeto"]],["fourth","Cuarto objeto",["Quinto objeto","Sexto objeto"]],["fifth","Quinto objeto",["Sexto objeto"]],["sixth","Sexto objeto",[]]];
       const parseOpggSections=source=>{
+        const limits={startingItems:3,boots:5,mainBuilds:6,fourth:5,fifth:5,sixth:6};
         const sections={};
         for(const [key,label,stops] of opggTitles){
           const block=afterLabel(source,label,stops);
-          sections[key]=[...new Set(imageNames(block))].map(name=>({name}));
+          const names=[...new Set(imageNames(block))].filter(name=>{
+            const normalized=normalizeLolItemName(name);
+            return lolItemCatalog.has(normalized)||matchupItemAliases[normalized];
+          });
+          sections[key]=names.slice(0,limits[key]||6).map(name=>({name}));
         }
         return sections;
       };
