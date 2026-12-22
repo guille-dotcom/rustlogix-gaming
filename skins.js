@@ -207,7 +207,7 @@
     catalogSection.hidden = false;
     selectedBox.innerHTML =
       '<div class="skins-selected-top"><img src="' + escapeHtml(item.icon_url || "") + '" alt=""><div><div class="eyebrow">OBJETO SELECCIONADO</div><h2>' +
-      escapeHtml(itemLabel(item)) + '</h2><p>' + escapeHtml(item.shortname) + '</p></div></div>';
+      escapeHtml(itemLabel(item)) + '</h2><p>' + escapeHtml(itemShortname(item)) + '</p></div></div>';
     skinsGrid.innerHTML = '<div class="skins-empty">Cargando todas las skins y sus precios…</div>';
     skinsCount.textContent = "CONSULTANDO CATÁLOGO";
     status.textContent = "Obteniendo skins de " + itemLabel(item) + "…";
@@ -277,6 +277,8 @@
 
   input.addEventListener("input", () => {
     clearTimeout(searchTimer);
+    suggestions = [];
+    activeSuggestion = -1;
     searchTimer = setTimeout(() => autocompleteSearch(input.value), 250);
   });
   input.addEventListener("keydown", (event) => {
