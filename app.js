@@ -435,17 +435,17 @@ async function loadLolChampions(){
         const response=await fetch(readerUrl,{cache:"no-store"});
         if(!response.ok)throw new Error("MetaBot respondió HTTP "+response.status);
         const markdown=await response.text();
-        const sectionMatch=markdown.match(/#{2,6}\\s*Starting\\s+items([\\s\\S]*?)(?=\\n#{2,6}\\s|$)/i);
+        const sectionMatch=markdown.match(/#{2,6}\s*Starting\s+items([\s\S]*?)(?=\n#{2,6}\s|$)/i);
         const section=sectionMatch?.[1]||"";
-        const sectionLines=section.split("\\n").map(value=>value.trim()).filter(Boolean);
-        const allLines=markdown.split("\\n").map(value=>value.trim()).filter(Boolean);
+        const sectionLines=section.split("\n").map(value=>value.trim()).filter(Boolean);
+        const allLines=markdown.split("\n").map(value=>value.trim()).filter(Boolean);
         const candidates=[...sectionLines,...allLines].filter(value=>Object.keys(startingItemNames).some(name=>value.toLowerCase().includes(name.toLowerCase())));
         for(const line of candidates){
           const lowerLine=line.toLowerCase();
           const found=Object.keys(startingItemNames).filter(name=>lowerLine.includes(name.toLowerCase()));
           if(!found.length)continue;
           const items=found.map(name=>startingItemNames[name]);
-          const potionMatch=line.match(/Health\\s+Potion[^\\n|]*?(?:×|x)\\s*(\\d+)/i);
+          const potionMatch=line.match(/Health\s+Potion[^\n|]*?(?:×|x)\s*(\d+)/i);
           if(potionMatch){
             const index=items.indexOf("Poción de vida");
             if(index>=0)items[index]+=" ×"+potionMatch[1];
