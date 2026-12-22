@@ -18,13 +18,11 @@ const RAID_EXTRA = [
  ["wood-double","Puerta doble de madera","PUERTAS",200,{rocket:1,c4:1,satchel:2,ammo:19},{ammo:19}],
  ["sheet-double","Puerta doble de chapa","PUERTAS",250,{rocket:2,c4:1,satchel:4,ammo:63},{ammo:63}],
  ["armored-double","Puerta doble blindada","PUERTAS",1000,{rocket:5,c4:3,satchel:15,ammo:250},{ammo:250}],
- ["industrial-garage","Puerta de garaje industrial","PUERTAS",600,{rocket:3,c4:2,satchel:9,ammo:150},{ammo:150}],
  ["ladder-hatch","Trampilla de escalera","TRAMPILLAS",250,{rocket:2,c4:1,satchel:4,ammo:63},{ammo:63}],
  ["armored-ladder-hatch","Trampilla de escalera blindada","TRAMPILLAS",1000,{rocket:5,c4:3,satchel:15,ammo:250},{ammo:250}],
  ["prison-gate","Puerta de celda","PUERTAS Y PORTONES",300,{rocket:2,c4:1,satchel:5,ammo:75},{ammo:75}],
  ["chainlink-gate","Portón de valla metálica","PUERTAS Y PORTONES",75,{rocket:1,c4:1,satchel:1,ammo:15},{ammo:15}],
  ["shop-front","Fachada de tienda","MARCOS Y FACHADAS",500,{rocket:1,c4:1,satchel:3,ammo:45},{ammo:45}],
- ["factory-door","Puerta de fábrica","PUERTAS",250,{rocket:2,c4:1,satchel:4,ammo:63},{ammo:63}],
  ["wood-window-bars","Rejas de ventana de madera","VENTANAS Y TRONERAS",250,{rocket:2,c4:1,satchel:3,ammo:48},{ammo:48}],
  ["metal-window-bars","Rejas de ventana metálicas","VENTANAS Y TRONERAS",500,{rocket:4,c4:2,satchel:12,ammo:200},{c4:2}],
  ["reinforced-glass","Ventana de vidrio reforzado","VENTANAS Y TRONERAS",500,{rocket:4,c4:2,satchel:12,ammo:200},{c4:2}],
@@ -150,7 +148,7 @@ const MELEE_EXTRA={
  "concrete-barricade":{hard:[["Martillo de chatarra",17,"17 s",1],["Hacha recuperada",25,"31 s",1],["Motopico",67,"10 s",1]]}
 };
 const MELEE_NO_SOFT=new Set([
- "wood-door","sheet-door","garage-door","armored-door","factory-door","wood-double","sheet-double","armored-double","industrial-garage",
+ "wood-door","sheet-door","garage-door","armored-door","wood-double","sheet-double","armored-double",
  "ladder-hatch","armored-ladder-hatch","armored-triangle-hatch","prison-gate","chainlink-gate","high-wood","high-wood-gate",
  "high-stone","high-stone-gate","high-ice","wood-window-bars","metal-window-bars","reinforced-glass","strengthened-glass",
  "wood-shutter","metal-embrasure","shop-front","prison-wall","chainlink-fence","netting","floor-grill","tool-cupboard",
@@ -159,8 +157,8 @@ const MELEE_NO_SOFT=new Set([
 ]);
 const MELEE_ALIAS={
  "wood-double":"wood-door","sheet-double":"sheet-door","armored-double":"armored-door",
- "industrial-garage":"garage-door","ladder-hatch":"sheet-door","armored-ladder-hatch":"armored-door",
- "armored-triangle-hatch":"armored-door","factory-door":"sheet-door"
+"ladder-hatch":"sheet-door","armored-ladder-hatch":"armored-door",
+ "armored-triangle-hatch":"armored-door"
 };
 function resolveMeleeData(item){
  if(MELEE_DATA[item.id])return MELEE_DATA[item.id];
