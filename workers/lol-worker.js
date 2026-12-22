@@ -17,18 +17,18 @@ export default {
   const opggPage="https://op.gg/es/lol/champions/"+slug(champion).toLowerCase()+"/build?target_champion="+slug(enemy).toLowerCase()+"&tier=all";
   const cacheKey=new Request(url.toString(),{method:"GET"}),cache=caches.default,cached=await cache.match(cacheKey);
   if(cached){const h=new Headers(cached.headers);for(const [k,v] of Object.entries(corsHeaders))h.set(k,v);return new Response(cached.body,{status:cached.status,headers:h});}
-  try{
-   const headers={"Accept":"text/html,application/xhtml+xml","User-Agent":"Mozilla/5.0 (compatible; RustLogix/1.0)"};
-   const [metaResponse,opggResponse]=await Promise.all([fetch(metaPage,{headers,signal:AbortSignal.timeout(12000)}),fetch(opggPage,{headers,signal:AbortSignal.timeout(15000)}).catch(()=>null)]);
-   if(!metaResponse.ok)return json({error:"MetaBot no respondió correctamente.",upstreamStatus:metaResponse.status,page:metaPage},502);
-   const metaHtml=await metaResponse.text();if(!metaHtml||metaHtml.length<1000)return json({error:"MetaBot devolvió una página incompleta.",page:metaPage},502);
-   const metaBotText=htmlToText(metaHtml),matchupPattern=new RegExp(slug(champion)+"[\\s\\S]{0,180}"+slug(enemy),"i");
-   if(!matchupPattern.test(metaBotText)||!/Best .{1,60} Build vs/i.test(metaBotText)||!/Best .{1,60} Runes vs/i.test(metaBotText))return json({error:"MetaBot no devolvió datos reconocibles para este enfrentamiento.",page:metaPage},502);
-   let opggText="",opggStatus="unavailable";
-   if(opggResponse&&opggResponse.ok){const html=await opggResponse.text();if(html&&html.length>1000){const candidate=htmlToText(html),hasChampion=candidate.toLowerCase().includes(champion.toLowerCase()),hasEnemy=candidate.toLowerCase().includes(enemy.toLowerCase())||html.toLowerCase().includes("target_champion");if(hasChampion&&hasEnemy){opggText=candidate;opggStatus="ok";}else opggStatus="matchup_not_confirmed";}else opggStatus="empty";}
-   else if(opggResponse)opggStatus="http_"+opggResponse.status;
-   const response=json({metaBotText,opggText,opggStatus,sources:{metaBot:metaPage,opgg:opggPage}},200,"public, max-age=180");
-   await cache.put(cacheKey,response.clone());return response;
-  }catch(error){return json({error:"No se pudieron consultar las fuentes del enfrentamiento.",detail:String(error?.message||error),page:metaPage},502);}
+  const headers={"Accept":"text/html,application/xhtml+xml","User-Agent":"Mozilla/5.0 (compatible; RustLogix/1.0)"};
+  const [metaResult,opggResult]=await Promise.allSettled([fetch(metaPage,{headers,signal:AbortSignal.timeout(12000)}),fetch(opggPage,{headers,signal:AbortSignal.timeout(15000)})]);
+  let metaBotText="",metaBotStatus="unavailable",opggText="",opggStatus="unavailable";
+  if(metaResult.status==="fulfilled"){
+    const response=metaResult.value;metaBotStatus="http_"+response.status;
+    if(response.ok){const html=await response.text();if(html&&html.length>1000){const candidate=htmlToText(html),pattern=new RegExp(slug(champion)+"[\\s\\S]{0,180}"+slug(enemy),"i");if(pattern.test(candidate)&&/Best .{1,60} Build vs/i.test(candidate)&&/Best .{1,60} Runes vs/i.test(candidate)){metaBotText=candidate;metaBotStatus="ok";}else metaBotStatus="unrecognized";}else metaBotStatus="empty";}
+  }else metaBotStatus="fetch_error";
+  if(opggResult.status==="fulfilled"){
+    const response=opggResult.value;opggStatus="http_"+response.status;
+    if(response.ok){const html=await response.text();if(html&&html.length>1000){const candidate=htmlToText(html),hasChampion=candidate.toLowerCase().includes(champion.toLowerCase()),hasEnemy=candidate.toLowerCase().includes(enemy.toLowerCase())||html.toLowerCase().includes("target_champion");if(hasChampion&&hasEnemy){opggText=candidate;opggStatus="ok";}else opggStatus="matchup_not_confirmed";}else opggStatus="empty";}
+  }else opggStatus="fetch_error";
+  const result=json({metaBotText,metaBotStatus,opggText,opggStatus,sources:{metaBot:metaPage,opgg:opggPage}},200,"public, max-age=90");
+  await cache.put(cacheKey,result.clone());return result;
  }
 };
