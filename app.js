@@ -490,7 +490,7 @@ async function loadLolChampions(){
         item.subtitle?'<small>'+escapeHTML(item.subtitle)+'</small>':"",
         item.tier?'<small>'+escapeHTML(item.tier)+'</small>':""
       ].join(""):"";
-      return '<li class="lol-matchup-item-row">'+image+'<span class="lol-matchup-item-name">'+escapeHTML(name)+'</span>'+details+'</li>';
+      return '<li class="lol-matchup-item-row"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span>'+image+'<span class="lol-matchup-item-name">'+escapeHTML(name)+'</span>'+details+'</li>';
     }
     function renderMatchupBuild(payload,champion){
       const raw=payload?.result??payload;
@@ -514,7 +514,8 @@ async function loadLolChampions(){
         const rawItems=Array.isArray(section?.items)?section.items:Array.isArray(section?.entries)?section.entries:[];
         const items=rawItems;
         const note=isStarting?"Compra estos objetos al comenzar la partida.":isCore?"Son los objetos que irás completando durante la partida.": "";
-        return '<article class="lol-matchup-build-card"><h4>'+escapeHTML(title)+'</h4>'+(note?'<p class="lol-matchup-build-muted">'+note+'</p>':"")+(items.length?'<ul class="lol-matchup-item-list">'+items.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>')+'</article>';
+        const cardClass=isRunes?"lol-matchup-build-card lol-matchup-runes":isCore?"lol-matchup-build-card lol-matchup-core":"lol-matchup-build-card";
+        return '<article class="'+cardClass+'"><div class="lol-matchup-card-kicker">'+(isRunes?"CONFIGURACIÓN RECOMENDADA":isCore?"PROGRESIÓN DE COMPRA":"PREPARACIÓN")+'</div><h4>'+escapeHTML(title)+'</h4>'+(note?'<p class="lol-matchup-build-muted">'+note+'</p>':"")+(items.length?'<ul class="lol-matchup-item-list">'+items.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>')+'</article>';
       }).join("");
       const startingHtml=startingItems.length?'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul>'+startingItems.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:item?.name||JSON.stringify(item))+'</li>').join("")+'</ul></article>':"";
       const entryHtml=entries.map((entry,index)=>{
@@ -544,7 +545,7 @@ async function loadLolChampions(){
         const current=document.querySelector("#lol-matchup-build");
         if(current){
           const base=renderMatchupBuild(payload,champion);
-          const startCard=starting.items.length?'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida · '+escapeHTML(starting.source)+'</p><ul>'+starting.items.map(item=>'<li>'+escapeHTML(item)+'</li>').join("")+'</ul></article>':'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">No hay datos de compra inicial publicados para este campeón en esta línea.</p><a href="'+escapeHTML(starting.url)+'" target="_blank" rel="noopener">Consultar build en MetaBot ↗</a></article>';
+          const startCard=starting.items.length?'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida · '+escapeHTML(starting.source)+'</p><ul>'+starting.items.map(item=>'<li>'+escapeHTML(item)+'</li>').join("")+'</ul></article>':'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS</div><h4>OBJETOS INICIALES</h4><div class="lol-starting-empty"><span class="lol-starting-empty-mark">—</span><p class="lol-matchup-build-muted">No hay datos de compra inicial publicados para este campeón en esta línea.</p></div><a class="lol-matchup-source" href="'+escapeHTML(starting.url)+'" target="_blank" rel="noopener">CONSULTAR BUILD EN METABOT <span>↗</span></a></article>';
           current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>BUILD RECOMENDADA PARA '+escapeHTML(champion.toUpperCase())+'</small></div>'+startCard+base;
         }
       }catch(error){
