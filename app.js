@@ -477,8 +477,11 @@ async function loadLolChampions(){
           if(!response.ok)throw new Error("Lector HTTP "+response.status);
           const markdown=await response.text();
           if(!markdown||markdown.length<300)throw new Error("El lector devolvió una página incompleta.");
-          const startBlock=getBlock(markdown,"Starting Items",["Core Build","Summoner Spells","Starting Item Sets","Skill Order","Runes","Counters"]);
-          const coreBlock=getBlock(markdown,"Core Build",["Summoner Spells","Starting Item Sets","Skill Order","Runes","Counters","Abilities"]);
+          const startBlock=getBlock(markdown,"Starting Items",["Core Build","Summoner Spells","Starting Item Sets","Skill Order","Primary Runes","Runes","Counters"]);
+          const coreBlock=getBlock(markdown,"Core Build",["Summoner Spells","Starting Item Sets","Skill Order","Primary Runes","Runes","Counters","Abilities"]);
+          const primaryRuneBlock=getBlock(markdown,"Primary Runes",["Secondary","Stat Mods","Starting Items","Core Build"]);
+          const secondaryRuneBlock=getBlock(markdown,"Secondary",["Stat Mods","Starting Items","Core Build"]);
+          const runes=[...extractImages(primaryRuneBlock),...extractImages(secondaryRuneBlock)].map(name=>({name}));
           const startingItems=extractImages(startBlock).map(name=>({name}));
           const allCoreNames=extractImages(coreBlock);
           const itemHeads=[...coreBlock.matchAll(/\b(?:Item\s*([456])|([456])(?:st|nd|rd|th)?\s+Item)\b/gi)];
@@ -497,7 +500,7 @@ async function loadLolChampions(){
           }
           if(!startingItems.length&&!coreItems.some(Boolean))throw new Error("La página respondió, pero no se reconocieron los apartados Starting Items y Core Build.");
           const patchMatch=markdown.match(/\bPatch\s*[:：]?\s*(?:\n\s*)?(\d{2}\.\d{1,2})\b/i);
-          return {startingItems,coreItems,url:page,source:"LoLalytics",patch:patchMatch?.[1]||"parche actual"};
+          return {startingItems,coreItems,runes,url:page,source:"LoLalytics",patch:patchMatch?.[1]||"parche actual"};
         }catch(error){
           lastError=error;
           console.warn("Lector LoLalytics no válido:",reader,error);
@@ -696,50 +699,31 @@ async function loadLolChampions(){
       return content||'<p class="lol-matchup-build-muted">MetaBot no entregó una build estructurada para este campeón.</p>';
     }
     async function loadMatchupBuild(champion,laneKey,enemy){
-      const box=document.querySelector("#lol-matchup-build");
-      if(!box)return;
+      const current=document.querySelector("#lol-matchup-build");
+      if(!current)return;
+      current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>CONSULTANDO LOLALYTICS…</small></div><p class="lol-matchup-build-muted">Cargando datos del enfrentamiento, sin mezclar builds generales de otras fuentes.</p>';
       try{
-        const tools=await getMetaTools();
-        const schemaText=tool=>JSON.stringify(tool.inputSchema||{})+" "+String(tool.description||"")+" "+String(tool.name||"");
-        const hasRivalParameter=tool=>{
-          const properties=tool.inputSchema?.properties||{};
-          return Object.entries(properties).some(([key,prop])=>/opponent|rival|enemy|versus|against|matchup|champion.?b|entity.?b|second/i.test(key+" "+String(prop.description||"")));
-        };
-        /* No basta con que la descripción mencione enfrentamientos: el esquema debe
-           aceptar explícitamente al campeón rival como parámetro. */
-        const matchupTool=tools.find(tool=>{
-          const description=schemaText(tool).toLowerCase();
-          return /build|item|rune|objetos|runas/.test(description)&&hasRivalParameter(tool);
-        });
-        const generalTool=tools.find(item=>item.name==="get_entity_build");
-        const tool=matchupTool||generalTool;
-        if(!tool)throw new Error("MetaBot no ofrece una consulta de builds ahora.");
-        const isSpecific=Boolean(matchupTool&&hasRivalParameter(matchupTool));
-        const args=buildMetaArguments(tool,{role:laneKey,first:champion,second:enemy});
-        if(!Object.keys(args).length)throw new Error("MetaBot no ha publicado parámetros compatibles para esta consulta.");
-        const response=await fetch(METABOT_API+"/api/metabot/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:tool.name,arguments:args})});
-        const payload=await response.json();
-        if(!response.ok)throw new Error(payload.error||"No se pudo cargar la build.");
-        const [starting,backup]=await Promise.all([
-          getMetaStartingItems(champion,laneKey),
+        const [build]=await Promise.all([
           getLolalyticsFallback(champion,laneKey,enemy),
-          loadLolItemCatalog().catch(error=>{console.warn("No se pudo cargar el catálogo de iconos de objetos:",error);return lolItemCatalog;}),
-          loadLolRuneCatalog().catch(error=>{console.warn("No se pudo cargar el catálogo de iconos de runas:",error);return lolRuneCatalog;})
+          loadLolItemCatalog().catch(error=>{console.warn(error);return lolItemCatalog;}),
+          loadLolRuneCatalog().catch(error=>{console.warn(error);return lolRuneCatalog;})
         ]);
-        const current=document.querySelector("#lol-matchup-build");
-        if(current){
-          const useBackup=backup.coreItems.some(Boolean);
-          const selectedStarting=backup.startingItems.length?{items:backup.startingItems,url:backup.url,source:backup.source}:(starting.items.length?starting:{items:[],url:backup.url||starting.url,source:starting.source});
-          const base=renderMatchupBuild(payload,champion,backup,useBackup);
-          const startCard=selectedStarting.items.length?'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS · '+escapeHTML(selectedStarting.source||"Fuente secundaria")+'</div><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul class="lol-matchup-item-list">'+selectedStarting.items.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul></article>':'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS</div><h4>OBJETOS INICIALES</h4><div class="lol-starting-empty"><span class="lol-starting-empty-mark">—</span><p class="lol-matchup-build-muted">Ninguna fuente ha publicado objetos iniciales verificables para esta combinación.</p></div><a class="lol-matchup-source" href="'+escapeHTML(backup.url||starting.url)+'" target="_blank" rel="noopener">CONSULTAR FUENTE EXTERNA <span>↗</span></a></article>';
-          const hasMatchupItems=useBackup;
-          const heading=hasMatchupItems?'BUILD PARA '+champion.toUpperCase()+' VS '+enemy.toUpperCase():'BUILD GENERAL DE '+champion.toUpperCase();
-          const notice=useBackup?'<p class="lol-matchup-build-muted">Build específica contra '+escapeHTML(enemy)+' · LoLalytics · parche '+escapeHTML(backup.patch)+'. Las runas se muestran desde MetaBot hasta integrar su lectura específica.</p>':isSpecific?'':'<p class="lol-matchup-build-muted">No hay una build filtrada por rival disponible. Se muestran los datos generales del campeón.</p>';
-          current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+notice+startCard+base;
+        const hasItems=build.coreItems.some(Boolean);
+        const hasStarting=build.startingItems.length>0;
+        const hasRunes=Array.isArray(build.runes)&&build.runes.length>0;
+        const heading="BUILD DE "+champion.toUpperCase()+" VS "+enemy.toUpperCase();
+        const notice='<p class="lol-matchup-build-muted">Fuente única: LoLalytics · '+escapeHTML(build.patch||"parche actual")+'. Datos filtrados para '+escapeHTML(laneKey==="mid"?"medio":laneKey==="top"?"top":laneKey==="jungle"?"jungla":laneKey==="bot"?"ADC":"soporte")+'.</p>';
+        const startCard='<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS · LOLALYTICS</div><h4>OBJETOS INICIALES</h4>'+(hasStarting?'<ul class="lol-matchup-item-list">'+build.startingItems.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">LoLalytics no devolvió objetos iniciales legibles para este enfrentamiento.</p>')+'</article>';
+        const coreCard='<article class="lol-matchup-build-card lol-matchup-core"><div class="lol-matchup-card-kicker">PROGRESIÓN DE COMPRA · LOLALYTICS</div><h4>OBJETOS PRINCIPALES</h4><p class="lol-matchup-build-muted">Orden estadístico de compra. Los espacios sin datos se dejan vacíos.</p><ul class="lol-matchup-item-list">'+Array.from({length:6},(_,index)=>build.coreItems[index]?matchupBuildItemHtml(build.coreItems[index],index):'<li class="lol-matchup-item-row lol-matchup-item-missing"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span><span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span><span class="lol-matchup-item-name">Sin objeto publicado</span></li>').join("")+'</ul></article>';
+        const runeCard='<article class="lol-matchup-build-card lol-matchup-runes"><div class="lol-matchup-card-kicker">CONFIGURACIÓN DE RUNAS · LOLALYTICS</div><h4>RUNAS</h4>'+(hasRunes?'<ul class="lol-matchup-item-list">'+build.runes.map((item,index)=>matchupRuneHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">LoLalytics no devolvió datos de runas legibles para este enfrentamiento.</p>')+'</article>';
+        if(!hasItems&&!hasStarting&&!hasRunes){
+          current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">No se pudo obtener la información de LoLalytics desde el navegador. No mostraremos una build general como si fuera específica del rival.</p><a class="lol-matchup-source" href="'+escapeHTML(build.url)+'" target="_blank" rel="noopener noreferrer">ABRIR BUILD EXACTA EN LOLALYTICS ↗</a>';
+          return;
         }
+        current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+notice+startCard+coreCard+runeCard+'<a class="lol-matchup-source" href="'+escapeHTML(build.url)+'" target="_blank" rel="noopener noreferrer">VER DATOS EN LOLALYTICS ↗</a>';
       }catch(error){
-        const current=document.querySelector("#lol-matchup-build");
-        if(current)current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(champion.toUpperCase())+' VS '+escapeHTML(enemy.toUpperCase())+'</small></div><p class="lol-matchup-build-muted">'+escapeHTML(error.message||"No se pudo cargar la build.")+'</p>';
+        console.error("Error leyendo LoLalytics:",error);
+        current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(champion.toUpperCase())+' VS '+escapeHTML(enemy.toUpperCase())+'</small></div><p class="lol-matchup-build-muted">No se pudo leer LoLalytics. No se mostrarán datos generales de otras fuentes.</p>';
       }
     }
     async function compareMatchup(){
