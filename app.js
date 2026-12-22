@@ -435,15 +435,17 @@ async function loadLolChampions(){
         const response=await fetch(readerUrl,{cache:"no-store"});
         if(!response.ok)throw new Error("MetaBot respondió HTTP "+response.status);
         const markdown=await response.text();
-        const sectionMatch=markdown.match(/###\s*Starting items([\s\S]*?)(?=\n###\s|\n##\s|$)/i);
+        const sectionMatch=markdown.match(/#{2,6}\\s*Starting\\s+items([\\s\\S]*?)(?=\\n#{2,6}\\s|$)/i);
         const section=sectionMatch?.[1]||"";
-        const lines=section.split("\n").map(value=>value.trim()).filter(Boolean);
-        const candidates=lines.filter(value=>Object.keys(startingItemNames).some(name=>value.toLowerCase().includes(name.toLowerCase())));
+        const sectionLines=section.split("\\n").map(value=>value.trim()).filter(Boolean);
+        const allLines=markdown.split("\\n").map(value=>value.trim()).filter(Boolean);
+        const candidates=[...sectionLines,...allLines].filter(value=>Object.keys(startingItemNames).some(name=>value.toLowerCase().includes(name.toLowerCase())));
         for(const line of candidates){
-          const found=Object.keys(startingItemNames).filter(name=>line.includes(name));
+          const lowerLine=line.toLowerCase();
+          const found=Object.keys(startingItemNames).filter(name=>lowerLine.includes(name.toLowerCase()));
           if(!found.length)continue;
           const items=found.map(name=>startingItemNames[name]);
-          const potionMatch=line.match(/Health Potion[^\n|]*?(?:×|x)\s*(\d+)/i);
+          const potionMatch=line.match(/Health\\s+Potion[^\\n|]*?(?:×|x)\\s*(\\d+)/i);
           if(potionMatch){
             const index=items.indexOf("Poción de vida");
             if(index>=0)items[index]+=" ×"+potionMatch[1];
@@ -477,6 +479,9 @@ async function loadLolChampions(){
     }
     /* Claves normalizadas: sin espacios, tildes ni signos. */
     const matchupItemAliases={
+      "anillodedoran":"1054.png",
+      "pociondevida":"2003.png",
+      "guardianinvisible":"3340.png",
       "botasdehechicero":"3020.png",
       "llamasombria":"4645.png",
       "sombreromortalderabadon":"3089.png",
@@ -588,7 +593,7 @@ async function loadLolChampions(){
         const current=document.querySelector("#lol-matchup-build");
         if(current){
           const base=renderMatchupBuild(payload,champion);
-          const startCard=starting.items.length?'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida · '+escapeHTML(starting.source)+'</p><ul>'+starting.items.map(item=>'<li>'+escapeHTML(item)+'</li>').join("")+'</ul></article>':'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS</div><h4>OBJETOS INICIALES</h4><div class="lol-starting-empty"><span class="lol-starting-empty-mark">—</span><p class="lol-matchup-build-muted">No hay datos de compra inicial publicados para este campeón en esta línea.</p></div><a class="lol-matchup-source" href="'+escapeHTML(starting.url)+'" target="_blank" rel="noopener">CONSULTAR BUILD EN METABOT <span>↗</span></a></article>';
+          const startCard=starting.items.length?'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS · '+escapeHTML(starting.source)+'</div><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul class="lol-matchup-item-list">'+starting.items.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul></article>':'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS</div><h4>OBJETOS INICIALES</h4><div class="lol-starting-empty"><span class="lol-starting-empty-mark">—</span><p class="lol-matchup-build-muted">MetaBot no ha publicado objetos iniciales para esta combinación de campeón y posición.</p></div><a class="lol-matchup-source" href="'+escapeHTML(starting.url)+'" target="_blank" rel="noopener">CONSULTAR BUILD EN METABOT <span>↗</span></a></article>';
           current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>BUILD RECOMENDADA PARA '+escapeHTML(champion.toUpperCase())+'</small></div>'+startCard+base;
         }
       }catch(error){
