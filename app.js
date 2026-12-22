@@ -464,12 +464,11 @@ async function loadLolChampions(){
         const to=stops.length?Math.min(...stops.map(item=>item.index)):rest.length;
         return rest.slice(0,to);
       };
-      const encodedPage=encodeURIComponent(page);
-      const readers=[
-        "https://r.jina.ai/"+page,
-        "https://api.allorigins.win/raw?url="+encodedPage,
-        "https://corsproxy.io/?url="+encodedPage
-      ];
+      const workerUrl=new URL("https://rustlogix-lol-api.gnavapalma1.workers.dev/api/lol/build");
+      workerUrl.searchParams.set("champion",champion);
+      workerUrl.searchParams.set("enemy",enemy);
+      workerUrl.searchParams.set("lane",role);
+      const readers=[workerUrl.toString()];
       let lastError=null;
       for(const reader of readers){
         try{
