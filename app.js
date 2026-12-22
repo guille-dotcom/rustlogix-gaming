@@ -486,7 +486,10 @@ async function loadLolChampions(){
           if(pending.length)flush();
           records.sort((a,b)=>b.winRate-a.winRate||b.games-a.games);
           const best=records[0];
-          sections[key]=best?best.items.slice(0,limits[key]||6).map(name=>({name,winRate:best.winRate,games:best.games})):[];
+          sections[key]=best?best.items.slice(0,limits[key]||6).map(name=>({
+            name,
+            ...(best.items.length===1?{winRate:best.winRate,games:best.games}:{})
+          })):[];
         }
         return sections;
       };
@@ -744,14 +747,25 @@ async function loadLolChampions(){
         const opggSections=build.opggSections||{};
         const startingItems=Array.isArray(opggSections.startingItems)?opggSections.startingItems:[];
         const startingRows=startingItems.map((item,index)=>matchupBuildItemHtml(item,index)).join("");
-        const orderedItems=[
-          ...(Array.isArray(opggSections.boots)&&opggSections.boots.length?[{label:"BOTAS",item:opggSections.boots[0]}]:[]),
-          ...(Array.isArray(opggSections.mainBuilds)?opggSections.mainBuilds.slice(0,3).map((item,index)=>({label:"OBJETO PRINCIPAL "+(index+1),item})):[]),
-          ...(Array.isArray(opggSections.fourth)&&opggSections.fourth.length?[{label:"CUARTO OBJETO",item:opggSections.fourth[0]}]:[]),
-          ...(Array.isArray(opggSections.fifth)&&opggSections.fifth.length?[{label:"QUINTO OBJETO",item:opggSections.fifth[0]}]:[]),
-          ...(Array.isArray(opggSections.sixth)&&opggSections.sixth.length?[{label:"SEXTO OBJETO",item:opggSections.sixth[0]}]:[])
-        ].slice(0,6);
-        const orderedRows=orderedItems.map(({label,item},index)=>{
+        // Mantener la progresión de OP.GG sin repetir objetos iniciales ni objetos de otras secciones.
+        const seenBuildItems=new Set(startingItems.map(item=>normalizeLolItemName(typeof item==="string"?item:item?.name||"")));
+        const orderedCandidates=[
+          ...(Array.isArray(opggSections.boots)?opggSections.boots:[]),
+          ...(Array.isArray(opggSections.mainBuilds)?opggSections.mainBuilds:[]),
+          ...(Array.isArray(opggSections.fourth)?opggSections.fourth:[]),
+          ...(Array.isArray(opggSections.fifth)?opggSections.fifth:[]),
+          ...(Array.isArray(opggSections.sixth)?opggSections.sixth:[])
+        ];
+        const orderedItems=[];
+        for(const item of orderedCandidates){
+          const name=typeof item==="string"?item:item?.name||"";
+          const key=normalizeLolItemName(name);
+          if(!key||seenBuildItems.has(key))continue;
+          seenBuildItems.add(key);
+          orderedItems.push(item);
+          if(orderedItems.length===6)break;
+        }
+        const orderedRows=orderedItems.map((item,index)=>{
           const itemMarkup=matchupBuildItemHtml(item,0)
             .replace('<li class="lol-matchup-item-row"><span class="lol-matchup-item-order">01</span>',"")
             .replace("</li>","");
