@@ -502,25 +502,33 @@ async function loadLolChampions(){
     }
     let lolItemCatalogPromise=null;
     let lolItemCatalog=new Map();
+    let lolItemEnglishToSpanish=new Map();
     function normalizeLolItemName(value){
       return String(value||"").replace(/\s*[×x]\s*\d+\s*$/i,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
     }
     async function loadLolItemCatalog(){
       if(lolItemCatalogPromise)return lolItemCatalogPromise;
       lolItemCatalogPromise=(async()=>{
-        /* MetaBot entrega nombres es_ES; Data Dragon puede variar entre es_ES y es_MX.
-           Cargamos ambos catálogos para que cada nombre encuentre su icono oficial. */
-        const locales=["es_ES","es_MX"];
+        /* LoLalytics publica nombres ingleses; los traducimos con el mismo ID oficial de Data Dragon. */
+        const locales=["es_ES","es_MX","en_US"];
         const results=await Promise.all(locales.map(async locale=>{
           const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/"+locale+"/item.json",{cache:"force-cache"});
           if(!response.ok)throw new Error("No se pudo cargar el catálogo de objetos "+locale);
-          return response.json();
+          return {locale,payload:await response.json()};
         }));
-        for(const payload of results){
-          for(const [id,item] of Object.entries(payload.data||{})){
+        const spanishById=new Map();
+        for(const result of results.filter(x=>x.locale!=="en_US")){
+          for(const [id,item] of Object.entries(result.payload.data||{})){
             const key=normalizeLolItemName(item.name);
             if(key&&!lolItemCatalog.has(key))lolItemCatalog.set(key,{id,image:item.image?.full||id+".png"});
+            if(!spanishById.has(id))spanishById.set(id,item.name);
           }
+        }
+        const english=results.find(x=>x.locale==="en_US")?.payload;
+        for(const [id,item] of Object.entries(english?.data||{})){
+          const key=normalizeLolItemName(item.name);
+          const spanish=spanishById.get(id);
+          if(key&&spanish)lolItemEnglishToSpanish.set(key,spanish);
         }
         return lolItemCatalog;
       })().catch(error=>{lolItemCatalogPromise=null;throw error;});
@@ -589,7 +597,9 @@ async function loadLolChampions(){
       return '<li class="lol-matchup-item-row"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span>'+image+'<span class="lol-matchup-item-name">'+escapeHTML(name)+'</span></li>';
     }
     function matchupBuildItemHtml(item,index){
-      const name=typeof item==="string"?item:item?.name||item?.label||"Objeto";
+      const sourceName=typeof item==="string"?item:item?.name||item?.label||"Objeto";
+      const normalizedSource=normalizeLolItemName(sourceName);
+      const name=lolItemEnglishToSpanish.get(normalizedSource)||sourceName;
       const explicit=typeof item?.imageUrl==="string"&&/^https:\/\//i.test(item.imageUrl)?item.imageUrl:"";
       const normalizedName=normalizeLolItemName(name);
       const catalogItem=lolItemCatalog.get(normalizedName);
