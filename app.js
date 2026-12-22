@@ -466,12 +466,19 @@ async function loadLolChampions(){
     async function loadLolItemCatalog(){
       if(lolItemCatalogPromise)return lolItemCatalogPromise;
       lolItemCatalogPromise=(async()=>{
-        const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/es_MX/item.json",{cache:"force-cache"});
-        if(!response.ok)throw new Error("No se pudo cargar el catálogo de objetos de LoL");
-        const payload=await response.json();
-        for(const [id,item] of Object.entries(payload.data||{})){
-          const key=normalizeLolItemName(item.name);
-          if(key&&!lolItemCatalog.has(key))lolItemCatalog.set(key,{id,image:item.image?.full||id+".png"});
+        /* MetaBot entrega nombres es_ES; Data Dragon puede variar entre es_ES y es_MX.
+           Cargamos ambos catálogos para que cada nombre encuentre su icono oficial. */
+        const locales=["es_ES","es_MX"];
+        const results=await Promise.all(locales.map(async locale=>{
+          const response=await fetch("https://ddragon.leagueoflegends.com/cdn/16.24.1/data/"+locale+"/item.json",{cache:"force-cache"});
+          if(!response.ok)throw new Error("No se pudo cargar el catálogo de objetos "+locale);
+          return response.json();
+        }));
+        for(const payload of results){
+          for(const [id,item] of Object.entries(payload.data||{})){
+            const key=normalizeLolItemName(item.name);
+            if(key&&!lolItemCatalog.has(key))lolItemCatalog.set(key,{id,image:item.image?.full||id+".png"});
+          }
         }
         return lolItemCatalog;
       })().catch(error=>{lolItemCatalogPromise=null;throw error;});
