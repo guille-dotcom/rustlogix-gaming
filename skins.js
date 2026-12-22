@@ -5,6 +5,7 @@
   const $ = (id) => document.getElementById(id);
   const form = $("skins-search-form");
   const input = $("skins-search-input");
+  const autocomplete = $("skins-autocomplete");
   const status = $("skins-status");
   const itemsGrid = $("skins-items-grid");
   const itemCount = $("skins-item-count");
@@ -42,6 +43,10 @@
 
   let currentItem = null;
   let currentSkins = [];
+  let suggestions = [];
+  let activeSuggestion = -1;
+  let searchTimer = null;
+  let searchSequence = 0;
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -111,6 +116,61 @@
         " · " + escapeHtml(itemShortname(item)) + '</small></span>';
       button.addEventListener("click", () => openCatalog(item));
       itemsGrid.append(button);
+    }
+  }
+
+  function closeAutocomplete() {
+    autocomplete.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    activeSuggestion = -1;
+  }
+
+  function renderSuggestions(items) {
+    suggestions = items;
+    activeSuggestion = -1;
+    autocomplete.replaceChildren();
+    if (!items.length) {
+      autocomplete.innerHTML = '<div class="skins-suggestion-empty">No se encontraron objetos. Prueba otro nombre.</div>';
+      autocomplete.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      return;
+    }
+    for (const item of items) {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "skins-suggestion";
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.innerHTML = '<img loading="lazy" src="' + escapeHtml(item.icon_url || "") + '" alt=""><span><strong>' + escapeHtml(itemLabel(item)) + '</strong><small>' + escapeHtml(item.category || "Rust") + " · " + escapeHtml(itemShortname(item)) + '</small></span>';
+      option.addEventListener("click", () => { input.value = itemLabel(item); closeAutocomplete(); openCatalog(item); });
+      autocomplete.append(option);
+    }
+    autocomplete.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  }
+
+  async function autocompleteSearch(query) {
+    const sequence = ++searchSequence;
+    const clean = query.trim();
+    if (clean.length < 2) { closeAutocomplete(); return; }
+    autocomplete.innerHTML = '<div class="skins-suggestion-empty">Buscando objetos…</div>';
+    autocomplete.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    try {
+      const mapped = spanishAliases[normalize(clean)] || clean;
+      const data = await api("/items?search=" + encodeURIComponent(mapped) + "&per_page=30");
+      if (sequence !== searchSequence || normalize(input.value) !== normalize(clean)) return;
+      let results = Array.isArray(data.results) ? data.results : [];
+      results = results.filter(item => normalize(item.category || "").indexOf("component") === -1);
+      if (spanishAliases[normalize(clean)]) {
+        const wanted = normalize(mapped);
+        results = results.filter(item => normalize(itemName(item)) === wanted);
+      }
+      renderSuggestions(results.slice(0, 10));
+    } catch (error) {
+      if (sequence !== searchSequence) return;
+      autocomplete.innerHTML = '<div class="skins-suggestion-empty">No se pudo consultar el catálogo. Inténtalo de nuevo.</div>';
+      autocomplete.hidden = false;
     }
   }
 
@@ -215,10 +275,35 @@
     }
   }
 
+  input.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => autocompleteSearch(input.value), 250);
+  });
+  input.addEventListener("keydown", (event) => {
+    if (autocomplete.hidden || !suggestions.length) {
+      if (event.key === "Enter") { event.preventDefault(); autocompleteSearch(input.value); }
+      return;
+    }
+    if (event.key === "ArrowDown") { event.preventDefault(); activeSuggestion = Math.min(activeSuggestion + 1, suggestions.length - 1); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); activeSuggestion = Math.max(activeSuggestion - 1, 0); }
+    else if (event.key === "Escape") { closeAutocomplete(); return; }
+    else if (event.key === "Enter") {
+      event.preventDefault();
+      const item = suggestions[activeSuggestion >= 0 ? activeSuggestion : 0];
+      if (item) { input.value = itemLabel(item); closeAutocomplete(); openCatalog(item); }
+      return;
+    } else return;
+    [...autocomplete.querySelectorAll(".skins-suggestion")].forEach((option, index) => option.setAttribute("aria-selected", index === activeSuggestion ? "true" : "false"));
+  });
+  document.addEventListener("click", (event) => { if (!event.target.closest("#skins-search-form")) closeAutocomplete(); });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const query = input.value.trim();
-    if (query) searchItems(query);
+    if (!query) return;
+    if (suggestions.length) {
+      const chosen = suggestions.find(item => normalize(itemLabel(item)) === normalize(query)) || suggestions[0];
+      input.value = itemLabel(chosen); closeAutocomplete(); openCatalog(chosen);
+    } else autocompleteSearch(query);
   });
   sortSelect.addEventListener("change", renderSkins);
   skinNameFilter.addEventListener("input", renderSkins);
