@@ -742,23 +742,24 @@ async function loadLolChampions(){
         const build=await getLolalyticsFallback(champion,laneKey,enemy);
         await loadLolItemCatalog().catch(error=>{console.warn("Catálogo de objetos:",error);return lolItemCatalog;});
         const opggSections=build.opggSections||{};
-        const opggLabels=[["startingItems","OBJETOS INICIALES"],["boots","BOTAS"],["mainBuilds","BUILDS PRINCIPALES"],["fourth","CUARTO OBJETO"],["fifth","QUINTO OBJETO"],["sixth","SEXTO OBJETO"]];
-        const opggCards=opggLabels.map(([key,label])=>{
-          const items=opggSections[key]||[];
+        const opggLabels=[["startingItems","INICIO"],["boots","BOTAS"],["mainBuilds","BUILD PRINCIPAL"],["fourth","CUARTO"],["fifth","QUINTO"],["sixth","SEXTO"]];
+        const orderedRows=opggLabels.map(([key,label],index)=>{
+          const items=Array.isArray(opggSections[key])?opggSections[key]:[];
           if(!items.length)return "";
-          const rows=items.map((item,index)=>matchupBuildItemHtml(item,index)).join("");
-          const note=key==="mainBuilds"?"Combinación con mayor porcentaje de victorias publicada para este enfrentamiento.":"Opción con mayor porcentaje de victorias publicada para este apartado.";
+          const itemMarkup=items.map(item=>matchupBuildItemHtml(item,0)
+            .replace('<li class="lol-matchup-item-row"><span class="lol-matchup-item-order">01</span>',"")
+            .replace("</li>","")).join('<span class="lol-matchup-build-plus"> + </span>');
           const stats=Number.isFinite(items[0].winRate)
-            ?'<p class="lol-matchup-build-muted">WIN RATE: <strong>'+items[0].winRate.toFixed(2)+'%</strong>'+(items[0].games?' · '+items[0].games.toLocaleString("es-CL")+' partidas':'')+'</p>'
-            :'<p class="lol-matchup-build-muted">OP.GG no publicó estadísticas de victorias legibles para esta opción.</p>';
-          return '<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">OP.GG · '+escapeHTML(enemy.toUpperCase())+'</div><h4>'+label+'</h4><p class="lol-matchup-build-muted">'+note+'</p>'+stats+'<ul class="lol-matchup-item-list">'+rows+'</ul></article>';
+            ?'<small class="lol-matchup-build-muted">WIN RATE: <strong>'+items[0].winRate.toFixed(2)+'%</strong>'+(items[0].games?' · '+items[0].games.toLocaleString("es-CL")+' partidas':'')+'</small>'
+            :'';
+          return '<li class="lol-matchup-item-row lol-matchup-ordered-step"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span><span class="lol-matchup-item-name lol-matchup-step-label">'+label+'</span><span class="lol-matchup-step-items">'+itemMarkup+stats+'</span></li>';
         }).join("");
-        const hasOpggItems=Object.values(opggSections).some(items=>Array.isArray(items)&&items.length);
+        const hasOpggItems=orderedRows.length>0;
         const opggUrl=build.opggUrl||("https://op.gg/es/lol/champions/"+encodeURIComponent(matchupSlug(champion))+"/build?target_champion="+encodeURIComponent(matchupSlug(enemy))+"&tier=all");
         current.innerHTML=
           '<div class="lol-matchup-build-heading"><span>BUILD</span><small>'+escapeHTML(heading)+'</small></div>'+
           '<p class="lol-matchup-build-muted">Fuente única de objetos: OP.GG. No se mezclan builds ni runas de MetaBot.</p>'+
-          (hasOpggItems?opggCards:'<p class="lol-matchup-build-muted">OP.GG no entregó objetos legibles para este enfrentamiento. No se mostrarán recomendaciones de otra fuente.</p>')+
+          (hasOpggItems?'<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">OP.GG · '+escapeHTML(enemy.toUpperCase())+'</div><h4>ORDEN DE COMPRA</h4><p class="lol-matchup-build-muted">Los seis apartados aparecen juntos y numerados en orden.</p><ul class="lol-matchup-item-list">'+orderedRows+'</ul></article>':'<p class="lol-matchup-build-muted">OP.GG no entregó objetos legibles para este enfrentamiento. No se mostrarán recomendaciones de otra fuente.</p>')+
           '<div class="lol-matchup-source-links"><a class="lol-matchup-source" href="'+escapeHTML(opggUrl)+'" target="_blank" rel="noopener noreferrer">VER BUILD EN OP.GG ↗</a></div>';
       }catch(error){
         console.error("Error leyendo la build de OP.GG:",error);
