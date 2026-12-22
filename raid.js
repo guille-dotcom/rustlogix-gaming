@@ -190,7 +190,7 @@ function resolveMeleeData(item){
 
 const fmt = n => Math.round(n).toLocaleString("es-CL");
 const plan = [];
-let selectedRaidMethod = "best";
+const selectedRaidMethod = "best";
 const targetSelect = document.querySelector("#raid-target");
 const addButton = document.querySelector("#raid-add");
 const planList = document.querySelector("#raid-plan-list");
@@ -446,11 +446,6 @@ const raidSearch=document.querySelector("#raid-search");
 raidSearch?.addEventListener("input",()=>populateSelect(raidSearch.value));
 
 targetSelect.addEventListener("change",renderCompare);
-const raidMethodSelect=document.querySelector("#raid-method");
-raidMethodSelect?.addEventListener("change",()=>{
- selectedRaidMethod=raidMethodSelect.value;
- render();
-});
 document.querySelector("#raid-melee-side").addEventListener("change",renderMelee);
 addButton.addEventListener("click",()=>addTarget(targetSelect.value));
 planList.addEventListener("click",event=>{
