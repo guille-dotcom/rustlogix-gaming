@@ -587,7 +587,8 @@ async function loadLolChampions(){
         const itemList=isCore
           ?'<ul class="lol-matchup-item-list">'+Array.from({length:6},(_,index)=>items[index]?matchupBuildItemHtml(items[index],index):'<li class="lol-matchup-item-row lol-matchup-item-missing"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span><span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span><span class="lol-matchup-item-name">Sin objeto publicado</span></li>').join("")+'</ul>'+(items.length<6?'<p class="lol-matchup-build-muted">MetaBot solo ha publicado '+items.length+' de los 6 objetos posibles. El espacio restante queda vacío para no inventar una recomendación.</p>':"")
           :items.length?'<ul class="lol-matchup-item-list">'+items.map((item,index)=>isRunes?matchupRuneHtml(item,index):matchupBuildItemHtml(item,index)).join("")+'</ul>':'<p class="lol-matchup-build-muted">Sin datos publicados.</p>';
-        return '<article class="'+cardClass+'"><div class="lol-matchup-card-kicker">'+(isRunes?"CONFIGURACIÓN RECOMENDADA":isCore?"PROGRESIÓN DE COMPRA":"PREPARACIÓN")+'</div><h4>'+escapeHTML(title)+'</h4>'+(note?'<p class="lol-matchup-build-muted">'+note+'</p>':"")+itemList+'</article>';
+        const runeNote=isRunes&&items.length>0&&items.length<6?'<p class="lol-matchup-build-muted">MetaBot solo ha publicado '+items.length+' elecciones de runa. La configuración está incompleta; no añadimos runas por nuestra cuenta.</p>':"";
+        return '<article class="'+cardClass+'"><div class="lol-matchup-card-kicker">'+(isRunes?"CONFIGURACIÓN RECOMENDADA":isCore?"PROGRESIÓN DE COMPRA":"PREPARACIÓN")+'</div><h4>'+escapeHTML(title)+'</h4>'+(note?'<p class="lol-matchup-build-muted">'+note+'</p>':"")+itemList+runeNote+'</article>';
       }).join("");
       const startingHtml=startingItems.length?'<article class="lol-matchup-build-card lol-starting-items"><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul>'+startingItems.map(item=>'<li>'+escapeHTML(typeof item==="string"?item:item?.name||JSON.stringify(item))+'</li>').join("")+'</ul></article>':"";
       const entryHtml=entries.map((entry,index)=>{
@@ -605,18 +606,20 @@ async function loadLolChampions(){
       try{
         const tools=await getMetaTools();
         const schemaText=tool=>JSON.stringify(tool.inputSchema||{})+" "+String(tool.description||"")+" "+String(tool.name||"");
+        const hasRivalParameter=tool=>{
+          const properties=tool.inputSchema?.properties||{};
+          return Object.entries(properties).some(([key,prop])=>/opponent|rival|enemy|versus|against|matchup|champion.?b|entity.?b|second/i.test(key+" "+String(prop.description||"")));
+        };
+        /* No basta con que la descripción mencione enfrentamientos: el esquema debe
+           aceptar explícitamente al campeón rival como parámetro. */
         const matchupTool=tools.find(tool=>{
           const description=schemaText(tool).toLowerCase();
-          const hasBuild=/build|item|rune|objetos|runas/.test(description);
-          const hasMatchup=/matchup|opponent|rival|enemy|versus|against|enfrentamiento/.test(description);
-          return hasBuild&&hasMatchup;
+          return /build|item|rune|objetos|runas/.test(description)&&hasRivalParameter(tool);
         });
         const generalTool=tools.find(item=>item.name==="get_entity_build");
         const tool=matchupTool||generalTool;
         if(!tool)throw new Error("MetaBot no ofrece una consulta de builds ahora.");
-        const properties=tool.inputSchema?.properties||{};
-        const rivalSupported=Object.entries(properties).some(([key,prop])=>/opponent|rival|enemy|versus|against|matchup|champion.?b|entity.?b|second/i.test(key+" "+String(prop.description||"")));
-        const isSpecific=Boolean(matchupTool||rivalSupported);
+        const isSpecific=Boolean(matchupTool&&hasRivalParameter(matchupTool));
         const args=buildMetaArguments(tool,{role:laneKey,first:champion,second:enemy});
         if(!Object.keys(args).length)throw new Error("MetaBot no ha publicado parámetros compatibles para esta consulta.");
         const response=await fetch(METABOT_API+"/api/metabot/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:tool.name,arguments:args})});
