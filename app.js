@@ -757,8 +757,9 @@ async function loadLolChampions(){
           const items=opggSections[key]||[];
           if(!items.length)return "";
           const rows=items.map((item,index)=>matchupBuildItemHtml(item,index)).join("");
-          const note=key==="mainBuilds"?"Combinaciones de objetos publicadas para este enfrentamiento.":key==="fourth"||key==="fifth"||key==="sixth"?"Opciones estadísticas para ese espacio de inventario.":"Opciones publicadas por OP.GG para este enfrentamiento.";
-          return '<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">OP.GG · '+escapeHTML(enemy.toUpperCase())+'</div><h4>'+label+'</h4><p class="lol-matchup-build-muted">'+note+'</p><ul class="lol-matchup-item-list">'+rows+'</ul></article>';
+          const note=key==="mainBuilds"?"Combinación con mayor porcentaje de victorias publicada para este enfrentamiento.":"Opción con mayor porcentaje de victorias publicada para este apartado.";
+          const stats=Number.isFinite(items[0].winRate)?'<p class="lol-matchup-build-muted">WIN RATE: <strong>'+items[0].winRate.toFixed(2)+'%</strong>'+(items[0].games? ' · '+items[0].games.toLocaleString("es-CL")+' partidas':'')+'</p>':'<p class="lol-matchup-build-muted">OP.GG no publicó estadísticas de victorias legibles; no se puede confirmar una selección por Win Rate.</p>';
+          return '<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">OP.GG · '+escapeHTML(enemy.toUpperCase())+'</div><h4>'+label+'</h4><p class="lol-matchup-build-muted">'+note+'</p>'+stats+'<ul class="lol-matchup-item-list">'+rows+'</ul></article>';
         }).join("");
         const opggNotice=opggHasItems?'<p class="lol-matchup-build-muted">Objetos: OP.GG · enfrentamiento '+escapeHTML(champion)+' contra '+escapeHTML(enemy)+'.</p>':'<p class="lol-matchup-build-muted">OP.GG no entregó una lista de objetos legible para este enfrentamiento. No sustituimos esos datos por una build general.</p>';
         if(!opggHasItems&&!hasRunes&&!hasItems&&!hasUsualItems&&!hasStarting){
