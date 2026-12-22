@@ -15,6 +15,10 @@
   const skinsCount = $("skins-count");
   const sortSelect = $("skins-sort");
   const backButton = $("skins-back");
+  const skinNameFilter = $("skin-name-filter");
+  const skinPriceFilter = $("skin-price-filter");
+  const marketableFilter = $("skin-marketable");
+  const tradableFilter = $("skin-tradable");
 
   const spanishAliases = {
     "puerta de chapa": "Sheet Metal Door",
@@ -49,6 +53,14 @@
     return value.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
   }
 
+  function itemName(item) {
+    return item.display_name || item.name || item.title || "";
+  }
+
+  function itemShortname(item) {
+    return item.shortname || item.itemshortname || "";
+  }
+
   function itemLabel(item) {
     const translations = {
       "Sheet Metal Door": "Puerta de chapa",
@@ -63,7 +75,7 @@
       "MP5A4": "MP5",
       "Thompson": "Thompson"
     };
-    return translations[item.display_name] || item.display_name;
+    return translations[itemName(item)] || itemName(item);
   }
 
   function money(cents) {
@@ -96,7 +108,7 @@
       button.className = "skins-item";
       button.innerHTML = '<img loading="lazy" src="' + escapeHtml(item.icon_url || "") + '" alt=""><span><strong>' +
         escapeHtml(itemLabel(item)) + '</strong><small>' + escapeHtml(item.category || "Rust") +
-        " · " + escapeHtml(item.shortname) + '</small></span>';
+        " · " + escapeHtml(itemShortname(item)) + '</small></span>';
       button.addEventListener("click", () => openCatalog(item));
       itemsGrid.append(button);
     }
@@ -110,11 +122,13 @@
 
     const mapped = spanishAliases[normalize(query)] || query;
     try {
-      let data = await api("/items?search=" + encodeURIComponent(mapped) + "&per_page=50");
+      const data = await api("/items?search=" + encodeURIComponent(mapped) + "&per_page=100");
       let results = Array.isArray(data.results) ? data.results : [];
-      if (!results.length && mapped !== query) {
-        data = await api("/items?search=" + encodeURIComponent(query) + "&per_page=50");
-        results = Array.isArray(data.results) ? data.results : [];
+      if (spanishAliases[normalize(query)]) {
+        const wanted = normalize(mapped);
+        results = results.filter(item => normalize(itemName(item)) === wanted);
+      } else {
+        results = results.filter(item => normalize(item.category || "").indexOf("component") === -1);
       }
       renderItems(results);
       status.textContent = results.length
@@ -139,11 +153,11 @@
     status.textContent = "Obteniendo skins de " + itemLabel(item) + "…";
 
     try {
-      const first = await api("/items/" + encodeURIComponent(item.shortname) + "/skins?page=1&per_page=200");
+      const first = await api("/items/" + encodeURIComponent(itemShortname(item)) + "/skins?page=1&per_page=200");
       let all = Array.isArray(first.results) ? first.results : [];
       const pages = Math.max(1, Number(first.pages) || 1);
       for (let page = 2; page <= pages; page++) {
-        const next = await api("/items/" + encodeURIComponent(item.shortname) + "/skins?page=" + page + "&per_page=200");
+        const next = await api("/items/" + encodeURIComponent(itemShortname(item)) + "/skins?page=" + page + "&per_page=200");
         if (Array.isArray(next.results)) all = all.concat(next.results);
       }
       currentSkins = all;
@@ -159,17 +173,32 @@
 
   function renderSkins() {
     const mode = sortSelect.value;
-    const skins = [...currentSkins];
+    const nameQuery = normalize(skinNameFilter.value);
+    const priceMode = skinPriceFilter.value;
+    let skins = currentSkins.filter(skin => {
+      if (nameQuery && !normalize(skin.name || "").includes(nameQuery)) return false;
+      if (marketableFilter.checked && !skin.marketable) return false;
+      if (tradableFilter.checked && !skin.tradable) return false;
+      const price = skin.price == null ? null : Number(skin.price) / 100;
+      if (priceMode === "free" && price !== null && price !== 0) return false;
+      if (priceMode === "under1" && (price === null || price >= 1)) return false;
+      if (priceMode === "1to5" && (price === null || price < 1 || price > 5)) return false;
+      if (priceMode === "5to20" && (price === null || price < 5 || price > 20)) return false;
+      if (priceMode === "over20" && (price === null || price <= 20)) return false;
+      return true;
+    });
     skins.sort((a, b) => {
       const ap = a.price == null ? Number.POSITIVE_INFINITY : Number(a.price);
       const bp = b.price == null ? Number.POSITIVE_INFINITY : Number(b.price);
       if (mode === "name") return String(a.name || "").localeCompare(String(b.name || ""), "es");
+      if (mode === "popular") return Number(b.subscriptions || 0) - Number(a.subscriptions || 0);
       if (mode === "expensive") return bp - ap;
       return ap - bp;
     });
     skinsGrid.replaceChildren();
+    skinsCount.textContent = skins.length + " DE " + currentSkins.length + " SKINS";
     if (!skins.length) {
-      skinsGrid.innerHTML = '<div class="skins-empty">Este objeto no tiene skins registradas en el catálogo.</div>';
+      skinsGrid.innerHTML = '<div class="skins-empty">No hay skins que coincidan con esos filtros. Prueba a cambiarlos.</div>';
       return;
     }
     for (const skin of skins) {
@@ -193,6 +222,10 @@
     if (query) searchItems(query);
   });
   sortSelect.addEventListener("change", renderSkins);
+  skinNameFilter.addEventListener("input", renderSkins);
+  skinPriceFilter.addEventListener("change", renderSkins);
+  marketableFilter.addEventListener("change", renderSkins);
+  tradableFilter.addEventListener("change", renderSkins);
   backButton.addEventListener("click", () => {
     catalogSection.hidden = true;
     itemSection.hidden = false;
