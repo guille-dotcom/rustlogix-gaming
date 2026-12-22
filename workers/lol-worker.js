@@ -13,16 +13,34 @@ const corsHeaders = {
   "Vary": "Origin"
 };
 
-function json(data, status = 200, extraHeaders = {}) {
+function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       ...corsHeaders,
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      ...extraHeaders
+      "Cache-Control": "no-store"
     }
   });
+}
+
+function htmlToText(html) {
+  return String(html)
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<img\b[^>]*\balt=(["'])(.*?)\1[^>]*>/gi, "\nImage: $2\n")
+    .replace(/<\/(?:h[1-6]|p|li|section|article|tr|div)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n[ \t]+/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 export default {
@@ -32,14 +50,8 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
-
-    if (request.method !== "GET") {
-      return json({ error: "Método no permitido." }, 405);
-    }
-
-    if (url.pathname !== "/api/lol/build") {
-      return json({ error: "Ruta no encontrada." }, 404);
-    }
+    if (request.method !== "GET") return json({ error: "Método no permitido." }, 405);
+    if (url.pathname !== "/api/lol/build") return json({ error: "Ruta no encontrada." }, 404);
 
     const champion = (url.searchParams.get("champion") || "").trim();
     const enemy = (url.searchParams.get("enemy") || "").trim();
@@ -49,13 +61,9 @@ export default {
         !/^[a-zA-ZÀ-ÿ0-9 ._'’-]{1,40}$/.test(enemy)) {
       return json({ error: "Debes indicar dos campeones válidos." }, 400);
     }
+    if (!ALLOWED_LANES.has(lane)) return json({ error: "Línea no válida." }, 400);
 
-    if (!ALLOWED_LANES.has(lane)) {
-      return json({ error: "Línea no válida." }, 400);
-    }
-
-    const slug = value => value
-      .normalize("NFD")
+    const slug = value => value.normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "");
@@ -67,40 +75,64 @@ export default {
     page.searchParams.set("lane", lane);
     page.searchParams.set("vslane", lane);
 
-    try {
-      const upstream = await fetch("https://r.jina.ai/" + page.toString(), {
-        headers: {
-          "Accept": "text/plain",
-          "User-Agent": "RustLogix-LoL-Worker/1.0"
-        },
-        cf: { cacheTtl: 300, cacheEverything: true }
-      });
-
-      if (!upstream.ok) {
-        return json({
-          error: "LoLalytics no respondió correctamente.",
-          upstreamStatus: upstream.status
-        }, 502);
-      }
-
-      const body = await upstream.text();
-      if (!body || body.length < 300) {
-        return json({ error: "LoLalytics devolvió una respuesta incompleta." }, 502);
-      }
-
-      return new Response(body, {
-        status: 200,
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "text/plain; charset=utf-8",
-          "Cache-Control": "public, max-age=300"
-        }
-      });
-    } catch (error) {
-      return json({
-        error: "No se pudo consultar LoLalytics.",
-        detail: String(error?.message || error)
-      }, 502);
+    // Cachear solo respuestas correctas para reducir peticiones repetidas.
+    const cacheKey = new Request(url.toString(), { method: "GET" });
+    const cache = caches.default;
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      const headers = new Headers(cached.headers);
+      for (const [key, value] of Object.entries(corsHeaders)) headers.set(key, value);
+      return new Response(cached.body, { status: cached.status, headers });
     }
+
+    const encoded = encodeURIComponent(page.toString());
+    const readers = [
+      { name: "Jina", url: "https://r.jina.ai/" + page.toString(), mode: "text" },
+      { name: "AllOrigins", url: "https://api.allorigins.win/raw?url=" + encoded, mode: "html" },
+      { name: "CorsProxy", url: "https://corsproxy.io/?url=" + encoded, mode: "html" }
+    ];
+    const failures = [];
+
+    for (const reader of readers) {
+      try {
+        const upstream = await fetch(reader.url, {
+          headers: {
+            "Accept": "text/plain, text/html;q=0.9, */*;q=0.8",
+            "User-Agent": "Mozilla/5.0 (compatible; RustLogix/1.0)"
+          },
+          signal: AbortSignal.timeout(15000)
+        });
+        if (!upstream.ok) {
+          failures.push({ reader: reader.name, status: upstream.status });
+          continue;
+        }
+
+        const raw = await upstream.text();
+        const body = reader.mode === "html" ? htmlToText(raw) : raw;
+        if (!body || body.length < 300) {
+          failures.push({ reader: reader.name, error: "Respuesta incompleta" });
+          continue;
+        }
+
+        const response = new Response(body, {
+          status: 200,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+            "X-RustLogix-Reader": reader.name
+          }
+        });
+        await cache.put(cacheKey, response.clone());
+        return response;
+      } catch (error) {
+        failures.push({ reader: reader.name, error: String(error?.message || error) });
+      }
+    }
+
+    return json({
+      error: "No se pudo obtener la build de LoLalytics. Todos los lectores fallaron.",
+      failures
+    }, 502);
   }
 };
