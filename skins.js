@@ -157,7 +157,12 @@
     autocomplete.hidden = false;
     input.setAttribute("aria-expanded", "true");
     try {
-      const mapped = spanishAliases[normalize(clean)] || clean;
+      const normalizedQuery = normalize(clean);
+      const partialAlias = Object.entries(spanishAliases).find(([alias]) => alias.startsWith(normalizedQuery));
+      const mapped = spanishAliases[normalizedQuery] ||
+        (normalizedQuery.startsWith("puerta") ? "door" :
+         normalizedQuery.startsWith("caja") ? "box" :
+         partialAlias ? partialAlias[1] : clean);
       const data = await api("/items?search=" + encodeURIComponent(mapped) + "&per_page=30");
       if (sequence !== searchSequence || normalize(input.value) !== normalize(clean)) return;
       let results = Array.isArray(data.results) ? data.results : [];
