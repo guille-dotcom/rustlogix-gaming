@@ -596,14 +596,26 @@ async function loadLolChampions(){
       const content=statsHtml+startingHtml+sectionHtml+entryHtml;
       return content||'<p class="lol-matchup-build-muted">MetaBot no entregó una build estructurada para este campeón.</p>';
     }
-    async function loadMatchupBuild(champion,laneKey){
+    async function loadMatchupBuild(champion,laneKey,enemy){
       const box=document.querySelector("#lol-matchup-build");
       if(!box)return;
       try{
         const tools=await getMetaTools();
-        const tool=tools.find(item=>item.name==="get_entity_build");
-        if(!tool)throw new Error("MetaBot no ofrece la consulta de builds ahora.");
-        const args={game:"league",name:champion,lang:"es_ES"};
+        const schemaText=tool=>JSON.stringify(tool.inputSchema||{})+" "+String(tool.description||"")+" "+String(tool.name||"");
+        const matchupTool=tools.find(tool=>{
+          const description=schemaText(tool).toLowerCase();
+          const hasBuild=/build|item|rune|objetos|runas/.test(description);
+          const hasMatchup=/matchup|opponent|rival|enemy|versus|against|enfrentamiento/.test(description);
+          return hasBuild&&hasMatchup;
+        });
+        const generalTool=tools.find(item=>item.name==="get_entity_build");
+        const tool=matchupTool||generalTool;
+        if(!tool)throw new Error("MetaBot no ofrece una consulta de builds ahora.");
+        const properties=tool.inputSchema?.properties||{};
+        const rivalSupported=Object.entries(properties).some(([key,prop])=>/opponent|rival|enemy|versus|against|matchup|champion.?b|entity.?b|second/i.test(key+" "+String(prop.description||"")));
+        const isSpecific=Boolean(matchupTool||rivalSupported);
+        const args=buildMetaArguments(tool,{role:laneKey,first:champion,second:enemy});
+        if(!Object.keys(args).length)throw new Error("MetaBot no ha publicado parámetros compatibles para esta consulta.");
         const response=await fetch(METABOT_API+"/api/metabot/call",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:tool.name,arguments:args})});
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.error||"No se pudo cargar la build.");
@@ -616,11 +628,13 @@ async function loadLolChampions(){
         if(current){
           const base=renderMatchupBuild(payload,champion);
           const startCard=starting.items.length?'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS · '+escapeHTML(starting.source)+'</div><h4>OBJETOS INICIALES</h4><p class="lol-matchup-build-muted">Compra estos objetos al comenzar la partida.</p><ul class="lol-matchup-item-list">'+starting.items.map((item,index)=>matchupBuildItemHtml(item,index)).join("")+'</ul></article>':'<article class="lol-matchup-build-card lol-starting-items"><div class="lol-matchup-card-kicker">FASE DE LÍNEAS</div><h4>OBJETOS INICIALES</h4><div class="lol-starting-empty"><span class="lol-starting-empty-mark">—</span><p class="lol-matchup-build-muted">MetaBot no ha publicado objetos iniciales para esta combinación de campeón y posición.</p></div><a class="lol-matchup-source" href="'+escapeHTML(starting.url)+'" target="_blank" rel="noopener">CONSULTAR BUILD EN METABOT <span>↗</span></a></article>';
-          current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>BUILD RECOMENDADA PARA '+escapeHTML(champion.toUpperCase())+'</small></div>'+startCard+base;
+          const heading=isSpecific?'BUILD PARA '+champion.toUpperCase()+' VS '+enemy.toUpperCase():'BUILD GENERAL DE '+champion.toUpperCase();
+          const notice=isSpecific?'':'<p class="lol-matchup-build-muted">MetaBot no ofrece una build filtrada por rival para esta consulta. Esta es la build general del campeón; no se presenta como una recomendación específica.</p>';
+          current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+notice+startCard+base;
         }
       }catch(error){
         const current=document.querySelector("#lol-matchup-build");
-        if(current)current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(champion.toUpperCase())+'</small></div><p class="lol-matchup-build-muted">'+escapeHTML(error.message||"No se pudo cargar la build.")+'</p>';
+        if(current)current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(champion.toUpperCase())+' VS '+escapeHTML(enemy.toUpperCase())+'</small></div><p class="lol-matchup-build-muted">'+escapeHTML(error.message||"No se pudo cargar la build.")+'</p>';
       }
     }
     async function compareMatchup(){
@@ -643,7 +657,7 @@ async function loadLolChampions(){
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.error||"MetaBot no pudo completar la comparación.");
         renderMetaResult(payload,mine,enemy,laneName,laneKey);
-        loadMatchupBuild(mine,laneKey);
+        loadMatchupBuild(mine,laneKey,enemy);
       }catch(error){
         console.error("RustLogix / MetaBot matchup:",error);
         matchupResult.innerHTML='<p class="news-empty">'+escapeHTML(error.message||"No se pudo consultar MetaBot.")+'</p><p>La API de RustLogix está activa, pero necesitamos ajustar los parámetros de esta consulta según el esquema real de MetaBot.</p>';
