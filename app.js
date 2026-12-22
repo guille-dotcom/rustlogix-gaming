@@ -433,14 +433,14 @@ async function loadLolChampions(){
       const page="https://metabot.gg/en/league/champion/"+encodeURIComponent(slug(champion))+"/matchups/"+encodeURIComponent(slug(enemy))+"?role="+role;
       const empty={startingItems:[],coreItems:Array(6).fill(null),runes:[],url:page,source:"",patch:""};
       const cleanMetaName=value=>String(value||"")
-        .replace(/\\u00a0/g," ")
+        .replace(/\u00a0/g," ")
         .replace(/&amp;/gi,"&").replace(/&#x27;|&#39;|&apos;/gi,"'")
         .replace(/&quot;/gi,'"').replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
-        .replace(/\\s*[–—-]\\s*League of Legends\\s+(?:item|rune)\\s*$/i,"")
-        .replace(/\\s+/g," ").trim();
-      const imageNames=block=>Array.from(String(block||"").matchAll(/^Image:\\s*(.+?)\\s*$/gim),m=>cleanMetaName(m[1]))
+        .replace(/\s*[–—-]\s*League of Legends\s+(?:item|rune)\s*$/i,"")
+        .replace(/\s+/g," ").trim();
+      const imageNames=block=>Array.from(String(block||"").matchAll(/^Image:\s*(.+?)\s*$/gim),m=>cleanMetaName(m[1]))
         .filter(name=>name&&!/^(image|icon|loading)$/i.test(name)&&!/^https?:/i.test(name)
-          &&!/view reverse matchup|reverse matchup stats|vs\\s+(?:akali|yone|annie)\\s*-/i.test(name));
+          &&!/view reverse matchup|reverse matchup stats|vs\s+(?:akali|yone|annie)\s*-/i.test(name));
       const afterLabel=(source,label,stops=[])=>{
         const lower=source.toLowerCase();
         const at=lower.indexOf(label.toLowerCase());
