@@ -19,6 +19,15 @@
     .skins-search-panel{margin:30px 0;padding:clamp(17px,3vw,28px);border:1px solid #d9ff3840;border-radius:6px;background:linear-gradient(135deg,#d9ff380d,#ffffff03)}
     .skins-search-panel label{display:block;margin-bottom:10px;color:#d9ff38;font-size:9px;font-weight:900;letter-spacing:1.4px}
     .skins-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+    .skins-autocomplete-wrap{position:relative;grid-column:1/-1}
+    .skins-autocomplete{position:absolute;z-index:30;top:5px;left:0;right:0;max-height:390px;overflow:auto;border:1px solid #53602d;border-radius:5px;background:#10151c;box-shadow:0 18px 40px #000b}
+    .skins-suggestion{display:flex;width:100%;align-items:center;gap:12px;padding:10px 13px;border:0;border-bottom:1px solid #ffffff12;background:transparent;color:#f2f0e9;text-align:left;cursor:pointer}
+    .skins-suggestion:last-child{border-bottom:0}
+    .skins-suggestion:hover,.skins-suggestion[aria-selected="true"]{background:#d9ff3815}
+    .skins-suggestion img{width:45px;height:45px;flex:0 0 45px;object-fit:contain;border-radius:3px;background:#080b10}
+    .skins-suggestion strong{display:block;font-size:12px}
+    .skins-suggestion small{display:block;margin-top:4px;color:#929baa;font-size:9px}
+    .skins-suggestion-empty{padding:15px;color:#aeb5c2;font-size:11px}
     .skins-search-row input{width:100%;min-width:0;min-height:50px;padding:14px;border:1px solid #454b51;border-radius:4px;background:#0c1018;color:#f2f0e9;font:600 13px Inter,sans-serif}
     .skins-search-row input:focus{outline:none;border-color:#d9ff38;box-shadow:0 0 0 2px #d9ff3820}
     .skins-search-row button,.skins-back{min-height:50px;padding:0 20px;border:1px solid #d9ff38;border-radius:4px;background:#d9ff38;color:#11170d;font-size:10px;font-weight:900;letter-spacing:.8px;cursor:pointer}
@@ -83,11 +92,12 @@
         <form id="skins-search-form">
           <label for="skins-search-input">¿QUÉ OBJETO QUIERES BUSCAR?</label>
           <div class="skins-search-row">
-            <input id="skins-search-input" type="search" autocomplete="off" placeholder="Ej. Puerta de chapa, AK-47, caja grande…" required>
-            <button type="submit">BUSCAR OBJETO ↗</button>
+            <input id="skins-search-input" type="search" autocomplete="off" placeholder="Empieza a escribir: puerta, AK-47, caja…" aria-autocomplete="list" aria-controls="skins-autocomplete" aria-expanded="false" required>
+            <button type="submit">BUSCAR ↗</button>
+            <div class="skins-autocomplete" id="skins-autocomplete" role="listbox" hidden></div>
           </div>
         </form>
-        <p class="skins-hint">Prueba con nombres en español o inglés. Las búsquedas conocidas priorizan coincidencias exactas para no mezclar componentes o artículos que solo comparten palabras.</p>
+        <p class="skins-hint">Escribe el nombre del objeto y elige una sugerencia para abrir sus skins. Puedes buscar en español o inglés.</p>
         <div class="skins-status" id="skins-status" role="status" aria-live="polite">Conectando con el catálogo de Rust…</div>
       </section>
       <section id="skins-item-section">
@@ -131,6 +141,6 @@
   </main>
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / SKINS / STEAM MARKET.</span><span>© 2026 RUSTLOGIX</span></footer>
   <script src="app.js?v=20"></script>
-  <script src="skins.js?v=2"></script>
+  <script src="skins.js?v=3"></script>
 </body>
 </html>
