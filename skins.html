@@ -18,9 +18,9 @@
     .skins-hero p{max-width:700px;color:#aeb5c2;font-size:13px;line-height:1.8}
     .skins-search-panel{margin:30px 0;padding:clamp(17px,3vw,28px);border:1px solid #d9ff3840;border-radius:6px;background:linear-gradient(135deg,#d9ff380d,#ffffff03)}
     .skins-search-panel label{display:block;margin-bottom:10px;color:#d9ff38;font-size:9px;font-weight:900;letter-spacing:1.4px}
-    .skins-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+    .skins-search-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
     .skins-autocomplete-wrap{position:relative;grid-column:1/-1}
-    .skins-autocomplete{position:absolute;z-index:30;top:5px;left:0;right:0;max-height:390px;overflow:auto;border:1px solid #53602d;border-radius:5px;background:#10151c;box-shadow:0 18px 40px #000b}
+    .skins-autocomplete{position:absolute;z-index:30;top:55px;left:0;right:0;max-height:390px;overflow:auto;border:1px solid #53602d;border-radius:5px;background:#10151c;box-shadow:0 18px 40px #000b}
     .skins-suggestion{display:flex;width:100%;align-items:center;gap:12px;padding:10px 13px;border:0;border-bottom:1px solid #ffffff12;background:transparent;color:#f2f0e9;text-align:left;cursor:pointer}
     .skins-suggestion:last-child{border-bottom:0}
     .skins-suggestion:hover,.skins-suggestion[aria-selected="true"]{background:#d9ff3815}
@@ -67,7 +67,7 @@
     .skins-disclaimer{margin-top:28px;padding-top:17px;border-top:1px solid #ffffff16;color:#858e9a;font-size:9px;line-height:1.8}
     .skins-disclaimer a{color:#d9ff38;text-decoration:underline}
     [hidden]{display:none!important}
-    @media(max-width:600px){.skins-page{padding:40px 5vw 70px}.skins-search-row{grid-template-columns:1fr}.skins-search-row button{min-height:45px}.skins-results-heading{align-items:flex-start;flex-direction:column}.skins-item{min-height:82px}.skins-item img{width:54px;height:54px;flex-basis:54px}}
+    @media(max-width:600px){.skins-page{padding:40px 5vw 70px}.skins-search-row{grid-template-columns:1fr}.skins-autocomplete{top:105px}.skins-search-row button{min-height:45px}.skins-results-heading{align-items:flex-start;flex-direction:column}.skins-item{min-height:82px}.skins-item img{width:54px;height:54px;flex-basis:54px}}
   </style>
 </head>
 <body>
