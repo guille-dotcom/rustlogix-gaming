@@ -483,19 +483,27 @@ async function loadLolChampions(){
       "pociondevida":"2003.png",
       "guardianinvisible":"3340.png",
       "botasdehechicero":"3020.png",
+      "botasdellanzahechizos":"3020.png",
       "llamasombria":"4645.png",
+      "malignidad":"6655.png",
       "sombreromortalderabadon":"3089.png",
       "sobrecargatormentosa":"4646.png",
       "sablepistolahextech":"3146.png",
-      "robaalmasdemejai":"3041.png"
+      "robaalmasdemejai":"3041.png",
+      "bastondelvacio":"3135.png",
+      "cintomisilhextech":"3152.png"
     };
     const matchupRuneAliases={
       "electrocutar":"perk-images/Styles/Domination/Electrocute/Electrocute.png",
+      "golpebajo":"perk-images/Styles/Domination/CheapShot/CheapShot.png",
       "impactorepentino":"perk-images/Styles/Domination/SuddenImpact/SuddenImpact.png",
       "recuerdomacabro":"perk-images/Styles/Domination/GrislyMementos/GrislyMementos.png",
       "cazadordefinitivo":"perk-images/Styles/Domination/UltimateHunter/UltimateHunter.png",
+      "cazadorincesante":"perk-images/Styles/Domination/RelentlessHunter/RelentlessHunter.png",
       "sobrecrecimiento":"perk-images/Styles/Resolve/Overgrowth/Overgrowth.png",
-      "fuerzasrenovadas":"perk-images/Styles/Resolve/SecondWind/SecondWind.png"
+      "fuerzasrenovadas":"perk-images/Styles/Resolve/SecondWind/SecondWind.png",
+      "concentracionabsoluta":"perk-images/Styles/Sorcery/AbsoluteFocus/AbsoluteFocus.png",
+      "arcanologoaxiomatico":"perk-images/Styles/Sorcery/AxiomArcanist/AxiomArcanist.png"
     };
     let lolRuneCatalogPromise=null;
     let lolRuneCatalog=new Map();
