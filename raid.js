@@ -88,7 +88,7 @@ const EXPLOSIVES = [
   {id:"smoke",name:"Cohete de humo",sulfur:null,ineffective:true},{id:"scattershot",name:"Munición scattershot",sulfur:null,ineffective:true},
   {id:"firearrow",name:"Flecha incendiaria",sulfur:null},{id:"incammo",name:"Munición incendiaria 5.56",sulfur:12.5,ineffective:true},{id:"incpistol",name:"Munición incendiaria de pistola",sulfur:8.33,ineffective:true},{id:"incshell",name:"Cartucho incendiario 12G",sulfur:20,ineffective:true},{id:"bee",name:"Granada de abejas",sulfur:null,ineffective:true}
 ];
-const EXTRA_COUNTS={"wood-wall":{hv:9,f1:189,he40:8,mlrs:1,propaneCatapult:2},"stone-wall":{hv:32,f1:870,he40:29,mlrs:3,propaneCatapult:4},"metal-wall":{hv:67,f1:9639,he40:57,mlrs:6,propaneCatapult:8},"armored-wall":{hv:134,f1:19278,he40:114,mlrs:12,propaneCatapult:15},"high-stone":{hv:32,f1:870,he40:29,mlrs:3,propaneCatapult:4},"wood-door":{propaneCatapult:1},"sheet-door":{propaneCatapult:2},"garage-door":{propaneCatapult:3},"armored-door":{propaneCatapult:5}};
+const EXTRA_COUNTS={"wood-wall":{hv:9,f1:189,he40:8,mlrs:1,propaneCatapult:2},"stone-wall":{hv:32,f1:870,he40:29,mlrs:3,propaneCatapult:4},"metal-wall":{hv:67,f1:9639,he40:57,mlrs:6,propaneCatapult:8},"armored-wall":{hv:134,f1:19278,he40:114,mlrs:12,propaneCatapult:15},"high-stone":{hv:32,f1:870,he40:29,mlrs:3,propaneCatapult:4},"wood-door":{propaneCatapult:1},"sheet-door":{propaneDeployed:2,propaneCatapult:2},"sheet-double":{propaneDeployed:2,propaneCatapult:2},"garage-door":{propaneCatapult:3},"armored-door":{propaneCatapult:5}};
 // Combinaciones mixtas verificadas para el lado fuerte/exterior.
 // Se mantienen solo objetivos con coincidencia clara entre el catálogo y la referencia.
 const MIXED_RAID_COMBOS = {
