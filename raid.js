@@ -303,10 +303,10 @@ function renderCompare(){
   const cost=mats.sulfur;
   let note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"||e.id==="beancan"?"Puede fallar (dud)":(e.id==="propaneDeployed"||e.id==="propaneCatapult")?"Requiere bombona vacía y banco de trabajo nivel 2":"";
   return {e,count,cost,note,mats};
- }).filter(Boolean).sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name)).slice(0,5);
- compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note,mats})=>
-  '<tr><td><b>'+escapeHtml(e.name)+'</b></td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+fmt(mats.gunpowder)+'</td><td>'+fmt(mats.charcoal)+'</td><td>'+fmt(mats.lowGrade)+'</td><td>'+((mats.components||[]).map(([name,amount])=>escapeHtml(name)+": "+fmt(amount)).join(" · ")||"—")+'</td><td>'+note+'</td></tr>'
- ).join(""):'<tr><td colspan="8">No hay cinco métodos con cantidades y costes verificados para esta estructura.</td></tr>';
+ }).filter(Boolean).filter(x=>x.e.id!=="propaneCatapult").sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name));
+ compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note,mats},index)=>
+  '<tr'+(index===0?' class="raid-cheapest-row"':'')+'><td><b>'+escapeHtml(e.name)+'</b>'+(index===0?' <span class="raid-cheapest-label">MÁS ECONÓMICO</span>':'')+'</td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+fmt(mats.gunpowder)+'</td><td>'+fmt(mats.charcoal)+'</td><td>'+fmt(mats.lowGrade)+'</td><td>'+((mats.components||[]).map(([name,amount])=>escapeHtml(name)+": "+fmt(amount)).join(" · ")||"—")+'</td><td>'+note+'</td></tr>'
+ ).join(""):'<tr><td colspan="8">No hay métodos con cantidades y costes verificados para esta estructura.</td></tr>';
  renderMelee();
 }
 function renderMelee(){
