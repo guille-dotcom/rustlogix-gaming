@@ -231,7 +231,6 @@ const RAID_ICON_ALIASES = {
   "locker": "locker",
   "vending-machine": "vending.machine",
   "fridge": "fridge",
-  "coffin": "coffin",
   "workbench-1": "workbench1",
   "workbench-2": "workbench2",
   "workbench-3": "workbench3",
