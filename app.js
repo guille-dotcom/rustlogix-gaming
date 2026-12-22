@@ -426,6 +426,48 @@ async function loadLolChampions(){
     }
     const metaChampionIds={"Aurelion Sol":"AurelionSol","Cho'Gath":"Chogath","Dr. Mundo":"DrMundo","Jarvan IV":"JarvanIV","Kai'Sa":"Kaisa","Kha'Zix":"Khazix","Kog'Maw":"KogMaw","Lee Sin":"LeeSin","Master Yi":"MasterYi","Miss Fortune":"MissFortune","Nunu & Willump":"Nunu","Rek'Sai":"RekSai","Renata Glasc":"Renata","Tahm Kench":"TahmKench","Twisted Fate":"TwistedFate","Vel'Koz":"Velkoz","Xin Zhao":"XinZhao","Wukong":"MonkeyKing","Bel'Veth":"BelVeth","K'Sante":"KSante","LeBlanc":"Leblanc"};
     const startingItemNames={"Doran's Ring":"Anillo de Doran","Health Potion":"Poción de vida","Doran's Shield":"Escudo de Doran","Doran's Blade":"Espada de Doran","Doran's Bow":"Arco de Doran","Dark Seal":"Sello oscuro","Refillable Potion":"Poción reutilizable","Stealth Ward":"Guardián invisible","Control Ward":"Guardián de control","World Atlas":"Atlas mundial","Gustwalker Hatchling":"Cría Caminabrisas","Mosstomper Seedling":"Cría Musgoso","Scorchclaw Pup":"Cría Garra ígnea","Relic Shield":"Escudo reliquia","Spectral Sickle":"Hoz espectral","Spellthief's Edge":"Borde del ladrón de hechizos","Steel Shoulderguards":"Hombreras de acero"};
+    async function getLolalyticsFallback(champion,laneKey,enemy){
+      const roles={top:"top",jungle:"jungle",mid:"middle",bot:"bottom",support:"support"};
+      const role=roles[laneKey]||"middle";
+      const slug=name=>matchupSlug(name);
+      const page="https://lolalytics.com/es/lol/"+encodeURIComponent(slug(champion))+"/vs/"+encodeURIComponent(slug(enemy))+"/build/?lane="+role+"&tier=emerald_plus";
+      try{
+        const response=await fetch("https://r.jina.ai/"+page,{cache:"no-store"});
+        if(!response.ok)throw new Error("LoLalytics respondió HTTP "+response.status);
+        const markdown=await response.text();
+        const patchMatch=markdown.match(/\bPatch\s*\n\s*(\d+\.\d+)\b/i);
+        const pagePatch=patchMatch?.[1]||"";
+        const currentPatch="16.24";
+        if(!pagePatch||pagePatch!==currentPatch)throw new Error("LoLalytics no está mostrando el parche actual ("+currentPatch+").");
+        const extractImages=block=>[...block.matchAll(/Image:\s*([^†】\]\n]+?)(?=†|】|\]|\||Image:|$)/gi)].map(match=>match[1].replace(/\s+/g," ").trim()).filter(name=>name&&!/^statmod$/i.test(name)&&!/^loading/i.test(name));
+        const startBlock=(markdown.match(/Starting Items([\s\S]*?)(?=Core Build|Summoner\s+Spells)/i)||[])[1]||"";
+        const startNames=extractImages(startBlock);
+        const startingItems=[];
+        for(const name of startNames){
+          if(startingItems.some(item=>normalizeLolItemName(item.name)===normalizeLolItemName(name)))continue;
+          const qty=name.toLowerCase()==="poción de vida"&&/\bx\s*2\b|×\s*2/i.test(startBlock)?" ×2":"";
+          startingItems.push({name:name+qty});
+        }
+        const coreBlock=(markdown.match(/Core Build([\s\S]*?)(?=Summoner\s+Spells|Starting Item Sets)/i)||[])[1]||"";
+        const itemHeads=[...coreBlock.matchAll(/Item\s*([456])\b/gi)];
+        const coreItems=[];
+        const firstBlock=itemHeads.length?coreBlock.slice(0,itemHeads[0].index):coreBlock;
+        extractImages(firstBlock).slice(0,3).forEach(name=>coreItems.push({name}));
+        for(let i=0;i<itemHeads.length;i++){
+          const head=itemHeads[i];
+          const end=itemHeads[i+1]?.index??coreBlock.length;
+          const slotBlock=coreBlock.slice(head.index,end);
+          const first=extractImages(slotBlock)[0];
+          if(first)coreItems[Number(head[1])-1]={name:first};
+        }
+        const items=Array.from({length:6},(_,index)=>coreItems[index]||null);
+        if(!startingItems.length&&!items.some(Boolean))throw new Error("LoLalytics no publicó objetos para este enfrentamiento.");
+        return {startingItems,coreItems:items,url:page,source:"LoLalytics · "+pagePatch,patch:pagePatch};
+      }catch(error){
+        console.warn("No se pudo usar LoLalytics como fuente secundaria:",champion,enemy,error);
+        return {startingItems:[],coreItems:[],url:page,source:"",patch:""};
+      }
+    }
     async function getMetaStartingItems(champion,laneKey){
       const role={top:"TOP",jungle:"JUNGLE",mid:"MIDDLE",bot:"BOTTOM",support:"SUPPORT"}[laneKey]||"MIDDLE";
       const championId=metaChampionIds[champion]||champion.replace(/[^A-Za-z0-9]/g,"");
@@ -561,7 +603,7 @@ async function loadLolChampions(){
       ].join(""):"";
       return '<li class="lol-matchup-item-row"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span>'+image+'<span class="lol-matchup-item-name">'+escapeHTML(name)+'</span>'+details+'</li>';
     }
-    function renderMatchupBuild(payload,champion){
+    function renderMatchupBuild(payload,champion,backupBuild,preferBackup){
       const raw=payload?.result??payload;
       let data=raw?.structuredContent??raw?.data??raw;
       if(!data||typeof data!=="object"||Array.isArray(data)){
@@ -581,7 +623,7 @@ async function loadLolChampions(){
         const isRunes=/runes|rune|runas/.test(key);
         const title=isStarting?"OBJETOS INICIALES":isCore?"OBJETOS PRINCIPALES":isRunes?"RUNAS":originalTitle;
         const rawItems=Array.isArray(section?.items)?section.items:Array.isArray(section?.entries)?section.entries:[];
-        const items=isCore?rawItems.slice(0,6):rawItems;
+        const items=isCore?Array.from({length:6},(_,index)=>preferBackup?(backupBuild?.coreItems?.[index]||rawItems[index]||null):(rawItems[index]||backupBuild?.coreItems?.[index]||null)):rawItems;
         const note=isStarting?"Compra estos objetos al comenzar la partida.":isCore?"Son los objetos que irás completando durante la partida. La build puede incluir hasta 6 objetos en el inventario.": "";
         const cardClass=isRunes?"lol-matchup-build-card lol-matchup-runes":isCore?"lol-matchup-build-card lol-matchup-core":"lol-matchup-build-card";
         const itemList=isCore
