@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Busca objetos de Rust, descubre todas sus skins y consulta los precios del Mercado de Steam en dólares.">
+  <title>Buscador de skins — RustLogix</title>
+  <link rel="icon" type="image/png" href="https://i.ibb.co/hFJXpwGD/Captura-de-pantalla-2026-12-18-223002.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=31">
+  <style>
+    .skins-page{min-height:75vh;background:radial-gradient(ellipse at 50% 0%,#202a19 0,#090a0d 48%);padding:70px 7vw 100px}
+    .skins-wrap{max-width:1250px;margin:auto}
+    .skins-hero{padding:30px 0 38px;border-bottom:1px solid #ffffff18}
+    .skins-hero h1{font-size:clamp(52px,8vw,92px);line-height:.9;margin:0 0 17px}
+    .skins-hero p{max-width:700px;color:#aeb5c2;font-size:13px;line-height:1.8}
+    .skins-search-panel{margin:30px 0;padding:clamp(17px,3vw,28px);border:1px solid #d9ff3840;border-radius:6px;background:linear-gradient(135deg,#d9ff380d,#ffffff03)}
+    .skins-search-panel label{display:block;margin-bottom:10px;color:#d9ff38;font-size:9px;font-weight:900;letter-spacing:1.4px}
+    .skins-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+    .skins-search-row input{width:100%;min-width:0;min-height:50px;padding:14px;border:1px solid #454b51;border-radius:4px;background:#0c1018;color:#f2f0e9;font:600 13px Inter,sans-serif}
+    .skins-search-row input:focus{outline:none;border-color:#d9ff38;box-shadow:0 0 0 2px #d9ff3820}
+    .skins-search-row button,.skins-back{min-height:50px;padding:0 20px;border:1px solid #d9ff38;border-radius:4px;background:#d9ff38;color:#11170d;font-size:10px;font-weight:900;letter-spacing:.8px;cursor:pointer}
+    .skins-hint,.skins-status{margin:12px 0 0;color:#929baa;font-size:10px;line-height:1.7}
+    .skins-status{min-height:20px;color:#c4cbd4}
+    .skins-results-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:34px 0 15px}
+    .skins-results-heading h2{margin:0;font-size:clamp(30px,4vw,43px)}
+    .skins-results-heading small{color:#9aa3ae;font-size:9px;font-weight:800;letter-spacing:1px}
+    .skins-items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+    .skins-item{display:flex;align-items:center;gap:13px;min-height:94px;padding:13px;border:1px solid #ffffff1b;border-radius:5px;background:#11161d;color:#f2f0e9;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s}
+    .skins-item:hover{border-color:#d9ff38;transform:translateY(-2px)}
+    .skins-item img{width:62px;height:62px;object-fit:contain;flex:0 0 62px;background:#080b10;border-radius:4px}
+    .skins-item strong{display:block;font-size:12px;line-height:1.4}
+    .skins-item small{display:block;margin-top:5px;color:#929baa;font-size:9px}
+    .skins-selected{margin:30px 0 18px;padding:18px;border:1px solid #ffffff20;border-radius:5px;background:#11161d}
+    .skins-selected-top{display:flex;align-items:center;gap:15px}
+    .skins-selected-top img{width:74px;height:74px;object-fit:contain;background:#080b10;border-radius:5px}
+    .skins-selected h2{margin:0;font-size:clamp(27px,4vw,39px)}
+    .skins-selected p{margin:5px 0 0;color:#929baa;font-size:10px}
+    .skins-selected-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+    .skins-back{min-height:38px;padding:0 13px}
+    .skins-sort{min-height:38px;padding:0 11px;border:1px solid #424b54;border-radius:4px;background:#0c1018;color:#e9edf1;font:600 10px Inter,sans-serif}
+    .skins-count{color:#aeb5c2;font-size:10px}
+    .skins-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px}
+    .skin-card{min-width:0;overflow:hidden;border:1px solid #ffffff1b;border-radius:5px;background:#11161d;transition:border-color .2s,transform .2s}
+    .skin-card:hover{border-color:#657b2b;transform:translateY(-3px)}
+    .skin-image{display:grid;place-items:center;aspect-ratio:1.25;background:radial-gradient(circle at 50% 35%,#29313a,#0b0e13 72%);padding:12px}
+    .skin-image img{width:100%;height:100%;object-fit:contain}
+    .skin-card-body{padding:13px}
+    .skin-card h3{min-height:34px;margin:0 0 11px;color:#f2f0e9;font-size:12px;line-height:1.4}
+    .skin-price{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid #ffffff14}
+    .skin-price strong{color:#d9ff38;font-size:17px}
+    .skin-price small{color:#929baa;font-size:8px;text-align:right}
+    .skin-market{display:block;margin-top:12px;padding:10px;border:1px solid #454d54;border-radius:3px;color:#dce2e9;text-align:center;font-size:9px;font-weight:900;letter-spacing:.5px}
+    .skin-market:hover{border-color:#d9ff38;color:#d9ff38}
+    .skins-empty{grid-column:1/-1;padding:28px;border:1px dashed #424b54;border-radius:5px;color:#aeb5c2;text-align:center;font-size:12px;line-height:1.7}
+    .skins-disclaimer{margin-top:28px;padding-top:17px;border-top:1px solid #ffffff16;color:#858e9a;font-size:9px;line-height:1.8}
+    .skins-disclaimer a{color:#d9ff38;text-decoration:underline}
+    [hidden]{display:none!important}
+    @media(max-width:600px){.skins-page{padding:40px 5vw 70px}.skins-search-row{grid-template-columns:1fr}.skins-search-row button{min-height:45px}.skins-results-heading{align-items:flex-start;flex-direction:column}.skins-item{min-height:82px}.skins-item img{width:54px;height:54px;flex-basis:54px}}
+  </style>
+</head>
+<body>
+  <div class="topline"></div>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="RustLogix juegos"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a>
+    <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+    <nav class="nav" id="nav">
+      <a href="rust.html">Rust</a><a href="rust.html#rust-noticias">Noticias</a><a href="rust.html#rust-drops">Drops</a><a class="active" href="skins.html">Skins</a><a href="raid.html">Raid económico</a>
+    </nav>
+    <a class="header-cta" href="rust.html">← Rust</a>
+  </header>
+  <main class="skins-page">
+    <div class="skins-wrap">
+      <a class="rust-breadcrumb" href="rust.html">← VOLVER A RUST</a>
+      <section class="skins-hero">
+        <div class="eyebrow"><span class="live-dot"></span> CATÁLOGO / MERCADO DE STEAM</div>
+        <h1>BUSCADOR DE <em>SKINS</em></h1>
+        <p>Busca un objeto de Rust para descubrir sus skins disponibles. Consulta imágenes, precios del Mercado de Steam en dólares y abre cada anuncio directamente en Steam.</p>
+      </section>
+      <section class="skins-search-panel">
+        <form id="skins-search-form">
+          <label for="skins-search-input">¿QUÉ OBJETO QUIERES BUSCAR?</label>
+          <div class="skins-search-row">
+            <input id="skins-search-input" type="search" autocomplete="off" placeholder="Ej. Puerta de chapa, AK-47, caja grande…" required>
+            <button type="submit">BUSCAR OBJETO ↗</button>
+          </div>
+        </form>
+        <p class="skins-hint">Prueba con nombres en español o inglés. Selecciona el objeto correcto para abrir su catálogo de skins.</p>
+        <div class="skins-status" id="skins-status" role="status" aria-live="polite">Conectando con el catálogo de Rust…</div>
+      </section>
+      <section id="skins-item-section">
+        <div class="skins-results-heading"><h2>OBJETOS <em>ENCONTRADOS</em></h2><small id="skins-item-count">BUSCA UN OBJETO PARA EMPEZAR</small></div>
+        <div class="skins-items-grid" id="skins-items-grid"><div class="skins-empty">Escribe el nombre de un objeto, por ejemplo «Puerta de chapa».</div></div>
+      </section>
+      <section id="skins-catalog-section" hidden>
+        <div class="skins-selected" id="skins-selected"></div>
+        <div class="skins-results-heading">
+          <h2>SKINS <em>DISPONIBLES</em></h2>
+          <span class="skins-count" id="skins-count"></span>
+        </div>
+        <div class="skins-selected-actions">
+          <button class="skins-back" id="skins-back" type="button">← VOLVER A OBJETOS</button>
+          <label class="skins-count" for="skins-sort">ORDENAR:</label>
+          <select class="skins-sort" id="skins-sort">
+            <option value="cheap">Precio: menor a mayor</option>
+            <option value="expensive">Precio: mayor a menor</option>
+            <option value="name">Nombre: A–Z</option>
+          </select>
+        </div>
+        <div class="skins-grid" id="skins-grid"><div class="skins-empty">Cargando skins…</div></div>
+      </section>
+      <p class="skins-disclaimer">Los precios se muestran en USD y proceden de los datos de mercado de Rust Wiki, que se actualizan periódicamente a partir de Steam. Puede haber skins sin precio o sin anuncio disponible. RustLogix no vende artículos. Datos e imágenes: <a href="https://rust.wiki/" target="_blank" rel="noopener noreferrer">Rust Wiki</a>. Los anuncios y transacciones se realizan en <a href="https://steamcommunity.com/market/" target="_blank" rel="noopener noreferrer">Steam Community Market</a>.</p>
+    </div>
+  </main>
+  <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / SKINS / STEAM MARKET.</span><span>© 2026 RUSTLOGIX</span></footer>
+  <script src="app.js?v=20"></script>
+  <script src="skins.js?v=1"></script>
+</body>
+</html>
