@@ -89,6 +89,23 @@ const EXPLOSIVES = [
   {id:"firearrow",name:"Flecha incendiaria",sulfur:null},{id:"incammo",name:"Munición incendiaria 5.56",sulfur:12.5,ineffective:true},{id:"incpistol",name:"Munición incendiaria de pistola",sulfur:8.33,ineffective:true},{id:"incshell",name:"Cartucho incendiario 12G",sulfur:20,ineffective:true},{id:"bee",name:"Granada de abejas",sulfur:null,ineffective:true}
 ];
 const EXTRA_COUNTS={"wood-wall":{hv:9,f1:189,he40:8,mlrs:1,propaneCatapult:2},"stone-wall":{hv:32,f1:870,he40:29,mlrs:3,propaneCatapult:4},"metal-wall":{hv:67,f1:9639,he40:57,mlrs:6,propaneCatapult:8},"armored-wall":{hv:134,f1:19278,he40:114,mlrs:12,propaneCatapult:15},"high-stone":{hv:32,f1:870,he40:29,mlrs:3,propaneCatapult:4},"wood-door":{propaneCatapult:1},"sheet-door":{propaneCatapult:2},"garage-door":{propaneCatapult:3},"armored-door":{propaneCatapult:5}};
+// Combinaciones mixtas verificadas para el lado fuerte/exterior.
+// Se mantienen solo objetivos con coincidencia clara entre el catálogo y la referencia.
+const MIXED_RAID_COMBOS = {
+ "stone-wall":{c4:1,ammo:84},
+ "metal-wall":{c4:3,ammo:70},
+ "armored-wall":{c4:7,ammo:30},
+ "high-stone":{c4:1,ammo:84},
+ "high-stone-gate":{c4:1,ammo:84},
+ "high-wood":{c4:1,ammo:1},
+ "high-wood-gate":{c4:1,ammo:1},
+ "garage-door":{c4:1,ammo:40},
+ "metal-embrasure":{c4:1,ammo:78},
+ "armored-door":{c4:2,ammo:30},
+ "armored-double":{c4:2,ammo:30},
+ "metal-window-bars":{c4:2},
+ "reinforced-glass":{c4:2}
+};
 const MELEE_DATA={
 "wood-wall":{
 soft:[["Motosierra",105,"21 s",3],["Motopico",167,"25 s",3],["Espada recuperada",25,"31 s",1],["Espada larga",17,"34 s",2],["Cuchillo de combate",48,"34 s",4],["Machete",36,"36 s",2],["Hoz",42,"38 s",1],["Hacha recuperada",34,"43 s",1],["Pico recuperado",42,"53 s",1],["Hacha",79,"1 min 11 s",2],["Pico",63,"1 min 35 s",2],["Hacha de piedra",120,"1 min 48 s",5],["Pico de piedra",220,"3 min 18 s",10],["Roca",1250,"27 min 5 s",37]],
@@ -298,12 +315,29 @@ function renderCompare(){
  if(label)label.textContent="OBJETIVO: "+item.name.toUpperCase()+" · "+fmt(item.hp)+" HP"+(item.group==="PUERTAS"?" · SIN LADO DÉBIL":" · LADO FUERTE");
  const methods=EXPLOSIVES.map(e=>{
   const count=item.counts[e.id]??extra[e.id]??null;
-  if(count===null||e.sulfur===null||e.ineffective||e.id==="molotov")return null;
+  if(count===null||e.sulfur===null||e.ineffective||e.id==="molotov"||e.id==="propaneCatapult")return null;
   const mats=getExplosiveMaterials(e.id,count);
   const cost=mats.sulfur;
-  let note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"||e.id==="beancan"?"Puede fallar (dud)":(e.id==="propaneDeployed"||e.id==="propaneCatapult")?"Requiere bombona vacía y banco de trabajo nivel 2":"";
+  let note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"||e.id==="beancan"?"Puede fallar (dud)":e.id==="propaneDeployed"?"Requiere bombona vacía y banco de trabajo nivel 2":"";
   return {e,count,cost,note,mats};
- }).filter(Boolean).filter(x=>x.e.id!=="propaneCatapult").sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name));
+ }).filter(Boolean);
+ const combo=MIXED_RAID_COMBOS[item.id];
+ if(combo){
+  const totals={sulfur:0,gunpowder:0,charcoal:0,lowGrade:0,components:[]};
+  const componentTotals={};
+  const parts=[];
+  for(const [id,count] of Object.entries(combo)){
+   const explosive=EXPLOSIVES.find(x=>x.id===id);
+   if(!explosive||count<=0)continue;
+   const mats=getExplosiveMaterials(id,count);
+   totals.sulfur+=mats.sulfur;totals.gunpowder+=mats.gunpowder;totals.charcoal+=mats.charcoal;totals.lowGrade+=mats.lowGrade;
+   for(const [name,amount] of (mats.components||[]))componentTotals[name]=(componentTotals[name]||0)+amount;
+   parts.push(fmt(count)+" "+explosive.name);
+  }
+  totals.components=Object.entries(componentTotals);
+  methods.push({e:{id:"mixed",name:"Combinación: "+parts.join(" + ")},count:parts.join(" + "),cost:totals.sulfur,note:"Combinación mixta verificada · lado fuerte",mats:totals});
+ }
+ methods.sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name));
  compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note,mats},index)=>
   '<tr'+(index===0?' class="raid-cheapest-row"':'')+'><td><b>'+escapeHtml(e.name)+'</b>'+(index===0?' <span class="raid-cheapest-label">MÁS ECONÓMICO</span>':'')+'</td><td>'+fmt(count)+'</td><td class="raid-cost">'+fmt(cost)+' azufre</td><td>'+fmt(mats.gunpowder)+'</td><td>'+fmt(mats.charcoal)+'</td><td>'+fmt(mats.lowGrade)+'</td><td>'+((mats.components||[]).map(([name,amount])=>escapeHtml(name)+": "+fmt(amount)).join(" · ")||"—")+'</td><td>'+note+'</td></tr>'
  ).join(""):'<tr><td colspan="8">No hay métodos con cantidades y costes verificados para esta estructura.</td></tr>';
