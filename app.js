@@ -431,58 +431,78 @@ async function loadLolChampions(){
       const role=roles[laneKey]||"middle";
       const slug=name=>matchupSlug(name);
       const page="https://lolalytics.com/lol/"+encodeURIComponent(slug(champion))+"/vs/"+encodeURIComponent(slug(enemy))+"/build/?lane="+role+"&vslane="+role+"&tier=emerald_plus";
-      try{
-        const response=await fetch("https://r.jina.ai/"+page,{cache:"no-store"});
-        if(!response.ok)throw new Error("LoLalytics respondió HTTP "+response.status);
-        const markdown=await response.text();
-        const patchMatch=markdown.match(/\bPatch\s*[:：]?\s*(?:\n\s*)?(\d{2}\.\d{1,2})\b/i);
-        const pagePatch=patchMatch?.[1]||"parche actual";
-        /* LoLalytics publica el parche vigente por defecto. No comparar 26.24
-           con la versión independiente de Data Dragon (16.24.1). */
-        const extractImages=block=>{
-          const found=[];
-          const add=(name,index)=>{
-            name=String(name||"").replace(/!\[|\]/g,"").replace(/\[[^\]]*\]\([^)]+\)/g,"").replace(/\s+/g," ").replace(/^Image:\s*/i,"").replace(/[†】|]+$/g,"").trim();
-            if(!name||/^(statmod|loading|image|icon)$/i.test(name)||/^https?:/i.test(name))return;
-            found.push({name,index});
-          };
-          for(const match of block.matchAll(/!\[([^\]]+)\]\([^)]+\)/g))add(match[1],match.index);
-          for(const match of block.matchAll(/\bImage:\s*(?:!\[)?([^\n†】\]]+)(?:\]\([^)]+\))?/gi))add(match[1],match.index);
-          for(const match of block.matchAll(/\bImage\s*\[\s*([^\]]+)\s*\]/gi))add(match[1],match.index);
-          const seen=new Set();
-          return found.sort((a,b)=>a.index-b.index).map(item=>item.name).filter(name=>{
-            const key=normalizeLolItemName(name);
-            if(!key||seen.has(key))return false;
-            seen.add(key);
-            return true;
-          });
+      const empty={startingItems:[],coreItems:Array(6).fill(null),url:page,source:"",patch:""};
+      const cleanName=value=>String(value||"")
+        .replace(/^Image:\s*/i,"")
+        .replace(/\s+Loading\.\.\..*$/i,"")
+        .replace(/\s*[†】|]+\s*$/g,"")
+        .replace(/\s+/g," ").trim();
+      const extractImages=block=>{
+        const found=[];
+        const add=(name,index)=>{
+          const clean=cleanName(name);
+          if(!clean||/^(statmod|loading|image|icon)$/i.test(clean)||/^https?:/i.test(clean))return;
+          found.push({name:clean,index});
         };
-        const startMatch=markdown.match(/Starting Items\s*([\s\S]*?)(?=Core Build|Summoner\s+Spells|Starting Item Sets|Skill Order|Runes|Counters|$)/i);
-        const startBlock=startMatch?.[1]||"";
-        const startingItems=extractImages(startBlock).map(name=>({name}));
-        const coreMatch=markdown.match(/Core Build\s*([\s\S]*?)(?=Summoner\s+Spells|Starting Item Sets|Skill Order|Runes|Counters|Abilities|$)/i);
-        const coreBlock=coreMatch?.[1]||"";
-        const allCoreNames=extractImages(coreBlock);
-        const itemHeads=[...coreBlock.matchAll(/\b(?:Item\s*([456])|([456])(?:st|nd|rd|th)?\s+Item)\b/gi)];
-        const coreItems=Array.from({length:6},()=>null);
-        if(itemHeads.length){
-          extractImages(coreBlock.slice(0,itemHeads[0].index)).slice(0,3).forEach((name,index)=>coreItems[index]={name});
-          for(let i=0;i<itemHeads.length;i++){
-            const head=itemHeads[i];
-            const slotBlock=coreBlock.slice(head.index,itemHeads[i+1]?.index??coreBlock.length);
-            const first=extractImages(slotBlock)[0];
-            const slot=Number(head[1]||head[2])-1;
-            if(first&&slot>=0&&slot<6)coreItems[slot]={name:first};
+        for(const match of block.matchAll(/\bImage:\s*([^\r\n]+)/gi))add(match[1],match.index);
+        for(const match of block.matchAll(/!\[([^\]]+)\]\([^)]+\)/g))add(match[1],match.index);
+        for(const match of block.matchAll(/\bImage\s*\[\s*([^\]]+)\s*\]/gi))add(match[1],match.index);
+        const seen=new Set();
+        return found.sort((a,b)=>a.index-b.index).map(item=>item.name).filter(name=>{
+          const key=normalizeLolItemName(name);
+          if(!key||seen.has(key))return false;
+          seen.add(key);
+          return true;
+        });
+      };
+      const getBlock=(source,label,nextLabels)=>{
+        const match=new RegExp("\\b"+label+"\\b","i").exec(source);
+        if(!match)return "";
+        const from=match.index+match[0].length;
+        const rest=source.slice(from);
+        const stops=nextLabels.map(value=>new RegExp("\\b"+value+"\\b","i").exec(rest)).filter(Boolean);
+        const to=stops.length?Math.min(...stops.map(item=>item.index)):rest.length;
+        return rest.slice(0,to);
+      };
+      const readers=[
+        "https://r.jina.ai/"+page,
+        "https://r.jina.ai/http://"+page.replace(/^https?:\/\//,"")
+      ];
+      let lastError=null;
+      for(const reader of readers){
+        try{
+          const response=await fetchWithTimeout(reader,14000);
+          if(!response.ok)throw new Error("Lector HTTP "+response.status);
+          const markdown=await response.text();
+          if(!markdown||markdown.length<300)throw new Error("El lector devolvió una página incompleta.");
+          const startBlock=getBlock(markdown,"Starting Items",["Core Build","Summoner Spells","Starting Item Sets","Skill Order","Runes","Counters"]);
+          const coreBlock=getBlock(markdown,"Core Build",["Summoner Spells","Starting Item Sets","Skill Order","Runes","Counters","Abilities"]);
+          const startingItems=extractImages(startBlock).map(name=>({name}));
+          const allCoreNames=extractImages(coreBlock);
+          const itemHeads=[...coreBlock.matchAll(/\b(?:Item\s*([456])|([456])(?:st|nd|rd|th)?\s+Item)\b/gi)];
+          const coreItems=Array(6).fill(null);
+          if(itemHeads.length){
+            extractImages(coreBlock.slice(0,itemHeads[0].index)).slice(0,3).forEach((name,index)=>coreItems[index]={name});
+            for(let i=0;i<itemHeads.length;i++){
+              const head=itemHeads[i];
+              const slotBlock=coreBlock.slice(head.index,itemHeads[i+1]?.index??coreBlock.length);
+              const names=extractImages(slotBlock);
+              const slot=Number(head[1]||head[2])-1;
+              if(names[0]&&slot>=0&&slot<6)coreItems[slot]={name:names[0]};
+            }
+          }else{
+            allCoreNames.slice(0,6).forEach((name,index)=>coreItems[index]={name});
           }
-        }else{
-          allCoreNames.slice(0,6).forEach((name,index)=>coreItems[index]={name});
+          if(!startingItems.length&&!coreItems.some(Boolean))throw new Error("La página respondió, pero no se reconocieron los apartados Starting Items y Core Build.");
+          const patchMatch=markdown.match(/\bPatch\s*[:：]?\s*(?:\n\s*)?(\d{2}\.\d{1,2})\b/i);
+          return {startingItems,coreItems,url:page,source:"LoLalytics",patch:patchMatch?.[1]||"parche actual"};
+        }catch(error){
+          lastError=error;
+          console.warn("Lector LoLalytics no válido:",reader,error);
         }
-        if(!startingItems.length&&!coreItems.some(Boolean))throw new Error("LoLalytics no publicó objetos legibles para este enfrentamiento.");
-        return {startingItems,coreItems,url:page,source:"LoLalytics",patch:pagePatch};
-      }catch(error){
-        console.warn("No se pudo usar LoLalytics como fuente secundaria:",champion,enemy,error);
-        return {startingItems:[],coreItems:[],url:page,source:"",patch:""};
       }
+      console.warn("No se pudo leer la build de LoLalytics:",champion,enemy,lastError);
+      return empty;
     }
     async function getMetaStartingItems(champion,laneKey){
       const role={top:"TOP",jungle:"JUNGLE",mid:"MIDDLE",bot:"BOTTOM",support:"SUPPORT"}[laneKey]||"MIDDLE";
