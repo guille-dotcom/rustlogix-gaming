@@ -62,7 +62,7 @@
 <div id="raid-craft-result" class="raid-craft-result" aria-live="polite"></div>
 <p class="raid-note">Catálogo de recetas fabricables de Rust. Los ingredientes que también se fabrican se desglosan hasta sus materiales base y se redondean a lotes completos. Los objetos de botín que no tienen receta no se incluyen. Datos de recetas: <a href="https://github.com/LehaSex/rust-game-icons" target="_blank" rel="noopener noreferrer">base de datos comunitaria de Rust</a>.</p>
 </section>
-<div class="raid-heading" style="margin-top:58px"><div><div class="raid-kicker">COSTES DEL OBJETIVO SELECCIONADO</div><h2>¿CUÁNTO CUESTA CADA EXPLOSIVO?</h2></div><p>La tabla compara explosivos individuales y combinaciones mixtas verificadas para el lado fuerte. El método más económico aparece primero. Los objetivos sin combinación contrastada muestran solo los métodos individuales disponibles.</p></div>
+<div class="raid-heading" style="margin-top:58px"><div><div class="raid-kicker">COSTES DEL OBJETIVO SELECCIONADO</div><h2>¿CUÁNTO CUESTA CADA EXPLOSIVO?</h2></div><p id="raid-compare-description">La tabla compara explosivos individuales y combinaciones mixtas verificadas para el lado fuerte. El método más económico aparece primero. Los objetivos sin combinación contrastada muestran solo los métodos individuales disponibles.</p></div>
 <div id="raid-compare-target" class="raid-total-caption" style="margin:0 0 12px"></div>
 <div class="raid-table-wrap"><table class="raid-table"><thead><tr><th>EXPLOSIVO / MÉTODO</th><th>CANTIDAD</th><th>COSTE EN AZUFRE</th><th>PÓLVORA</th><th>CARBÓN</th><th>COMB. BAJA CALIDAD</th><th>COMPONENTES</th><th>OBSERVACIÓN</th></tr></thead><tbody id="raid-compare-body"></tbody></table></div>
 <div class="raid-heading" style="margin-top:58px"><div><div class="raid-kicker">RAID SIN EXPLOSIVOS</div><h2>DAÑO A CUERPO A CUERPO</h2></div><p>Compara herramientas y armas para romper la estructura a golpes. En paredes, el lado interior (débil) reduce muchísimo el tiempo y el desgaste.</p></div>
@@ -74,7 +74,7 @@
 </section>
 </main>
 <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / RAID OPTIMIZER.</span><span>© 2026 RUSTLOGIX</span></footer>
-<script src="raid.js?v=38"></script>
+<script src="raid.js?v=39"></script>
 <script src="raid-crafting-search.js?v=5"></script>
 <script>
 document.querySelector(".menu-toggle")?.addEventListener("click",()=>{const nav=document.querySelector("#nav");const open=nav.classList.toggle("open");document.querySelector(".menu-toggle").setAttribute("aria-expanded",String(open));});
