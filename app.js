@@ -583,6 +583,9 @@ async function loadLolChampions(){
       "cintomisilhextech":"3152.png"
     };
     const matchupRuneAliases={
+      "adaptiveforceoffense":"perk-images/StatMods/StatModsAdaptiveForceIcon.png",
+      "adaptiveforceflex":"perk-images/StatMods/StatModsAdaptiveForceIcon.png",
+      "healthscalingdefense":"perk-images/StatMods/StatModsHealthScalingIcon.png",
       "electrocutar":"perk-images/Styles/Domination/Electrocute/Electrocute.png",
       "golpebajo":"perk-images/Styles/Domination/CheapShot/CheapShot.png",
       "impactorepentino":"perk-images/Styles/Domination/SuddenImpact/SuddenImpact.png",
@@ -632,7 +635,12 @@ async function loadLolChampions(){
     function matchupRuneHtml(item,index){
       const sourceName=typeof item==="string"?item:item?.name||item?.label||"Runa";
       const normalized=normalizeLolItemName(sourceName);
-      const name=lolRuneEnglishToSpanish.get(normalized)||sourceName;
+      const statShardNames={
+        adaptiveforceoffense:"Fuerza adaptable (ofensiva)",
+        adaptiveforceflex:"Fuerza adaptable (flexible)",
+        healthscalingdefense:"Vida progresiva (defensiva)"
+      };
+      const name=statShardNames[normalized]||lolRuneEnglishToSpanish.get(normalized)||sourceName;
       const explicit=typeof item?.imageUrl==="string"&&/^https:\/\//i.test(item.imageUrl)?item.imageUrl:"";
       const runePath=lolRuneCatalog.get(normalized)||matchupRuneAliases[normalized];
       const imageUrl=explicit||(runePath?"https://ddragon.leagueoflegends.com/cdn/img/"+runePath:"");
