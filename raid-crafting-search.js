@@ -64,15 +64,42 @@
       expandRecipe(ingredient, perBatch * batches, manual, new Set([item.s]), manualContext);
       expandRecipe(ingredient, perBatch * batches, mixed, new Set([item.s]), mixContext);
     }
+
+    // Conserva el origen de cada material base para explicar por qué hace falta.
+    const origins = {};
+    function trace(shortname, quantity, stack, context, parentPath) {
+      const recipe = byShort.get(shortname);
+      if (!recipe || !recipe.i?.length || stack.has(shortname)) {
+        (origins[shortname] ||= []).push({quantity, reason: parentPath.length
+          ? "Para fabricar " + parentPath[parentPath.length - 1]
+          : "Ingrediente directo de " + item.n});
+        return;
+      }
+      const count = Math.ceil(quantity / recipe.a);
+      const nextStack = new Set(stack);
+      nextStack.add(shortname);
+      const path = parentPath.concat(recipe.n + " × " + fmt(count));
+      for (const [ingredient, perBatch] of recipe.i) {
+        let needed = perBatch * count;
+        if (context.mixTable && shortname === "gunpowder" && ingredient === "charcoal") needed *= 2 / 3;
+        trace(ingredient, needed, nextStack, context, path);
+      }
+    }
+    for (const [ingredient, perBatch] of item.i) {
+      trace(ingredient, perBatch * batches, new Set([item.s]), manualContext, []);
+    }
+
     const sulfur = manual.sulfur || 0;
     const rows = Object.entries(manual)
       .filter(([key, value]) => value > 0 && key !== "charcoal")
-      .map(([key, value]) => [names[key] || key, value, key]);
+      .map(([key, value]) => [names[key] || key, value, key, origins[key] || []]);
     const manualCharcoal = manual.charcoal || 0;
     const mixedCharcoal = mixed.charcoal || 0;
     if (manualCharcoal > 0) {
-      rows.push(["Carbón · fabricación manual", manualCharcoal, "charcoal-manual"]);
-      if (mixedCharcoal < manualCharcoal) rows.push(["Carbón · mesa de mezclas", mixedCharcoal, "charcoal-mix"]);
+      rows.push(["Carbón · fabricación manual", manualCharcoal, "charcoal-manual",
+        origins.charcoal || []]);
+      if (mixedCharcoal < manualCharcoal) rows.push(["Carbón · mesa de mezclas", mixedCharcoal, "charcoal-mix",
+        [{quantity: mixedCharcoal, reason: "Alternativa para producir la pólvora en mesa de mezclas"}]]);
     }
     rows.sort((a,b) => a[0].localeCompare(b[0], "es"));
     return {batches, produced, sulfur, rows, gunpowder: manualContext.gunpowder};
@@ -127,9 +154,12 @@
         const directRows = (item.i || []).map(([ingredient, perBatch]) =>
           '<div><span>' + esc(names[ingredient] || ingredient) + '</span><b>' + fmt(perBatch * calc.batches) + '</b></div>'
         ).join("");
-        const rows = calc.rows.map(([name,value]) =>
-          '<div><span>' + esc(name) + '</span><b>' + fmt(value) + '</b></div>'
-        ).join("");
+        const rows = calc.rows.map(([name,value,key,origins]) => {
+          const explanations = (origins || []).filter(origin => origin.quantity > 0)
+            .map(origin => '<small class="raid-craft-origin">' + esc(origin.reason) + ' · ' + fmt(origin.quantity) + '</small>')
+            .join("");
+          return '<div class="raid-craft-material-row"><span>' + esc(name) + explanations + '</span><b>' + fmt(value) + '</b></div>';
+        }).join("");
         const gunpowderNeeded = item.s === "gunpowder" ? calc.produced : calc.gunpowder;
         const flags = [
           item.steam ? "Requiere desbloqueo de contenido especial." : "",
