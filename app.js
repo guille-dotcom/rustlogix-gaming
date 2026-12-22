@@ -431,90 +431,57 @@ async function loadLolChampions(){
       const role=roles[laneKey]||"MIDDLE";
       const slug=name=>matchupSlug(name);
       const page="https://metabot.gg/en/league/champion/"+encodeURIComponent(slug(champion))+"/matchups/"+encodeURIComponent(slug(enemy))+"?role="+role;
-      const empty={startingItems:[],coreItems:Array(6).fill(null),usualCoreItems:[],runes:[],url:page,source:"",patch:""};
-      const cleanMetaName=value=>String(value||"")
-        .replace(/\u00a0/g," ")
-        .replace(/&amp;/gi,"&").replace(/&#x27;|&#39;|&apos;/gi,"'")
-        .replace(/&quot;/gi,'"').replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
-        .replace(/\s*[–—-]\s*League of Legends\s+(?:item|rune)\s*$/i,"")
-        .replace(/\s+/g," ").trim();
-      const imageNames=block=>Array.from(String(block||"").matchAll(/Image:\s*([^\r\n]+)/gi),m=>cleanMetaName(m[1]))
-        .filter(name=>name&&!/^(image|icon|loading)$/i.test(name)&&!/^https?:/i.test(name)
-          &&!/view reverse matchup|reverse matchup stats|vs\s+(?:akali|yone|annie)\s*-/i.test(name));
+      const empty={startingItems:[],coreItems:Array(6).fill(null),usualCoreItems:[],runes:[],opggSections:{},opggUrl:"https://op.gg/",opggStatus:"unavailable",url:page,source:"",patch:""};
+      const cleanMetaName=value=>String(value||"").replace(/\u00a0/g," ").replace(/&amp;/gi,"&").replace(/&#x27;|&#39;|&apos;/gi,"'").replace(/&quot;/gi,'"').replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/\s*[–—-]\s*League of Legends\s+(?:item|rune)\s*$/i,"").replace(/\s+/g," ").trim();
+      const imageNames=block=>Array.from(String(block||"").matchAll(/Image:\s*([^\r\n]+)/gi),m=>cleanMetaName(m[1])).filter(name=>name&&!/^(image|icon|loading)$/i.test(name)&&!/^https?:/i.test(name)&&!/view reverse matchup|reverse matchup stats|vs\s+(?:akali|yone|annie)\s*-/i.test(name));
       const afterLabel=(source,label,stops=[])=>{
-        const lower=source.toLowerCase();
-        const at=lower.indexOf(label.toLowerCase());
+        const lower=source.toLowerCase(),at=lower.indexOf(label.toLowerCase());
         if(at<0)return "";
-        const tail=source.slice(at+label.length);
-        const positions=stops.map(stop=>tail.toLowerCase().indexOf(stop.toLowerCase())).filter(i=>i>=0);
+        const tail=source.slice(at+label.length),positions=stops.map(stop=>tail.toLowerCase().indexOf(stop.toLowerCase())).filter(i=>i>=0);
         return tail.slice(0,positions.length?Math.min(...positions):tail.length);
       };
-      const opggTitles=[
-        ["startingItems","Objetos iniciales",["Botas","Builds principales","Cuarto objeto"]],
-        ["boots","Botas",["Builds principales","Cuarto objeto"]],
-        ["mainBuilds","Builds principales",["Cuarto objeto","Quinto objeto","Sexto objeto"]],
-        ["fourth","Cuarto objeto",["Quinto objeto","Sexto objeto"]],
-        ["fifth","Quinto objeto",["Sexto objeto"]],
-        ["sixth","Sexto objeto",[]]
-      ];
-      const opggSections={};
-      for(const [key,label,stops] of opggTitles){
-        const block=afterLabel(opggText,label,stops);
-        opggSections[key]=[...new Set(imageNames(block))].map(name=>({name}));
-      }
+      const opggTitles=[["startingItems","Objetos iniciales",["Botas","Builds principales","Cuarto objeto"]],["boots","Botas",["Builds principales","Cuarto objeto"]],["mainBuilds","Builds principales",["Cuarto objeto","Quinto objeto","Sexto objeto"]],["fourth","Cuarto objeto",["Quinto objeto","Sexto objeto"]],["fifth","Quinto objeto",["Sexto objeto"]],["sixth","Sexto objeto",[]]];
+      const parseOpggSections=source=>{
+        const sections={};
+        for(const [key,label,stops] of opggTitles){
+          const block=afterLabel(source,label,stops);
+          sections[key]=[...new Set(imageNames(block))].map(name=>({name}));
+        }
+        return sections;
+      };
       try{
         const workerUrl=new URL("https://rustlogix-lol-api.gnavapalma1.workers.dev/api/lol/build");
-        workerUrl.searchParams.set("champion",champion);
-        workerUrl.searchParams.set("enemy",enemy);
+        workerUrl.searchParams.set("champion",champion);workerUrl.searchParams.set("enemy",enemy);
         workerUrl.searchParams.set("lane",({TOP:"top",JUNGLE:"jungle",MIDDLE:"middle",BOTTOM:"bottom",SUPPORT:"support"})[role]);
-        const response=await fetchWithTimeout(workerUrl.toString(),16000);
-        if(!response.ok)throw new Error("MetaBot/Worker respondió HTTP "+response.status);
-        const responseData=await response.json();
-        const pageText=responseData.metaBotText||"";
-        const opggText=responseData.opggText||"";
-        if(!pageText||pageText.length<300)throw new Error("MetaBot devolvió una página incompleta.");
-
-        const changesLabel="What "+champion+" Changes Against "+enemy;
-        const buildLabel="Best "+champion+" Build vs "+enemy;
-        const runesLabel="Best "+champion+" Runes vs "+enemy;
-        const changesBlock=afterLabel(pageText,changesLabel,[buildLabel]);
-        const buildBlock=afterLabel(pageText,buildLabel,[runesLabel]);
-        const runesBlock=afterLabel(pageText,runesLabel,["See this matchup","MetaBot Desktop","Plan your"]);
-
-        // Extrae cada conjunto inicial publicado por MetaBot y compara su porcentaje contra el rival.
-        const startChoices=[];
-        const startRegex=/Starting items/gi;
-        let startMatch;
-        while((startMatch=startRegex.exec(changesBlock))){
-          const previousStart=changesBlock.toLowerCase().lastIndexOf("starting items",startMatch.index-1);
-          const segmentStart=previousStart>=0?previousStart+"Starting items".length:0;
-          const images=imageNames(changesBlock.slice(segmentStart,startMatch.index));
-          const after=changesBlock.slice(startMatch.index,startMatch.index+260);
-          const rateMatch=after.match(new RegExp("vs\\s+"+enemy+"\\s+([\\d.]+)\\s*%","i"));
-          if(images.length)startChoices.push({items:images,rate:rateMatch?Number(rateMatch[1]):0});
-        }
-        const bestStart=startChoices.sort((x,y)=>y.rate-x.rate)[0];
-        const startingItems=(bestStart?.items||[]).map(name=>({name}));
-
-        const usualBuild=afterLabel(buildBlock,"Usual "+champion+" build",["Against "+enemy]);
-        const usualCoreItems=imageNames(usualBuild).slice(0,6).map(name=>({name}));
-        const againstBuild=afterLabel(buildBlock,"Against "+enemy,["Limited sample","Builds are ranked"]);
-        const coreNames=imageNames(againstBuild);
-        const coreItems=Array(6).fill(null);
-        coreNames.slice(0,6).forEach((name,index)=>coreItems[index]={name});
-
-        const againstRunes=afterLabel(runesBlock,"Against "+enemy,["See this matchup","MetaBot Desktop"]);
-        // MetaBot publica seis runas y tres fragmentos de atributos: son nueve elecciones válidas.
-        const runes=imageNames(againstRunes).slice(0,9).map(name=>({name}));
-
-        if(!coreItems.some(Boolean)&&!runes.length&&!startingItems.length){
-          throw new Error("MetaBot respondió, pero no publicó datos legibles para este enfrentamiento y línea.");
+        const response=await fetchWithTimeout(workerUrl.toString(),20000);
+        if(!response.ok)throw new Error("Worker respondió HTTP "+response.status);
+        const responseData=await response.json(),pageText=responseData.metaBotText||"",opggText=responseData.opggText||"";
+        const opggSections=parseOpggSections(opggText);
+        let startingItems=[],coreItems=Array(6).fill(null),usualCoreItems=[],runes=[];
+        if(pageText.length>=300){
+          const changesLabel="What "+champion+" Changes Against "+enemy,buildLabel="Best "+champion+" Build vs "+enemy,runesLabel="Best "+champion+" Runes vs "+enemy;
+          const changesBlock=afterLabel(pageText,changesLabel,[buildLabel]),buildBlock=afterLabel(pageText,buildLabel,[runesLabel]),runesBlock=afterLabel(pageText,runesLabel,["See this matchup","MetaBot Desktop","Plan your"]);
+          const startChoices=[];const startRegex=/Starting items/gi;let startMatch;
+          while((startMatch=startRegex.exec(changesBlock))){
+            const previousStart=changesBlock.toLowerCase().lastIndexOf("starting items",startMatch.index-1);
+            const segmentStart=previousStart>=0?previousStart+"Starting items".length:0;
+            const images=imageNames(changesBlock.slice(segmentStart,startMatch.index)),after=changesBlock.slice(startMatch.index,startMatch.index+260);
+            const rateMatch=after.match(new RegExp("vs\\s+"+enemy+"\\s+([\\d.]+)\\s*%","i"));
+            if(images.length)startChoices.push({items:images,rate:rateMatch?Number(rateMatch[1]):0});
+          }
+          const bestStart=startChoices.sort((x,y)=>y.rate-x.rate)[0];startingItems=(bestStart?.items||[]).map(name=>({name}));
+          const usualBuild=afterLabel(buildBlock,"Usual "+champion+" build",["Against "+enemy]);
+          usualCoreItems=imageNames(usualBuild).slice(0,6).map(name=>({name}));
+          const againstBuild=afterLabel(buildBlock,"Against "+enemy,["Limited sample","Builds are ranked"]);
+          imageNames(againstBuild).slice(0,6).forEach((name,index)=>coreItems[index]={name});
+          const againstRunes=afterLabel(runesBlock,"Against "+enemy,["See this matchup","MetaBot Desktop"]);
+          runes=imageNames(againstRunes).slice(0,9).map(name=>({name}));
         }
         const patchMatch=pageText.match(/\bPatch\s*[:：]?\s*(?:\n\s*)?(\d{2}\.\d{1,2})\b/i);
-        return {startingItems,coreItems,usualCoreItems,runes,opggSections,opggUrl:responseData.sources?.opgg||"https://op.gg/",opggStatus:responseData.opggStatus||"unavailable",url:page,source:"MetaBot · datos del enfrentamiento",patch:patchMatch?.[1]||"parche actual"};
+        return {startingItems,coreItems,usualCoreItems,runes,opggSections,opggUrl:responseData.sources?.opgg||"https://op.gg/",opggStatus:responseData.opggStatus||"unavailable",url:page,source:pageText.length>=300?"MetaBot · datos del enfrentamiento":"",patch:patchMatch?.[1]||"parche actual"};
       }catch(error){
-        console.warn("No se pudo leer la build específica de MetaBot:",champion,enemy,laneKey,error);
-        return empty;
+        console.warn("No se pudieron consultar las fuentes de la build:",champion,enemy,laneKey,error);
+        return {...empty,error:String(error?.message||error)};
       }
     }
     async function getMetaStartingItems(champion,laneKey){
@@ -762,11 +729,13 @@ async function loadLolChampions(){
           return '<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">OP.GG · '+escapeHTML(enemy.toUpperCase())+'</div><h4>'+label+'</h4><p class="lol-matchup-build-muted">'+note+'</p><ul class="lol-matchup-item-list">'+rows+'</ul></article>';
         }).join("");
         const opggNotice=opggHasItems?'<p class="lol-matchup-build-muted">Objetos: OP.GG · enfrentamiento '+escapeHTML(champion)+' contra '+escapeHTML(enemy)+'.</p>':'<p class="lol-matchup-build-muted">OP.GG no entregó una lista de objetos legible para este enfrentamiento. No sustituimos esos datos por una build general.</p>';
-        if(!hasItems&&!hasUsualItems&&!hasStarting&&!hasRunes&&!opggHasItems){
-          current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">No se pudieron interpretar los datos específicos de MetaBot. No mostraremos una build general como si fuera de este rival.</p><a class="lol-matchup-source" href="'+escapeHTML(build.url)+'" target="_blank" rel="noopener noreferrer">ABRIR EN METABOT ↗</a>';
+        if(!opggHasItems&&!hasRunes&&!hasItems&&!hasUsualItems&&!hasStarting){
+          current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">Las fuentes no entregaron datos de objetos o runas verificables para este enfrentamiento. No mostraremos una build general como si fuera específica del rival.</p><div class="lol-matchup-source-links"><a class="lol-matchup-source" href="'+escapeHTML(build.opggUrl||"https://op.gg/")+'" target="_blank" rel="noopener noreferrer">CONSULTAR OBJETOS EN OP.GG ↗</a> <a class="lol-matchup-source" href="'+escapeHTML(build.url)+'" target="_blank" rel="noopener noreferrer">CONSULTAR MATCHUP EN METABOT ↗</a></div>';
           return;
         }
-        current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+notice+opggNotice+opggCards+startCard+coreCard+runeCard+'<div class="lol-matchup-source-links"><a class="lol-matchup-source" href="'+escapeHTML(build.opggUrl||"https://op.gg/")+'" target="_blank" rel="noopener noreferrer">VER OBJETOS EN OP.GG ↗</a> <a class="lol-matchup-source" href="'+escapeHTML(build.url)+'" target="_blank" rel="noopener noreferrer">VER RUNAS Y MATCHUP EN METABOT ↗</a></div>';
+        const itemCards=opggHasItems?opggCards:(startCard+coreCard);
+        const sourceNotice='<p class="lol-matchup-build-muted">Objetos: '+(opggHasItems?'OP.GG · datos filtrados por rival.':'MetaBot · datos disponibles de esta fuente.')+' Runas: '+(hasRunes?'MetaBot.':'sin datos legibles de MetaBot.')+'</p>';
+        current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+sourceNotice+itemCards+runeCard+'<div class="lol-matchup-source-links"><a class="lol-matchup-source" href="'+escapeHTML(build.opggUrl||"https://op.gg/")+'" target="_blank" rel="noopener noreferrer">VER OBJETOS EN OP.GG ↗</a> <a class="lol-matchup-source" href="'+escapeHTML(build.url)+'" target="_blank" rel="noopener noreferrer">VER RUNAS Y MATCHUP EN METABOT ↗</a></div>';
       }catch(error){
         console.error("Error leyendo la build de MetaBot:",error);
         current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(champion.toUpperCase())+' VS '+escapeHTML(enemy.toUpperCase())+'</small></div><p class="lol-matchup-build-muted">No se pudieron leer los datos específicos de MetaBot. No se mostrarán builds generales de otros enfrentamientos.</p>';
