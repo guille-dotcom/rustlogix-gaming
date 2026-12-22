@@ -446,11 +446,38 @@ async function loadLolChampions(){
         const sections={};
         for(const [key,label,stops] of opggTitles){
           const block=afterLabel(source,label,stops);
-          const names=[...new Set(imageNames(block))].filter(name=>{
-            const normalized=normalizeLolItemName(name);
-            return lolItemCatalog.has(normalized)||matchupItemAliases[normalized];
-          });
-          sections[key]=names.slice(0,limits[key]||6).map(name=>({name}));
+          const records=[];
+          let pending=[],statBuffer="";
+          const flush=()=>{
+            if(!pending.length)return;
+            const percentages=[...statBuffer.matchAll(/(\\d{1,3}(?:[.,]\\d+)?)\\s*%/g)].map(m=>Number(m[1].replace(",",".")));
+            const gamesMatch=statBuffer.match(/([\\d,\\.]+)\\s*(?:games|partidas|matches)/i);
+            const games=gamesMatch?Number(gamesMatch[1].replace(/,/g,"")):0;
+            const labeled=statBuffer.match(/(?:win\\s*rate|victorias|porcentaje de victorias)[^\\d]{0,24}(\\d{1,3}(?:[.,]\\d+)?)\\s*%/i);
+            const winRate=labeled?Number(labeled[1].replace(",",".")):percentages.length>=2?percentages[percentages.length-1]:null;
+            const names=[...new Set(pending)].filter(name=>{
+              const normalized=normalizeLolItemName(name);
+              return lolItemCatalog.has(normalized)||matchupItemAliases[normalized];
+            });
+            if(names.length&&winRate!==null&&winRate>=0&&winRate<=100)records.push({items:names,winRate,games});
+            pending=[];statBuffer="";
+          };
+          const chunks=block.split(/(?=Image:\\s*)/i).filter(Boolean);
+          for(const chunk of chunks){
+            const imageMatch=chunk.match(/^Image:\\s*([^\\r\\n]+)/i);
+            if(imageMatch){
+              const name=cleanMetaName(imageMatch[1]);
+              if(name&&!/^(image|icon|loading)$/i.test(name)&&!/^https?:/i.test(name))pending.push(name);
+              statBuffer+=" "+chunk.replace(/^Image:\\s*[^\\r\\n]+/i," ");
+            }else statBuffer+=" "+chunk;
+            const hasLabeledWinRate=/(?:win\\s*rate|victorias|porcentaje de victorias)/i.test(statBuffer);
+            const percentCount=[...statBuffer.matchAll(/\\d{1,3}(?:[.,]\\d+)?\\s*%/g)].length;
+            if((hasLabeledWinRate||percentCount>=2)&&/(?:games|partidas|matches)/i.test(statBuffer))flush();
+          }
+          if(pending.length)flush();
+          records.sort((a,b)=>b.winRate-a.winRate||b.games-a.games);
+          const best=records[0];
+          sections[key]=best?best.items.slice(0,limits[key]||6).map(name=>({name,winRate:best.winRate,games:best.games})):[];
         }
         return sections;
       };
