@@ -162,7 +162,6 @@
       }
       currentSkins = all;
       renderSkins();
-      skinsCount.textContent = all.length + " SKINS EN EL CATÁLOGO";
       status.textContent = "Catálogo cargado. Los precios se muestran en USD.";
     } catch (error) {
       skinsGrid.innerHTML = '<div class="skins-empty">No se pudieron cargar las skins. ' + escapeHtml(error.message) + '</div>';
