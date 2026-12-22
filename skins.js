@@ -38,7 +38,11 @@
     "ak-47": "Assault Rifle",
     "rifle de asalto": "Assault Rifle",
     "mp5": "MP5A4",
-    "tommy": "Thompson"
+    "tommy": "Thompson",
+    "arco": "bow",
+    "arco de caza": "Hunting Bow",
+    "arco compuesto": "Compound Bow",
+    "ballesta": "Crossbow"
   };
 
   let currentItem = null;
@@ -78,7 +82,10 @@
       "Large Wooden Box": "Caja grande de madera",
       "Assault Rifle": "Rifle de asalto (AK-47)",
       "MP5A4": "MP5",
-      "Thompson": "Thompson"
+      "Thompson": "Thompson",
+      "Hunting Bow": "Arco de caza",
+      "Compound Bow": "Arco compuesto",
+      "Crossbow": "Ballesta"
     };
     return translations[itemName(item)] || itemName(item);
   }
