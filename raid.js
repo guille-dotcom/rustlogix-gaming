@@ -92,6 +92,8 @@ const EXTRA_COUNTS={"wood-wall":{hv:9,f1:189,he40:8,mlrs:1,propaneCatapult:2},"s
 // Combinaciones mixtas verificadas para el lado fuerte/exterior.
 // Se mantienen solo objetivos con coincidencia clara entre el catálogo y la referencia.
 const MIXED_RAID_COMBOS = {
+ "sheet-door":[{propaneDeployed:1,ammo:8},{rocket:1,ammo:8}],
+ "sheet-double":[{propaneDeployed:1,ammo:8},{rocket:1,ammo:8}],
  "stone-wall":{c4:1,ammo:84},
  "metal-wall":{c4:3,ammo:70},
  "armored-wall":{c4:7,ammo:30},
@@ -321,8 +323,9 @@ function renderCompare(){
   let note=e.id==="ammo"?"Requiere arma compatible":e.id==="satchel"||e.id==="beancan"?"Puede fallar (dud)":e.id==="propaneDeployed"?"Requiere bombona vacía y banco de trabajo nivel 2":"";
   return {e,count,cost,note,mats};
  }).filter(Boolean);
- const combo=MIXED_RAID_COMBOS[item.id];
- if(combo){
+ const comboSet=MIXED_RAID_COMBOS[item.id];
+ const combos=Array.isArray(comboSet)?comboSet:(comboSet?[comboSet]:[]);
+ for(const combo of combos){
   const totals={sulfur:0,gunpowder:0,charcoal:0,lowGrade:0,components:[]};
   const componentTotals={};
   const parts=[];
@@ -335,7 +338,7 @@ function renderCompare(){
    parts.push(fmt(count)+" "+explosive.name);
   }
   totals.components=Object.entries(componentTotals);
-  methods.push({e:{id:"mixed",name:"Combinación: "+parts.join(" + ")},count:parts.join(" + "),cost:totals.sulfur,note:"Combinación mixta verificada · lado fuerte",mats:totals});
+  if(parts.length>1)methods.push({e:{id:"mixed",name:"Combinación: "+parts.join(" + ")},count:parts.join(" + "),cost:totals.sulfur,note:"Combinación mixta · daño por objetivo contrastado",mats:totals});
  }
  methods.sort((a,b)=>a.cost-b.cost||a.e.name.localeCompare(b.e.name));
  compareBody.innerHTML=methods.length?methods.map(({e,count,cost,note,mats},index)=>
