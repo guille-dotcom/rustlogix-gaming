@@ -6,27 +6,37 @@
 <title>Prueba Skin Lab — RustLogix</title>
 <link rel="stylesheet" href="styles.css?v=32">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#090d12;color:#eef2f6;font-family:Inter,Arial,sans-serif}
-main{max-width:1500px;margin:auto;padding:34px 4vw 60px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid #ffffff20;padding-bottom:22px}
-h1{font-size:clamp(32px,5vw,58px);margin:8px 0;font-weight:900;letter-spacing:-1.5px}h1 span{color:#d9ff38}
-p{color:#aab4c0;line-height:1.65;font-size:13px;max-width:850px}
-a.btn{display:inline-block;background:#d9ff38;color:#111;padding:12px 16px;border-radius:4px;text-decoration:none;font-weight:900;font-size:11px;letter-spacing:.5px}
-.viewer{margin-top:22px;border:1px solid #ffffff25;border-radius:8px;overflow:hidden;background:#111820}
-.viewer iframe{display:block;width:100%;height:min(82vh,900px);min-height:620px;border:0;background:#fff}
-.note{margin-top:14px;padding:14px;border:1px solid #ffffff20;border-radius:6px;background:#111820}
-@media(max-width:650px){main{padding:24px 4vw}.viewer iframe{height:75vh;min-height:560px}}
+*{box-sizing:border-box}
+body{margin:0;background:#090d12;color:#eef2f6;font-family:Inter,Arial,sans-serif}
+main{max-width:1100px;margin:auto;padding:48px 5vw 70px}
+.top{border-bottom:1px solid #ffffff20;padding-bottom:24px}
+.kicker{color:#d9ff38;font-size:10px;font-weight:900;letter-spacing:2px}
+h1{font-size:clamp(34px,6vw,64px);margin:12px 0;font-weight:900;letter-spacing:-1.5px}
+h1 span{color:#d9ff38}
+p{color:#aab4c0;line-height:1.7;font-size:14px;max-width:800px}
+.panel{margin-top:28px;padding:clamp(22px,5vw,48px);border:1px solid #ffffff20;border-radius:10px;background:linear-gradient(145deg,#151e28,#0e141c)}
+.status{display:inline-block;padding:7px 10px;border:1px solid #d9ff3855;border-radius:4px;color:#d9ff38;font-size:10px;font-weight:900;letter-spacing:1px}
+.panel h2{font-size:clamp(22px,3vw,32px);margin:18px 0 8px}
+a.btn{display:inline-block;margin-top:18px;background:#d9ff38;color:#111;padding:16px 22px;border-radius:4px;text-decoration:none;font-weight:900;font-size:12px;letter-spacing:.6px}
+a.back{display:inline-block;margin-top:26px;color:#d9ff38;text-decoration:none;font-size:13px}
+.small{font-size:12px;color:#7f8b98}
 </style>
 </head>
 <body>
 <main>
 <header class="top">
-<div><div style="color:#d9ff38;font-size:10px;font-weight:900;letter-spacing:2px">RUSTLOGIX · LABORATORIO</div><h1>PRUEBA <span>SKIN LAB.</span></h1><p>Prueba independiente del visor de Rust Wiki. Esta página no modifica el vestidor original ni sustituye el personaje male-frank de RustLogix.</p></div>
-<a class="btn" href="https://rust.wiki/skin-lab" target="_blank" rel="noopener">ABRIR SKIN LAB EN OTRA PESTAÑA ↗</a>
+<div class="kicker">RUSTLOGIX · LABORATORIO</div>
+<h1>PRUEBA <span>SKIN LAB.</span></h1>
+<p>Evaluación independiente de Rust Wiki Skin Lab. Esta prueba no modifica el vestidor original ni sustituye el personaje male-frank de RustLogix.</p>
 </header>
-<div class="viewer"><iframe src="https://rust.wiki/skin-lab" title="Rust Wiki Skin Lab" loading="eager" allow="fullscreen; clipboard-read; clipboard-write"></iframe></div>
-<div class="note"><strong>¿No aparece el visor?</strong><p>Puede que Rust Wiki impida mostrar su página dentro de otra web. En ese caso, usa el botón superior para abrirlo directamente. La prueba sirve para evaluar el sistema de equipamiento; todavía no significa que las prendas sean compatibles con nuestro archivo GLB de male-frank.</p></div>
-<p><a href="vestidor.html" style="color:#d9ff38">← Volver al vestidor original de RustLogix</a></p>
+<section class="panel">
+<div class="status">ACCESO EXTERNO</div>
+<h2>Skin Lab se abre directamente en Rust Wiki</h2>
+<p>Rust Wiki bloquea la carga de su visor dentro de otras páginas, por eso no puede mostrarse aquí integrado. Para utilizarlo, abre el laboratorio en una pestaña independiente.</p>
+<a class="btn" href="https://rust.wiki/skin-lab" target="_blank" rel="noopener noreferrer">ABRIR RUST WIKI SKIN LAB ↗</a>
+<p class="small">La compatibilidad de las prendas de Skin Lab con nuestro modelo GLB male-frank todavía debe comprobarse; abrir la herramienta no garantiza esa compatibilidad.</p>
+</section>
+<a class="back" href="vestidor.html">← Volver al vestidor original de RustLogix</a>
 </main>
 </body>
 </html>
