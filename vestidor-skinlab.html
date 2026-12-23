@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RustLogix · Skin Lab conectado</title>
+<style>
+:root{color-scheme:dark;--bg:#090d12;--panel:#121a23;--line:#273442;--muted:#9aa8b7;--lime:#d9ff38}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#eef3f8;font-family:Inter,Arial,sans-serif}
+main{max-width:1180px;margin:auto;padding:34px 22px 70px}
+header{border-bottom:1px solid var(--line);padding-bottom:22px}
+.kicker{font-size:10px;font-weight:900;letter-spacing:2px;color:var(--lime)}
+h1{font-size:clamp(32px,5vw,54px);letter-spacing:-1.5px;margin:12px 0}
+h1 span{color:var(--lime)}
+p{color:var(--muted);line-height:1.65;font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:18px;margin-top:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:20px;min-width:0}
+h2{font-size:17px;margin:0 0 14px}
+label{display:block;color:#b8c4d0;font-size:11px;font-weight:800;letter-spacing:.5px;margin:14px 0 7px}
+input,select{width:100%;background:#0b1118;color:#eef3f8;border:1px solid #344454;border-radius:5px;padding:12px;font-size:14px;outline:none}
+input:focus,select:focus{border-color:var(--lime)}
+button,.button{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:5px;background:var(--lime);color:#11170a;font-weight:900;font-size:11px;letter-spacing:.5px;padding:13px 15px;cursor:pointer;text-decoration:none}
+button.secondary,.button.secondary{background:#263442;color:#eef3f8;border:1px solid #405163}
+button:disabled{opacity:.45;cursor:wait}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.status{font-size:12px;color:var(--muted);margin-top:12px;min-height:18px}
+.status.good{color:#b7ed71}.status.bad{color:#ff9b9b}
+.itemlist{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto;margin-top:12px}
+.item{display:flex;justify-content:space-between;gap:12px;text-align:left;width:100%;background:#0b1118;color:#eaf0f5;border:1px solid #263544;padding:11px;border-radius:5px}
+.item.active{border-color:var(--lime);background:#1b261b}
+.item small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.count{color:var(--lime);font-size:11px;white-space:nowrap}
+.result{margin-top:16px;border:1px solid var(--line);border-radius:6px;padding:14px;background:#0b1118;overflow-wrap:anywhere}
+.result pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c9d5df;font-size:11px;line-height:1.5;max-height:280px;overflow:auto}
+.pill{display:inline-block;border:1px solid #50603a;color:var(--lime);border-radius:4px;padding:6px 8px;font-size:10px;font-weight:900;letter-spacing:.6px}
+.note{font-size:11px;color:#81909e}
+.back{display:inline-block;margin-top:24px;color:var(--lime);text-decoration:none;font-size:13px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.itemlist{max-height:300px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="kicker">RUSTLOGIX · LABORATORIO INDEPENDIENTE</div>
+<h1>SKIN LAB <span>CONNECT.</span></h1>
+<p>Prueba aislada conectada a la API de Rust Wiki. Permite explorar el catálogo, introducir un ID de skin, validar el conjunto con las reglas de Skin Lab y abrir el visor oficial. No modifica el vestidor 3D original.</p>
+</header>
+
+<div class="layout">
+<section class="panel">
+<h2>1. Catálogo de prendas</h2>
+<label for="search">BUSCAR PRENDA</label>
+<input id="search" placeholder="Ej. metal facemask, hoodie...">
+<label for="group">CATEGORÍA</label>
+<select id="group">
+<option value="">Todas las categorías</option>
+<option value="clothing">Ropa</option>
+<option value="weapon">Armas</option>
+<option value="deployable">Desplegables</option>
+</select>
+<div class="status" id="catalogStatus">Conectando con el catálogo…</div>
+<div class="itemlist" id="items"></div>
+</section>
+
+<section class="panel">
+<h2>2. Validar una skin en el personaje</h2>
+<div class="pill" id="selectedName">NINGUNA PRENDA SELECCIONADA</div>
+<p id="selectedInfo">Selecciona una prenda del catálogo. Después introduce el ID numérico de una skin 3D.</p>
+<label for="skinId">ID DE SKIN</label>
+<input id="skinId" inputmode="numeric" placeholder="Ej. 20082" value="20082">
+<label for="body">CUERPO</label>
+<select id="body"><option value="male">Masculino</option></select>
+<label for="face">ROSTRO</label>
+<select id="face"><option value="Frank">Frank</option></select>
+<div class="actions">
+<button id="validate" disabled>VALIDAR CONJUNTO</button>
+<button id="openViewer" class="secondary" disabled>ABRIR VISOR 3D ↗</button>
+</div>
+<div class="status" id="validationStatus">Selecciona una prenda para comenzar.</div>
+<div class="result" id="result" hidden>
+<strong id="resultTitle">Resultado</strong>
+<div id="resultSummary"></div>
+<pre id="resultJson"></pre>
+</div>
+<p class="note">El visor 3D oficial se abre en otra pestaña porque Rust Wiki no permite incrustarlo dentro de RustLogix. El renderizador de imágenes de su API está respondiendo 503, así que esta prueba utiliza su visor interactivo.</p>
+</section>
+</div>
+<a class="back" href="vestidor.html">← Volver al vestidor original</a>
+</main>
+
+<script>
+(() => {
+  const API = "https://rustlogix-api.gnavapalma1.workers.dev/api/skin-lab";
+  const $ = id => document.getElementById(id);
+  let catalog = [];
+  let selected = null;
+  let viewerUrl = "";
+
+  function status(id, message, type="") {
+    const el = $(id);
+    el.textContent = message;
+    el.className = "status " + type;
+  }
+
+  async function api(path) {
+    const response = await fetch(API + path, {headers:{Accept:"application/json"}});
+    const data = await response.json();
+    if (!response.ok || data.error) {
+      throw new Error(data.error || ("HTTP " + response.status));
+    }
+    return data;
+  }
+
+  function renderItems() {
+    const q = $("search").value.trim().toLowerCase();
+    const group = $("group").value;
+    const filtered = catalog.filter(item => {
+      const text = (item.name + " " + item.shortname).toLowerCase();
+      return (!q || text.includes(q)) && (!group || item.group === group);
+    });
+    $("items").replaceChildren();
+    filtered.forEach(item => {
+      const button = document.createElement("button");
+      button.className = "item" + (selected?.shortname === item.shortname ? " active" : "");
+      button.innerHTML = '<span></span><span class="count"></span>';
+      button.querySelector("span").textContent = item.name;
+      const small = document.createElement("small");
+      small.textContent = item.shortname + " · " + (item.slot_name || "Sin slot");
+      button.querySelector("span").appendChild(small);
+      button.querySelector(".count").textContent = (item.skins_in_3d ?? 0) + " skins";
+      button.addEventListener("click", () => chooseItem(item));
+      $("items").appendChild(button);
+    });
+    if (!filtered.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "No hay prendas que coincidan con la búsqueda.";
+      $("items").appendChild(empty);
+    }
+    status("catalogStatus", filtered.length + " de " + catalog.length + " prendas visibles.", "good");
+  }
+
+  function chooseItem(item) {
+    selected = item;
+    $("selectedName").textContent = item.name.toUpperCase();
+    $("selectedInfo").textContent = item.shortname + " · Slot: " + item.slot_name + " · " + item.skins_in_3d + " skins 3D registradas. Introduce el ID de la skin que quieras comprobar.";
+    $("validate").disabled = false;
+    $("openViewer").disabled = true;
+    viewerUrl = "";
+    $("result").hidden = true;
+    status("validationStatus", "Prenda seleccionada. Introduce un ID de skin y valida el conjunto.");
+    renderItems();
+  }
+
+  async function loadCatalog() {
+    try {
+      status("catalogStatus", "Descargando las 254 prendas…");
+      const first = await api("/items?page=1&per_page=200");
+      catalog = first.results || [];
+      if ((first.pages || 1) > 1) {
+        const pages = await Promise.all(
+          Array.from({length:first.pages - 1}, (_, i) =>
+            api("/items?page=" + (i + 2) + "&per_page=200")
+          )
+        );
+        pages.forEach(page => catalog.push(...(page.results || [])));
+      }
+      renderItems();
+      status("catalogStatus", catalog.length + " prendas cargadas · " + (first.skins_in_3d_total || "—") + " skins 3D.", "good");
+      const initial = catalog.find(item => item.shortname === "metal.facemask");
+      if (initial) chooseItem(initial);
+    } catch (error) {
+      status("catalogStatus", "No se pudo cargar el catálogo: " + error.message, "bad");
+    }
+  }
+
+  $("search").addEventListener("input", renderItems);
+  $("group").addEventListener("change", renderItems);
+
+  $("validate").addEventListener("click", async () => {
+    if (!selected) return;
+    const skin = $("skinId").value.trim();
+    if (!/^\d+$/.test(skin)) {
+      status("validationStatus", "Introduce un ID numérico de skin.", "bad");
+      return;
+    }
+    $("validate").disabled = true;
+    $("openViewer").disabled = true;
+    $("result").hidden = true;
+    status("validationStatus", "Validando con las reglas oficiales de Skin Lab…");
+    try {
+      const pieces = selected.shortname + ":" + skin;
+      const query = new URLSearchParams({
+        pieces,
+        body: $("body").value,
+        face: $("face").value
+      });
+      const data = await api("/outfit?" + query.toString());
+      viewerUrl = data.viewer_url || "";
+      $("result").hidden = false;
+      $("resultTitle").textContent = data.valid ? "Conjunto válido" : "La API ha devuelto observaciones";
+      const slot = (data.slots || []).map(x =>
+        x.name + (x.skin ? " · " + x.skin : "") + " · " + x.slot_name
+      ).join("\n");
+      $("resultSummary").textContent =
+        "Válido: " + (data.valid ? "Sí" : "No") +
+        " · Precio total: " + (data.total_price ?? "No disponible") +
+        " · Conflictos: " + ((data.clashes || []).length) +
+        " · Errores: " + ((data.errors || []).length) +
+        (slot ? "\n" + slot : "");
+      $("resultJson").textContent = JSON.stringify(data, null, 2);
+      $("openViewer").disabled = !viewerUrl;
+      status("validationStatus", viewerUrl ? "Validación completada. El visor oficial está listo para abrirse." : "Validación completada, pero la API no devolvió viewer_url.", viewerUrl ? "good" : "bad");
+    } catch (error) {
+      status("validationStatus", "Error al validar: " + error.message, "bad");
+    } finally {
+      $("validate").disabled = false;
+    }
+  });
+
+  $("openViewer").addEventListener("click", () => {
+    if (viewerUrl) window.open(viewerUrl, "_blank", "noopener,noreferrer");
+  });
+
+  loadCatalog();
+})();
+</script>
+</body>
+</html>
