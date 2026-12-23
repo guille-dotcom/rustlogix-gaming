@@ -728,3 +728,21 @@ body.lol-modal-open{overflow:hidden}
 .lol-matchup-rune-group .lol-matchup-item-icon{width:31px;height:31px;flex-basis:31px}
 .lol-matchup-rune-group .lol-matchup-item-order{font-size:8px}
 @media(max-width:900px){.lol-matchup-rune-groups{grid-template-columns:1fr}}
+
+
+/* Counters OP.GG dentro de la ficha de campeón */
+.lol-opgg-counter-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0;color:#9fa7b7;font-size:9px;font-weight:800;letter-spacing:.8px}
+.lol-opgg-counter-heading a{color:#d8c18b;text-decoration:underline;text-underline-offset:3px}
+.lol-opgg-counter-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.lol-opgg-counter-columns>section{min-width:0}
+.lol-opgg-counter-columns h5{margin:8px 0;color:#d8c18b;font-size:10px;letter-spacing:1px}
+.lol-opgg-counter-list{display:grid;gap:5px}
+.lol-opgg-counter{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;padding:7px;border:1px solid #ffffff14;border-radius:4px;background:#ffffff05;color:#f0f1f4;text-align:left;cursor:pointer}
+.lol-opgg-counter:hover{border-color:#c8ad72;background:#c8ad7210}
+.lol-opgg-counter img{width:34px;height:34px;border-radius:3px}
+.lol-opgg-counter-name{display:grid;gap:3px;min-width:0}
+.lol-opgg-counter-name b{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lol-opgg-counter-name small{font-size:9px;color:#929aaa}
+.lol-opgg-counter>strong{font-size:11px;color:#d8c18b;font-variant-numeric:tabular-nums}
+.lol-guide-block .lol-guide-muted{font-size:9px;color:#929aaa}
+@media(max-width:520px){.lol-opgg-counter-columns{grid-template-columns:1fr}}
