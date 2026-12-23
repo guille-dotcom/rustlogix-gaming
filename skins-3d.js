@@ -13,7 +13,7 @@ async function open({canvas,status,skinName,shortName}){
  try{
   const list=await getIndex(),same=list.filter(x=>norm(x.displayName)===norm(skinName));
   const item=norm(shortName);
-  const record=same.find(x=>norm(x.itemShortName)===item&&x.modelUrls?.length)||same.find(x=>x.modelUrls?.length);
+  const record=same.find(x=>norm(x.itemShortName)===item&&x.modelUrls?.length)||null;
   if(!record){status.textContent="Esta skin todavía no tiene un modelo 3D disponible.";return false;}
   status.textContent="Cargando modelo 3D…";
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
