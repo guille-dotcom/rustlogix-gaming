@@ -365,7 +365,7 @@ async function loadLolChampions(){
         if(!key)return null;
         return champions.filter(candidate=>{
           const name=compact(candidate.name),localized=compact(candidate.nameEs);
-          return key===name||key===localized||key.endsWith(name)||key.endsWith(localized);
+          return key===name||key===localized||key.includes(name)||key.includes(localized);
         }).sort((a,b)=>Math.max(compact(b.name).length,compact(b.nameEs).length)-Math.max(compact(a.name).length,compact(a.nameEs).length))[0]||null;
       };
       const records=[],seen=new Set();
