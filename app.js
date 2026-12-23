@@ -1003,12 +1003,13 @@ async function loadLolChampions(){
         const compact=value=>normalize(value).replace(/[^a-z0-9]/g,"");
         const resolveName=raw=>{
           const source=String(raw||"");
-          const imageAlt=source.match(/!?\[\s*Image:\s*([^\]]+)\]\([^)]*\)/i);
-          const explicitImage=source.match(/Image:\s*([A-Za-zÀ-ÿ'&. -]+)/i);
-          const cleaned=(imageAlt?.[1]||explicitImage?.[1]||source)
+          const imageAlt=source.match(/!?\[\s*(?:Image:\s*)?([^\]]+?)\s*\]\([^)]*\)/i);
+          const specialImage=source.match(/Image:\s*([^†】]+?)(?:†|】|$)/i);
+          const cleaned=(imageAlt?.[1]||specialImage?.[1]||source)
+            .replace(/【[^】]*】/g," ")
             .replace(/!?(?:\[[^\]]*\])\([^)]*\)/g," ")
             .replace(/<[^>]+>/g," ")
-            .replace(/Image:/gi," ")
+            .replace(/^Image:\s*/i,"")
             .replace(/^[*•#\-\s]+/,"")
             .replace(/\s+/g," ").trim();
           const key=compact(cleaned);
@@ -1023,18 +1024,18 @@ async function loadLolChampions(){
           const candidate=resolveName(lines[i]);
           if(!candidate||candidate.id===ch.id||seen.has(candidate.id))continue;
           let rate=null,games=null,rateLine=-1;
-          for(let j=i+1;j<Math.min(lines.length,i+8);j++){
-            const clean=lines[j].replace(/[*_\x60]/g,"").replace(/^[-•>\s]+/,"").trim();
-            const rateMatch=clean.match(/^(\d{1,3}(?:[.,]\d+)?)\s*%$/);
-            if(rateMatch){rate=Number(rateMatch[1].replace(",", "."));rateLine=j;break;}
-            if(resolveName(lines[j]))break;
+          for(let j=i;j<Math.min(lines.length,i+10);j++){
+            const clean=lines[j].replace(/[*_\x60]/g," ").replace(/,/g,"").trim();
+            const rateMatch=clean.match(/(?:^|\s)(\d{1,3}(?:\.\d+)?)\s*%(?:\s|$)/);
+            if(rateMatch){rate=Number(rateMatch[1]);rateLine=j;break;}
+            if(j>i&&resolveName(lines[j]))break;
           }
           if(rateLine>=0){
-            for(let k=rateLine+1;k<Math.min(lines.length,rateLine+5);k++){
-              const clean=lines[k].replace(/[*_\x60]/g,"").replace(/^[-•>\s]+/,"").replace(/,/g,"").trim();
-              const gameMatch=clean.match(/^(\d{1,3}(?:\.\d{3})*|\d+)$/);
-              if(gameMatch){games=Number(clean.replace(/\./g,""));break;}
-              if(resolveName(lines[k]))break;
+            for(let k=rateLine;k<Math.min(lines.length,rateLine+6);k++){
+              const clean=lines[k].replace(/[*_\x60]/g," ").replace(/,/g,"").trim();
+              const gameMatch=clean.match(/(?:^|\s)(\d{1,7})(?:\s|$)/);
+              if(gameMatch){games=Number(gameMatch[1]);if(games>100)break;games=null;}
+              if(k>rateLine&&resolveName(lines[k]))break;
             }
           }
           if(rate!==null&&rate>=0&&rate<=100&&Number.isFinite(games)&&games>0){
@@ -1042,7 +1043,7 @@ async function loadLolChampions(){
             seen.add(candidate.id);
           }
         }
-        if(!records.length)throw new Error("OP.GG respondió, pero no se pudieron reconocer sus filas de campeones, win rate y partidas para "+ch.nameEs+".");
+        if(!records.length)throw new Error("OP.GG respondió, pero su formato no permitió leer las filas de campeones, porcentajes y partidas para "+ch.nameEs+".");
         const weak=records.filter(item=>item.winRate<50).sort((a,b)=>a.winRate-b.winRate||b.games-a.games).slice(0,5);
         const strong=records.filter(item=>item.winRate>50).sort((a,b)=>b.winRate-a.winRate||b.games-a.games).slice(0,5);
         const patchMatch=markdown.match(/^#\s+.+?Patch\s+([0-9.]+)/im);
