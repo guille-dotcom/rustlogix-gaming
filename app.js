@@ -348,40 +348,51 @@ async function loadLolChampions(){
       const response=await fetchWithTimeout("https://r.jina.ai/"+sourceUrl,20000);
       if(!response.ok)throw new Error("OP.GG no respondió (HTTP "+response.status+").");
       const markdown=await response.text();
-      const lines=markdown.split(String.fromCharCode(10)).map(line=>line.trim()).filter(Boolean);
-      const compact=value=>normalize(value).replace(new RegExp("[^a-z0-9]","g"),"");
+      const lines=markdown.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+      const compact=value=>normalize(value).replace(/[^a-z0-9]/g,"");
       const resolveName=raw=>{
-        const key=compact(raw);
+        const source=String(raw||"");
+        const special=source.match(/Image:\s*([^†】\]]+?)(?:†|】|\]|$)/i);
+        const markdownImage=source.match(/!?\[\s*(?:Image:\s*)?([^\]]+?)\s*\]\([^)]*\)/i);
+        const cleaned=(special?.[1]||markdownImage?.[1]||source)
+          .replace(/【[^】]*】/g," ")
+          .replace(/!?\[[^\]]*\]\([^)]*\)/g," ")
+          .replace(/<[^>]+>/g," ")
+          .replace(/^Image:\s*/i,"")
+          .replace(/^[*•#\-\s]+/,"")
+          .replace(/\s+/g," ").trim();
+        const key=compact(cleaned);
+        if(!key)return null;
         return champions.filter(candidate=>{
           const name=compact(candidate.name),localized=compact(candidate.nameEs);
           return key===name||key===localized||key.endsWith(name)||key.endsWith(localized);
-        }).sort((a,b)=>Math.max(b.name.length,b.nameEs.length)-Math.max(a.name.length,a.nameEs.length))[0]||null;
+        }).sort((a,b)=>Math.max(compact(b.name).length,compact(b.nameEs).length)-Math.max(compact(a.name).length,compact(a.nameEs).length))[0]||null;
       };
       const records=[],seen=new Set();
       for(let i=0;i<lines.length;i++){
-        if(!lines[i].toLowerCase().startsWith("image:"))continue;
-        const raw=lines[i].slice(6).replace(/\[[^\]]*\]/g," ").trim();
-        const candidate=resolveName(raw);
-        if(!candidate||candidate.name===champion||seen.has(candidate.id))continue;
-        let rate=null,games=null;
-        for(let j=i+1;j<Math.min(lines.length,i+9);j++){
-          if(lines[j].toLowerCase().startsWith("image:"))break;
-          if(lines[j].includes("%")){
-            const parsed=Number(lines[j].replace("%","").replace(",",".").trim());
-            if(Number.isFinite(parsed)&&parsed>=0&&parsed<=100){
-              rate=parsed;
-              for(let k=j+1;k<Math.min(lines.length,j+4);k++){
-                if(lines[k].toLowerCase().startsWith("image:"))break;
-                const digits=lines[k].replace(/[,.]/g,"").trim();
-                if(digits&&/^\d+$/.test(digits)){games=Number(digits);break;}
-              }
-              break;
-            }
+        const candidate=resolveName(lines[i]);
+        if(!candidate||compact(candidate.name)===compact(champion)||seen.has(candidate.id))continue;
+        let rate=null,games=null,rateLine=-1;
+        for(let j=i+1;j<Math.min(lines.length,i+10);j++){
+          const clean=lines[j].replace(/[*_\x60]/g," ").replace(/,/g,"").trim();
+          const match=clean.match(/(?:^|\s)(\d{1,3}(?:\.\d+)?)\s*%(?:\s|$)/);
+          if(match){rate=Number(match[1]);rateLine=j;break;}
+          if(resolveName(lines[j]))break;
+        }
+        if(rateLine>=0){
+          for(let k=rateLine+1;k<Math.min(lines.length,rateLine+6);k++){
+            const clean=lines[k].replace(/[*_\x60]/g," ").replace(/,/g,"").trim();
+            const match=clean.match(/^(\d{1,7})$/);
+            if(match){games=Number(match[1]);break;}
+            if(resolveName(lines[k]))break;
           }
         }
-        if(rate!==null&&Number.isFinite(games)&&games>0){records.push({champion:candidate,winRate:rate,games});seen.add(candidate.id);}
+        if(rate!==null&&rate>=0&&rate<=100&&Number.isFinite(games)&&games>0){
+          records.push({champion:candidate,winRate:rate,games});
+          seen.add(candidate.id);
+        }
       }
-      if(!records.length)throw new Error("OP.GG no entregó counters legibles para "+champion+" en esta posición.");
+      if(!records.length)throw new Error("OP.GG respondió, pero no pudimos interpretar sus filas de campeones para "+champion+".");
       const weak=records.filter(x=>x.winRate<50).sort((a,b)=>a.winRate-b.winRate||b.games-a.games).slice(0,5);
       const strong=records.filter(x=>x.winRate>50).sort((a,b)=>b.winRate-a.winRate||b.games-a.games).slice(0,5);
       const renderList=(items,message)=>items.length
