@@ -741,7 +741,7 @@ async function loadLolChampions(){
       const secondaryCard=group('RAMA SECUNDARIA',secondary,4,secondary[0]);
       const shardsCard=group('FRAGMENTOS',shards,6,null);
       const complete=items.length===9;
-      return '<article class="lol-matchup-build-card lol-matchup-runes"><div class="lol-matchup-card-kicker">METABOT · '+(complete?'CONFIGURACIÓN COMPLETA':'DATOS PUBLICADOS')+'</div><h4>RUNAS RECOMENDADAS</h4><div class="lol-matchup-rune-groups">'+primaryCard+secondaryCard+shardsCard+'</div>'+(complete?'':'<p class="lol-matchup-build-muted">La fuente no entregó los 9 elementos. Solo mostramos los datos disponibles.</p>')+'</article>';
+      return '<article class="lol-matchup-build-card lol-matchup-runes"><div class="lol-matchup-card-kicker">'+(complete?'CONFIGURACIÓN COMPLETA':'DATOS PUBLICADOS')+'</div><h4>RUNAS RECOMENDADAS</h4><div class="lol-matchup-rune-groups">'+primaryCard+secondaryCard+shardsCard+'</div>'+(complete?'':'<p class="lol-matchup-build-muted">La fuente no entregó los 9 elementos. Solo mostramos los datos disponibles.</p>')+'</article>';
     }
     function matchupBuildItemHtml(item,index){
       const sourceName=typeof item==="string"?item:item?.name||item?.label||"Objeto";
