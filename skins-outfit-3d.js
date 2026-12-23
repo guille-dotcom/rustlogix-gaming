@@ -422,9 +422,6 @@ async function open({ canvas, status, title, setName, pieces }) {
 
       const wearable = prepareWearable(gltf.scene, entry.piece.shortName, playerBones);
       wearable.root.name = "RustLogix-Outfit-" + entry.piece.shortName;
-      if (!wearable.matchedBones) {
-        console.warn("La prenda no comparte huesos con male-frank:", entry.piece.name, url);
-      }
       totalMatchedBones += wearable.matchedBones;
       if (!wearable.matchedBones) {
         if (!fitStaticWearable(wearable, referenceBody, referenceSpace, entry.piece.shortName)) {
@@ -456,8 +453,7 @@ async function open({ canvas, status, title, setName, pieces }) {
     title.textContent = setName + " · " + available.length + " prendas";
     status.textContent = "Personaje male-frank conservado · montaje con cuerpo de referencia oficial alineado · pose: " + referencePose + ". " + available.length + " de " + (pieces || []).length +
       " prendas colocadas sobre el cuerpo." +
-      (missing ? " " + missing + " piezas no tienen modelo disponible." : "") +
-      (totalMatchedBones === 0 && available.length ? " Aviso: no se detectaron huesos compartidos; revisaremos esos modelos." : "");
+      (missing ? " " + missing + " piezas no tienen modelo disponible." : "");
 
     const draw = () => {
       if (active !== state || myGeneration !== generation) return;
