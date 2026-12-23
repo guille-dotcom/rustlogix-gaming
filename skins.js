@@ -20,6 +20,12 @@
   const skinPriceFilter = $("skin-price-filter");
   const marketableFilter = $("skin-marketable");
   const tradableFilter = $("skin-tradable");
+  const skin3dModal = $("skin-3d-modal");
+  const skin3dFrame = $("skin-3d-frame");
+  const skin3dStatus = $("skin-3d-status");
+  const skin3dTitle = $("skin-3d-title");
+  const skin3dExternal = $("skin-3d-external");
+
 
   const spanishAliases = {
     "puerta de chapa": "Sheet Metal Door",
@@ -403,6 +409,8 @@
       return;
     }
     for (const skin of skins) {
+      const skinId = skin.itemdefid ?? skin.item_def_id ?? skin.id;
+
       const marketName = skin.market_hash_name || skin.name || "";
       const marketUrl = "https://steamcommunity.com/market/listings/252490/" + encodeURIComponent(marketName);
       const priceText = skin.price == null ? "Sin precio disponible" : money(skin.price);
@@ -412,10 +420,63 @@
         '<div class="skin-image"><img loading="lazy" src="' + escapeHtml(skin.icon_url_large || skin.icon_url || "") + '" alt="' + escapeHtml(skin.name || "Skin de Rust") + '"></div>' +
         '<div class="skin-card-body"><h3>' + escapeHtml(skin.name || "Skin sin nombre") + '</h3>' +
         '<div class="skin-price"><strong>' + escapeHtml(priceText) + '</strong><small>PRECIO STEAM · USD</small></div>' +
-        '<a class="skin-market" href="' + escapeHtml(marketUrl) + '" target="_blank" rel="noopener noreferrer">VER EN STEAM ↗</a></div>';
+        '<a class="skin-market" href="' + escapeHtml(marketUrl) + '" target="_blank" rel="noopener noreferrer">VER EN STEAM ↗</a>' +
+        (skinId != null && String(skinId).trim() ? '<button class="skin-view-3d" type="button" data-skin-id="' + escapeHtml(skinId) + '">VER EN 3D ↗</button>' : '') +
+        '</div>';
       skinsGrid.append(card);
     }
   }
+
+
+  async function openSkin3D(skinId, skinName) {
+    if (!currentItem || !skin3dModal) return;
+    skin3dTitle.textContent = skinName || "Vista 3D de la skin";
+    skin3dStatus.textContent = "Buscando el modelo 3D de esta skin…";
+    skin3dStatus.hidden = false;
+    skin3dFrame.src = "about:blank";
+    skin3dExternal.href = "https://rust.wiki/skin/" + encodeURIComponent(skinId);
+    skin3dModal.hidden = false;
+    document.body.classList.add("skin-3d-open");
+    try {
+      const params = new URLSearchParams({
+        item: itemShortname(currentItem),
+        skin: String(skinId)
+      });
+      const data = await api("/skin-lab/link?" + params.toString());
+      if (data.available_in_3d && data.viewer_url) {
+        skin3dExternal.href = data.viewer_url;
+        skin3dFrame.src = data.viewer_url;
+        skin3dStatus.textContent = "Cargando visor 3D… Si no aparece, abre el visor en otra pestaña.";
+      } else {
+        skin3dStatus.textContent = data.reason || "Esta skin todavía no tiene un modelo 3D disponible. Puedes consultar su ficha en Rust Wiki.";
+        skin3dExternal.href = data.fallback_url || ("https://rust.wiki/skin/" + encodeURIComponent(skinId));
+      }
+    } catch (error) {
+      skin3dStatus.textContent = "No se pudo cargar el visor 3D desde el catálogo. Prueba a abrir la ficha de la skin en Rust Wiki.";
+      skin3dExternal.href = "https://rust.wiki/skin/" + encodeURIComponent(skinId);
+    }
+  }
+
+  function closeSkin3D() {
+    if (!skin3dModal) return;
+    skin3dModal.hidden = true;
+    skin3dFrame.src = "about:blank";
+    document.body.classList.remove("skin-3d-open");
+  }
+
+  skinsGrid.addEventListener("click", (event) => {
+    const button = event.target.closest(".skin-view-3d");
+    if (!button) return;
+    const card = button.closest(".skin-card");
+    const name = card?.querySelector("h3")?.textContent || "Vista 3D de la skin";
+    openSkin3D(button.dataset.skinId, name);
+  });
+  skin3dModal?.addEventListener("click", (event) => {
+    if (event.target.closest("[data-skin-3d-close]")) closeSkin3D();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && skin3dModal && !skin3dModal.hidden) closeSkin3D();
+  });
 
   input.addEventListener("input", () => {
     clearTimeout(searchTimer);
