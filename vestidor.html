@@ -60,7 +60,7 @@
 <h1>VESTIDOR DE <span>RUST.</span></h1>
 <p>Prueba equipamiento sobre el personaje original de Rust. Puedes girarlo, acercar la cámara y cambiar su animación sin sustituir ni deformar el modelo.</p></section>
 <div class="vestidor-layout">
-<section class="vestidor-viewer"><div id="stage"></div><div class="vestidor-hud">PERSONAJE ORIGINAL DE RUST · ARRASTRA PARA GIRAR</div><div id="rig-report-box"><div id="rig-report-toolbar"><strong>DIAGNÓSTICO DEL PERSONAJE</strong><button type="button" id="copy-rig-report">COPIAR DIAGNÓSTICO</button></div><pre id="rig-report" aria-live="polite">Esperando a que cargue male-frank...</pre><div id="rig-copy-feedback" aria-live="polite">El diagnóstico permanecerá aquí. Puedes copiarlo cuando quieras.</div></div><div id="status">Conectando con RustLogix...</div></section>
+<section class="vestidor-viewer"><div id="stage"></div><div class="vestidor-hud">PERSONAJE ORIGINAL DE RUST · ARRASTRA PARA GIRAR</div><div id="status">Conectando con RustLogix...</div></section>
 <aside class="vestidor-panel">
 <div class="vestidor-group"><h2>ANIMACIONES <em>DEL PERSONAJE</em></h2><div class="vestidor-buttons"><button data-pose="standing" class="active">De pie</button><button data-pose="crouched">Agachado</button><button data-pose="t-pose">Pose T</button></div></div>
 <div class="vestidor-group vestidor-catalog"><h2>CATÁLOGO <em>DE ROPA</em></h2><input id="skinSearch" class="vestidor-search" type="search" placeholder="Buscar skin por nombre..." autocomplete="off"><select id="skinCategory" class="vestidor-select"><option value="all">Todas las categorías</option><option value="head">Cabeza y máscaras</option><option value="torso">Torso</option><option value="legs">Piernas</option><option value="hands">Guantes</option><option value="feet">Calzado</option><option value="back">Mochilas</option></select><div id="skinCount" class="vestidor-count">Cargando catálogo...</div><div id="skinList" class="vestidor-skin-list"><div class="vestidor-empty">Conectando con el catálogo de skins...</div></div><button class="wide" id="allOff">Quitar prendas equipadas</button></div>
@@ -68,6 +68,7 @@
 <p class="vestidor-note">El cuerpo base se mantiene como <strong>male-frank</strong>, el modelo original de Rust. Las prendas se cargan por separado y se ajustan al esqueleto del personaje.</p>
 </aside>
 </div>
+<div id="rig-report-box"><div id="rig-report-toolbar"><strong>DIAGNÓSTICO DEL PERSONAJE</strong><button type="button" id="copy-rig-report">COPIAR DIAGNÓSTICO</button></div><pre id="rig-report" aria-live="polite">Esperando a que cargue male-frank...</pre><div id="rig-copy-feedback" aria-live="polite">El diagnóstico permanecerá aquí. Puedes copiarlo cuando quieras.</div></div>
 <div class="vestidor-footer"><span>© 2026 RUSTLOGIX</span><span>VESTIDOR 3D · VERSIÓN INICIAL</span></div>
 </main>
 <script src="app.js?v=20"></script>
