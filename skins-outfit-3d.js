@@ -103,6 +103,79 @@ function syncWearable(wearable, playerBones) {
   for (const skeleton of wearable.skeletons) skeleton.update();
 }
 
+// Los modelos de ropa del catálogo son normalmente mallas estáticas, no ropa
+// skinned con el mismo armature de male-frank. Se colocan por medidas, como
+// hace el visor original de Rust Skin Archives, sin sustituir el cuerpo.
+function fitStaticWearable(wearable, player, shortName) {
+  const slot = ({
+    pants: { top: 1.06, depth: 1.15 },
+    "pants.shorts": { top: 1.06, depth: 1.15 },
+    "burlap.trousers": { top: 1.06, depth: 1.15 },
+    "attire.hide.pants": { top: 1.06, depth: 1.15 },
+    "attire.hide.skirt": { top: 1.06, depth: 1.15 },
+    "roadsign.kilt": { top: 1.06, depth: 1.15 },
+    "wood.armor.pants": { top: 1.06, depth: 1.15 },
+    hoodie: { top: 1.52, depth: 1.15 },
+    jacket: { top: 1.52, depth: 1.15 },
+    "jacket.snow": { top: 1.52, depth: 1.15 },
+    "metal.plate.torso": { top: 1.48, depth: 1.15 },
+    "roadsign.jacket": { top: 1.48, depth: 1.15 },
+    "wood.armor.jacket": { top: 1.52, depth: 1.15 },
+    "attire.hide.vest": { top: 1.48, depth: 1.15 },
+    "attire.hide.poncho": { top: 1.52, depth: 1.15 },
+    "tshirt": { top: 1.5, depth: 1.15 },
+    "tshirt.long": { top: 1.5, depth: 1.15 },
+    "shirt.collared": { top: 1.5, depth: 1.15 },
+    "shirt.tanktop": { top: 1.5, depth: 1.15 },
+    "burlap.shirt": { top: 1.5, depth: 1.15 },
+    "hat.beenie": { top: 1.76 },
+    "hat.cap": { top: 1.76 },
+    "hat.boonie": { top: 1.76 },
+    "hat.miner": { top: 1.76 },
+    "bucket.helmet": { top: 1.76 },
+    "riot.helmet": { top: 1.76 },
+    "coffeecan.helmet": { top: 1.76 },
+    "wood.armor.helmet": { top: 1.76 },
+    "burlap.headwrap": { top: 1.76 },
+    "metal.facemask": { center: 1.58 },
+    "mask.bandana": { center: 1.56 },
+    "mask.balaclava": { center: 1.58 },
+    "deer.skull.mask": { center: 1.62 },
+    "shoes.boots": { bottom: true },
+    "attire.hide.boots": { bottom: true },
+    "burlap.shoes": { bottom: true }
+  })[shortName] || { top: 1.06, depth: 1.15 };
+
+  player.updateMatrixWorld(true);
+  wearable.root.updateMatrixWorld(true);
+  const bodyBox = new THREE.Box3().setFromObject(player);
+  const garmentBox = new THREE.Box3().setFromObject(wearable.root);
+  if (bodyBox.isEmpty() || garmentBox.isEmpty()) return false;
+
+  const bodySize = bodyBox.getSize(new THREE.Vector3());
+  const bodyCenter = bodyBox.getCenter(new THREE.Vector3());
+  const garmentCenter = garmentBox.getCenter(new THREE.Vector3());
+  const heightScale = bodySize.y / 1.8;
+  let targetY;
+  if (slot.bottom) targetY = bodyBox.min.y;
+  else if (slot.center !== undefined) targetY = bodyBox.min.y + slot.center * heightScale;
+  else targetY = bodyBox.min.y + slot.top * heightScale;
+
+  const placement = new THREE.Group();
+  placement.name = "RustLogix-Fitted-" + shortName;
+  placement.scale.set(1, 1, slot.depth || 1);
+  placement.position.set(
+    bodyCenter.x - garmentCenter.x,
+    slot.bottom ? targetY - garmentBox.min.y : slot.center !== undefined
+      ? targetY - garmentCenter.y : targetY - garmentBox.max.y,
+    bodyCenter.z - garmentCenter.z * placement.scale.z
+  );
+  placement.add(wearable.root);
+  wearable.placement = placement;
+  wearable.staticFit = true;
+  return true;
+}
+
 function stop() {
   generation++;
   if (!active) return;
@@ -223,9 +296,17 @@ async function open({ canvas, status, title, setName, pieces }) {
         console.warn("La prenda no comparte huesos con male-frank:", entry.piece.name, url);
       }
       totalMatchedBones += wearable.matchedBones;
-      scene.add(wearable.root);
+      if (!wearable.matchedBones) {
+        if (!fitStaticWearable(wearable, player, entry.piece.shortName)) {
+          console.warn("No se pudo ajustar la prenda por medidas:", entry.piece.name);
+          continue;
+        }
+        scene.add(wearable.placement);
+      } else {
+        scene.add(wearable.root);
+        syncWearable(wearable, playerBones);
+      }
       state.wearables.push(wearable);
-      syncWearable(wearable, playerBones);
     }
 
     camera.position.set(0, 1.55, 4.8);
@@ -245,7 +326,7 @@ async function open({ canvas, status, title, setName, pieces }) {
 
     title.textContent = setName + " · " + available.length + " prendas";
     status.textContent = "Personaje original conservado. " + available.length + " de " + (pieces || []).length +
-      " prendas adaptadas al esqueleto." +
+      " prendas colocadas sobre el cuerpo." +
       (missing ? " " + missing + " piezas no tienen modelo disponible." : "") +
       (totalMatchedBones === 0 && available.length ? " Aviso: no se detectaron huesos compartidos; revisaremos esos modelos." : "");
 
@@ -254,7 +335,9 @@ async function open({ canvas, status, title, setName, pieces }) {
       state.raf = requestAnimationFrame(draw);
       const delta = Math.min(state.clock.getDelta(), 0.05);
       if (state.mixer) state.mixer.update(delta);
-      for (const wearable of state.wearables) syncWearable(wearable, playerBones);
+      for (const wearable of state.wearables) {
+        if (!wearable.staticFit) syncWearable(wearable, playerBones);
+      }
       controls.update();
       renderer.render(scene, camera);
     };
