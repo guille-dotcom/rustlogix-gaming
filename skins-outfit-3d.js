@@ -140,10 +140,10 @@ function fitStaticWearable(wearable, player, shortName) {
     "coffeecan.helmet": { top: 1.76 },
     "wood.armor.helmet": { top: 1.76 },
     "burlap.headwrap": { top: 1.76 },
-    "metal.facemask": { centerY: 1.58 },
-    "mask.bandana": { centerY: 1.56 },
-    "mask.balaclava": { centerY: 1.58 },
-    "deer.skull.mask": { centerY: 1.62 },
+    "metal.facemask": { centerY: 1.58, faceOffset: 0.18 },
+    "mask.bandana": { centerY: 1.56, faceOffset: 0.14 },
+    "mask.balaclava": { centerY: 1.58, faceOffset: 0.14 },
+    "deer.skull.mask": { centerY: 1.62, faceOffset: 0.16 },
     "shoes.boots": { bottom: 0 },
     "attire.hide.boots": { bottom: 0 },
     "burlap.shoes": { bottom: 0 }
@@ -198,7 +198,7 @@ function fitStaticWearable(wearable, player, shortName) {
   placement.position.set(
     -garmentCenter.x,
     yOffset,
-    bodyZ - garmentCenter.z * depthScale
+    bodyZ + (slot.faceOffset || 0) - garmentCenter.z * depthScale
   );
   placement.add(wearable.root);
   wearable.placement = placement;
