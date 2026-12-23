@@ -6,7 +6,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 // No usamos el maniquí ni las transformaciones por bounding-box de Rust Skin Archives.
 const WORKER = "https://rustlogix-modelos-proxy.gnavapalma1.workers.dev";
 const PLAYER_URL = WORKER + "/skins-v4/rust-25129251-20260906-r2/players/male-frank.glb";
-const WEARABLE_BASE = WORKER + "/skins-v4/rust-27503607-20261219-supp-r9/wearables/";
+const WEARABLE_BASE = "https://rust-skin-assets.pages.dev/models/";
 const INDEX = "https://raw.githubusercontent.com/tsgsOFFICIAL/rust-skin-archives/main/docs/skins.json";
 
 const norm = value => String(value || "")
@@ -207,9 +207,13 @@ async function open({ canvas, status, title, setName, pieces }) {
       const entry = available[i];
       status.textContent = "Adaptando prenda " + (i + 1) + " de " + available.length + " al esqueleto del personaje…";
 
-      const url = WEARABLE_BASE +
-        encodeURIComponent(entry.piece.shortName) + "/" +
-        encodeURIComponent(String(entry.record.id)) + "/male.glb";
+      const modelFile = entry.record.modelUrls?.[0];
+      if (!modelFile) {
+        console.warn("La skin no tiene un modelo 3D publicado:", entry.piece.name, entry.record);
+        continue;
+      }
+      // Los GLB del catálogo se publican en /models/ usando el nombre de modelUrls.
+      const url = WEARABLE_BASE + encodeURIComponent(modelFile);
       const gltf = await loader.loadAsync(url);
       if (myGeneration !== generation) return false;
 
