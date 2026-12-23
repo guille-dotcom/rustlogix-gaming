@@ -628,6 +628,7 @@ async function loadLolChampions(){
     let lolRuneCatalogPromise=null;
     let lolRuneCatalog=new Map();
     let lolRuneEnglishToSpanish=new Map();
+    let lolRunePathByRune=new Map();
     async function loadLolRuneCatalog(){
       if(lolRuneCatalogPromise)return lolRuneCatalogPromise;
       lolRuneCatalogPromise=(async()=>{
@@ -647,13 +648,23 @@ async function loadLolChampions(){
             }
           }
         }
+        const spanishPathsById=new Map();
+        for(const catalog of catalogs.filter(entry=>entry.locale!=="en_US")){
+          for(const group of catalog.groups||[]){
+            if(group.id!=null&&!spanishPathsById.has(String(group.id))){
+              spanishPathsById.set(String(group.id),{name:group.name,icon:group.icon});
+            }
+          }
+        }
         const english=catalogs.find(entry=>entry.locale==="en_US");
         for(const group of english?.groups||[]){
+          const localizedPath=spanishPathsById.get(String(group.id));
           for(const rune of (group.slots||[]).flatMap(slot=>slot.runes||[])){
             const key=normalizeLolItemName(rune.name);
             if(key&&rune.icon)lolRuneCatalog.set(key,rune.icon);
             const spanish=spanishById.get(String(rune.id));
             if(key&&spanish)lolRuneEnglishToSpanish.set(key,spanish);
+            if(key&&localizedPath)lolRunePathByRune.set(key,localizedPath);
           }
         }
         return lolRuneCatalog;
@@ -674,6 +685,34 @@ async function loadLolChampions(){
       const imageUrl=explicit||(runePath?"https://ddragon.leagueoflegends.com/cdn/img/"+runePath:"");
       const image=imageUrl?'<img class="lol-matchup-item-icon" src="'+escapeHTML(imageUrl)+'" alt="" loading="lazy">':'<span class="lol-matchup-item-icon lol-matchup-item-placeholder" aria-hidden="true"></span>';
       return '<li class="lol-matchup-item-row"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span>'+image+'<span class="lol-matchup-item-name">'+escapeHTML(name)+'</span></li>';
+    }
+    function matchupRunesHtml(runes){
+      const items=Array.isArray(runes)?runes.slice(0,9):[];
+      if(!items.length)return '<p class="lol-matchup-build-muted">MetaBot no publicó runas verificables para este enfrentamiento.</p>';
+      const getPath=item=>{
+        const name=typeof item==="string"?item:item?.name||item?.label||"";
+        return lolRunePathByRune.get(normalizeLolItemName(name))||null;
+      };
+      const pathHeading=(item,fallback)=>{
+        const path=getPath(item);
+        if(!path)return '<div class="lol-matchup-rune-path"><span>'+fallback+'</span></div>';
+        const icon=path.icon?'https://ddragon.leagueoflegends.com/cdn/img/'+path.icon:'';
+        return '<div class="lol-matchup-rune-path">'+(icon?'<img src="'+escapeHTML(icon)+'" alt="" loading="lazy">':'')+'<span>'+escapeHTML(path.name||fallback)+'</span></div>';
+      };
+      const group=(label,subset,offset,pathItem)=>{
+        if(!subset.length)return '';
+        const rows=subset.map((item,index)=>matchupRuneHtml(item,index+offset)).join('');
+        return '<div class="lol-matchup-rune-group"><div class="lol-matchup-rune-group-heading"><b>'+label+'</b>'+(pathItem?pathHeading(pathItem,label):'')+'</div><ul class="lol-matchup-item-list">'+rows+'</ul></div>';
+      };
+      if(items.length<4){
+        return '<article class="lol-matchup-build-card lol-matchup-runes"><h4>RUNAS PUBLICADAS</h4><ul class="lol-matchup-item-list">'+items.map((item,index)=>matchupRuneHtml(item,index)).join('')+'</ul><p class="lol-matchup-build-muted">La fuente entregó un conjunto incompleto; no completamos las runas que faltan.</p></article>';
+      }
+      const primary=items.slice(0,4),secondary=items.slice(4,6),shards=items.slice(6,9);
+      const primaryCard=group('RAMA PRINCIPAL',primary,0,primary[0]);
+      const secondaryCard=group('RAMA SECUNDARIA',secondary,4,secondary[0]);
+      const shardsCard=group('FRAGMENTOS',shards,6,null);
+      const complete=items.length===9;
+      return '<article class="lol-matchup-build-card lol-matchup-runes"><div class="lol-matchup-card-kicker">METABOT · '+(complete?'CONFIGURACIÓN COMPLETA':'DATOS PUBLICADOS')+'</div><h4>RUNAS RECOMENDADAS</h4><div class="lol-matchup-rune-groups">'+primaryCard+secondaryCard+shardsCard+'</div>'+(complete?'':'<p class="lol-matchup-build-muted">La fuente no entregó los 9 elementos. Solo mostramos los datos disponibles.</p>')+'</article>';
     }
     function matchupBuildItemHtml(item,index){
       const sourceName=typeof item==="string"?item:item?.name||item?.label||"Objeto";
@@ -740,11 +779,15 @@ async function loadLolChampions(){
       const current=document.querySelector("#lol-matchup-build");
       if(!current)return;
       const heading="BUILD DE "+champion.toUpperCase()+" VS "+enemy.toUpperCase();
-      current.innerHTML='<div class="lol-matchup-build-heading"><span>BUILD</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">Consultando exclusivamente los objetos publicados por OP.GG para este enfrentamiento…</p>';
+      current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">Consultando las runas del enfrentamiento y los objetos de OP.GG…</p>';
       try{
-        // Cargar el catálogo antes de analizar OP.GG: el parser necesita reconocer todos los objetos, incluidos los que no tienen alias manual.
-        await loadLolItemCatalog().catch(error=>{console.warn("Catálogo de objetos:",error);return lolItemCatalog;});
+        // Cargar los catálogos oficiales para traducir y mostrar los iconos.
+        await Promise.all([
+          loadLolItemCatalog().catch(error=>{console.warn("Catálogo de objetos:",error);return lolItemCatalog;}),
+          loadLolRuneCatalog().catch(error=>{console.warn("Catálogo de runas:",error);return lolRuneCatalog;})
+        ]);
         const build=await getLolalyticsFallback(champion,laneKey,enemy);
+        const runeCard=matchupRunesHtml(build.runes||[]);
         const opggSections=build.opggSections||{};
         const startingItems=Array.isArray(opggSections.startingItems)?opggSections.startingItems:[];
         const startingRows=startingItems.map((item,index)=>matchupBuildItemHtml(item,index)).join("");
@@ -780,11 +823,12 @@ async function loadLolChampions(){
           ?'<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">OP.GG · '+escapeHTML(enemy.toUpperCase())+'</div><h4>BUILD · ORDEN DE COMPRA</h4><ul class="lol-matchup-item-list">'+orderedRows+'</ul></article>'
           :'';
         current.innerHTML=
-          '<div class="lol-matchup-build-heading"><span>BUILD</span><small>'+escapeHTML(heading)+'</small></div>'+
+          '<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+
+          runeCard+
           (hasOpggItems?startingCard+orderCard:'<p class="lol-matchup-build-muted">OP.GG no entregó objetos legibles para este enfrentamiento.</p>');
       }catch(error){
         console.error("Error leyendo la build de OP.GG:",error);
-        current.innerHTML='<div class="lol-matchup-build-heading"><span>BUILD</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">No se pudo leer la build de OP.GG. No se mostrarán objetos ni runas de MetaBot como sustituto.</p><div class="lol-matchup-source-links"><a class="lol-matchup-source" href="https://op.gg/es/lol/champions/'+encodeURIComponent(matchupSlug(champion))+'/build?target_champion='+encodeURIComponent(matchupSlug(enemy))+'&tier=all" target="_blank" rel="noopener noreferrer">CONSULTAR EN OP.GG ↗</a></div>';
+        current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">No se pudo completar la consulta de runas y objetos.</p>';
       }
     }
     async function compareMatchup(){
