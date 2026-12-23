@@ -82,52 +82,122 @@ function getReferenceBody() {
   return referenceBodyPromise;
 }
 
+function collectSurfacePoints(root, relativeTo = null, limit = 420) {
+  root.updateMatrixWorld(true);
+  if (relativeTo) relativeTo.updateMatrixWorld(true);
+  const inverse = relativeTo ? relativeTo.matrixWorld.clone().invert() : null;
+  const points = [];
+  const vertex = new THREE.Vector3();
+
+  root.traverse(object => {
+    if (!object.isMesh || !object.geometry?.attributes?.position || points.length >= limit) return;
+    const position = object.geometry.attributes.position;
+    const remaining = limit - points.length;
+    const stride = Math.max(1, Math.floor(position.count / Math.max(remaining, 1)));
+    for (let i = 0; i < position.count && points.length < limit; i += stride) {
+      if (object.isSkinnedMesh && typeof object.getVertexPosition === "function") {
+        object.getVertexPosition(i, vertex);
+      } else {
+        vertex.fromBufferAttribute(position, i);
+      }
+      vertex.applyMatrix4(object.matrixWorld);
+      if (inverse) vertex.applyMatrix4(inverse);
+      points.push(vertex.clone());
+    }
+  });
+  return points;
+}
+
+function pointBounds(points) {
+  return new THREE.Box3().setFromPoints(points);
+}
+
+function nearestDistanceSquared(point, cloud) {
+  let best = Infinity;
+  for (const candidate of cloud) {
+    const dx = point.x - candidate.x;
+    const dy = point.y - candidate.y;
+    const dz = point.z - candidate.z;
+    const distance = dx * dx + dy * dy + dz * dz;
+    if (distance < best) best = distance;
+  }
+  return best;
+}
+
+/*
+ * Registra geométricamente el cuerpo OBJ del catálogo con male-frank.
+ * No presupone que ambos modelos miren a +X o +Z: prueba los cuatro giros
+ * posibles alrededor del eje vertical y elige el que mejor superpone sus
+ * superficies. Así la orientación real del GLB decide, no un giro supuesto.
+ */
 function alignReferenceSpace(referenceBody, player) {
   referenceBody.updateMatrixWorld(true);
   player.updateMatrixWorld(true);
-  const referenceBox = new THREE.Box3().setFromObject(referenceBody);
-  const playerBox = new THREE.Box3().setFromObject(player);
-  if (referenceBox.isEmpty() || playerBox.isEmpty()) {
-    throw new Error("No se pudieron medir los cuerpos para alinear la ropa.");
+
+  const referencePoints = collectSurfacePoints(referenceBody, null, 420);
+  const playerPoints = collectSurfacePoints(player, player, 420);
+  if (referencePoints.length < 30 || playerPoints.length < 30) {
+    throw new Error("No hay suficientes vértices para alinear el cuerpo y las prendas.");
   }
 
+  const referenceBox = pointBounds(referencePoints);
+  const playerBox = pointBounds(playerPoints);
   const referenceSize = referenceBox.getSize(new THREE.Vector3());
   const playerSize = playerBox.getSize(new THREE.Vector3());
   const scale = playerSize.y / Math.max(referenceSize.y, 0.0001);
   const referenceCenter = referenceBox.getCenter(new THREE.Vector3());
   const playerCenter = playerBox.getCenter(new THREE.Vector3());
+  const candidates = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+  let best = null;
 
+  for (const angle of candidates) {
+    const rotation = new THREE.Quaternion().setFromAxisAngle(
+      new THREE.Vector3(0, 1, 0), angle
+    );
+    const transformed = referencePoints.map(point =>
+      point.clone().sub(referenceCenter).multiplyScalar(scale)
+        .applyQuaternion(rotation).add(playerCenter)
+    );
+
+    // Distancia simétrica entre superficies: detecta tanto el eje frontal
+    // correcto como la inversión delante/detrás, no solo el tamaño de la caja.
+    let score = 0;
+    for (const point of transformed) score += nearestDistanceSquared(point, playerPoints);
+    for (const point of playerPoints) score += nearestDistanceSquared(point, transformed);
+    score /= transformed.length + playerPoints.length;
+
+    if (!best || score < best.score) {
+      best = { angle, rotation, score };
+    }
+  }
+
+  const localMatrix = new THREE.Matrix4().compose(
+    new THREE.Vector3(),
+    best.rotation,
+    new THREE.Vector3(scale, scale, scale)
+  );
+  const rotatedCenter = referenceCenter.clone().applyQuaternion(best.rotation).multiplyScalar(scale);
+  const offset = playerCenter.clone().sub(rotatedCenter);
+  localMatrix.setPosition(offset);
+
+  // La transformación completa se compone con la matriz real del personaje.
+  // male-frank no se mueve, no se gira y no se escala.
+  player.updateMatrixWorld(true);
+  const worldMatrix = player.matrixWorld.clone().multiply(localMatrix);
   const space = new THREE.Group();
-  space.name = "RustLogix-Clothing-Alignment";
-
-  // male-frank mira hacia +X, mientras que el cuerpo OBJ oficial y sus
-  // prendas están construidos mirando hacia +Z. Giramos SOLO el espacio
-  // auxiliar de ropa 90° para hacer coincidir ambos frentes; el personaje
-  // visible no se rota ni se modifica.
-  const playerQuaternion = player.getWorldQuaternion(new THREE.Quaternion());
-  const referenceToPlayer = new THREE.Quaternion().setFromAxisAngle(
-    new THREE.Vector3(0, 1, 0),
-    Math.PI / 2
-  );
-  space.quaternion.copy(playerQuaternion).multiply(referenceToPlayer);
-
-  // scale ya se calcula con playerBox, que está en coordenadas de mundo e
-  // incluye la escala real de male-frank. Volver a multiplicar por
-  // playerWorldScale aplicaba la escala del personaje dos veces.
-  space.scale.setScalar(scale);
-
-  // Calcula la caja de referencia ya girada para centrarla correctamente
-  // sobre el cuerpo original, sin introducir un desplazamiento lateral.
-  space.position.set(0, 0, 0);
-  space.updateMatrix();
-  const orientedReferenceBox = referenceBox.clone().applyMatrix4(space.matrix);
-  const orientedCenter = orientedReferenceBox.getCenter(new THREE.Vector3());
-  space.position.set(
-    playerCenter.x - orientedCenter.x,
-    playerBox.min.y - orientedReferenceBox.min.y,
-    playerCenter.z - orientedCenter.z
-  );
+  space.name = "RustLogix-Clothing-Alignment-Auto";
+  space.matrixAutoUpdate = false;
+  space.matrix.copy(worldMatrix);
+  space.matrixWorldNeedsUpdate = true;
+  space.userData.alignmentYaw = best.angle;
+  space.userData.alignmentScore = best.score;
   space.updateMatrixWorld(true);
+  console.info(
+    "[RustLogix 3D] Alineación geométrica:",
+    THREE.MathUtils.radToDeg(best.angle).toFixed(0) + "°",
+    "error medio:",
+    Math.sqrt(best.score).toFixed(4)
+  );
   return space;
 }
 
