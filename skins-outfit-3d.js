@@ -423,15 +423,15 @@ async function open({ canvas, status, title, setName, pieces }) {
       const wearable = prepareWearable(gltf.scene, entry.piece.shortName, playerBones);
       wearable.root.name = "RustLogix-Outfit-" + entry.piece.shortName;
       totalMatchedBones += wearable.matchedBones;
-      if (!wearable.matchedBones) {
-        if (!fitStaticWearable(wearable, referenceBody, referenceSpace, entry.piece.shortName)) {
-          console.warn("No se pudo ajustar la prenda por medidas:", entry.piece.name);
-          continue;
-        }
-      } else {
-        scene.add(wearable.root);
-        syncWearable(wearable, playerBones);
+      // Los GLB del catálogo no deben sincronizarse con huesos de male-frank:
+      // pueden contener nombres de huesos coincidentes por casualidad, pero su
+      // armature no es el del personaje. El visor oficial los monta como mallas
+      // estáticas usando el cuerpo de referencia. Aplicamos ese método siempre.
+      if (!fitStaticWearable(wearable, referenceBody, referenceSpace, entry.piece.shortName)) {
+        console.warn("No se pudo ajustar la prenda por medidas:", entry.piece.name);
+        continue;
       }
+      wearable.matchedBones = 0;
       state.wearables.push(wearable);
     }
 
