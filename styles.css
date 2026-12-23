@@ -714,3 +714,17 @@ body.lol-modal-open{overflow:hidden}
 .lol-matchup-live{display:inline-flex;align-items:center;gap:6px;padding:9px 10px;border:1px solid #ffffff20;border-radius:5px;background:#ffffff06;color:#aeb7c0;font-size:8px;font-weight:900;letter-spacing:.8px;white-space:nowrap}
 .lol-matchup-live:first-letter{color:#d9ff38}
 @media(max-width:560px){.lol-matchup-badges{justify-content:flex-start}}
+
+
+/* RUSTLOGIX · RUNAS POR RAMA */
+.lol-matchup-rune-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.lol-matchup-rune-group{min-width:0;padding:12px;border:1px solid #ffffff18;border-radius:6px;background:#080d15}
+.lol-matchup-rune-group-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.lol-matchup-rune-group-heading>b{color:#d9ff38;font-size:9px;font-weight:950;letter-spacing:1px}
+.lol-matchup-rune-path{display:flex;align-items:center;gap:7px;color:#dbe1e8;font-size:9px;font-weight:800}
+.lol-matchup-rune-path img{width:25px;height:25px;object-fit:contain;border-radius:50%;background:#121a25}
+.lol-matchup-rune-group .lol-matchup-item-list{display:grid;grid-template-columns:1fr;gap:7px;margin:0}
+.lol-matchup-rune-group .lol-matchup-item-row{min-height:54px;padding:8px 9px;border-color:#ffffff16;background:#111923}
+.lol-matchup-rune-group .lol-matchup-item-icon{width:31px;height:31px;flex-basis:31px}
+.lol-matchup-rune-group .lol-matchup-item-order{font-size:8px}
+@media(max-width:900px){.lol-matchup-rune-groups{grid-template-columns:1fr}}
