@@ -27,6 +27,9 @@
 
 
   const spanishAliases = {
+    "falda de metal": "Road Sign Kilt",
+    "falda metal": "Road Sign Kilt",
+    "road sign kilt": "Road Sign Kilt",
     "puerta de chapa": "Sheet Metal Door",
     "puerta chapa": "Sheet Metal Door",
     "puerta doble de chapa": "Sheet Metal Double Door",
@@ -77,6 +80,7 @@
 
   function itemLabel(item) {
     const translations = {
+      "Road Sign Kilt": "Falda de metal (Road Sign Kilt)",
       "Sheet Metal Door": "Puerta de chapa",
       "Sheet Metal Double Door": "Puerta doble de chapa",
       "Garage Door": "Puerta de garaje",
