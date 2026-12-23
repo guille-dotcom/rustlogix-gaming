@@ -10,7 +10,7 @@
     {key:"boots",label:"Botas",short:"shoes.boots",terms:["boots","boot"]}
   ];
   const toggle=document.getElementById("skins-sets-toggle"), section=document.getElementById("skins-sets-section"), itemSection=document.getElementById("skins-item-section"), catalog=document.getElementById("skins-catalog-section"), grid=document.getElementById("skins-sets-grid"), count=document.getElementById("skins-sets-count"), filter=document.getElementById("skins-sets-filter"), status=document.getElementById("skins-status");
-  const viewerModal=document.getElementById("skin-3d-modal"),viewerCanvas=document.getElementById("skin-3d-canvas"),viewerStatus=document.getElementById("skin-3d-status"),viewerTitle=document.getElementById("skin-3d-title"),viewerPieceSelect=document.getElementById("skin-3d-piece-select");
+  const viewerModal=document.getElementById("skin-3d-modal"),viewerCanvas=document.getElementById("skin-3d-canvas"),viewerStatus=document.getElementById("skin-3d-status"),viewerTitle=document.getElementById("skin-3d-title");
   if(!toggle||!section||!grid)return;
   let sets=[],loaded=false,loading=false,sortMode="cheap",activeSet=null;
   const cacheKey="rustlogix_clothing_sets_v3";
@@ -30,44 +30,23 @@
   }
   function priceData(set){const entries=slots.map(slot=>({slot,piece:set.pieces[slot.key]}));const priced=entries.filter(x=>x.piece&&x.piece.price!=null&&Number.isFinite(Number(x.piece.price)));const total=priced.reduce((sum,x)=>sum+Number(x.piece.price),0);return {entries,priced,total,complete:entries.every(x=>x.piece)&&priced.length===slots.length};}
   async function load(){if(loading||loaded)return;loading=true;grid.innerHTML='<div class="skins-empty">Buscando skins de las seis piezas…</div>';try{let raw=null;try{const c=JSON.parse(localStorage.getItem(cacheKey)||"null");if(c&&Date.now()-c.time<21600000)raw=c.data;}catch(_){}if(!raw){const results=await Promise.all(slots.map(async slot=>({slot,skins:await getAll(slot.short)})));raw=results.map(x=>({key:x.slot.key,skins:x.skins.map(s=>({name:s.name||"",icon:s.icon_url_large||s.icon_url||"",market:s.market_hash_name||s.name||"",price:s.price??null,marketable:s.marketable===true||s.marketable===1||s.is_marketable===true,tradable:s.tradable===true||s.tradable===1,is_drop:s.is_drop??s.isDrop??s.drop??false,source:s.source||"",category:s.category||"",collection:s.collection||"",origin:s.origin||"",type:s.type||"",item_type:s.item_type||"",rarity:s.rarity||"",description:s.description||"",tags:s.tags||""})).filter(isMarketable)}));try{localStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),data:raw}));}catch(_){}}const grouped=new Map();for(const row of raw){const slot=slots.find(s=>s.key===row.key);if(!slot)continue;for(const skin of row.skins||[]){const base=baseName(skin.name,slot);if(!base||base.length<3)continue;const id=norm(base);if(!grouped.has(id))grouped.set(id,{id,name:title(base),pieces:{}});const g=grouped.get(id);if(!g.pieces[slot.key]||skin.icon)g.pieces[slot.key]={...skin,slot:slot.label};}}sets=[...grouped.values()].filter(g=>Object.keys(g.pieces).length>=2&&!["blue","green","black"].includes(norm(g.name))).sort((a,b)=>a.name.localeCompare(b.name));loaded=true;render();if(status)status.textContent="Catálogo de conjuntos cargado. Solo se muestran piezas vendibles y con precio; se excluyen drops.";}catch(e){grid.innerHTML='<div class="skins-empty">No se pudieron cargar los conjuntos. Puedes seguir usando el buscador normal.</div>';count.textContent="ERROR AL CARGAR";if(status)status.textContent="No se pudo consultar el catálogo de conjuntos.";}finally{loading=false;}}
-  async function loadSelectedSetPiece(){
-    if(!activeSet||!viewerPieceSelect||!viewerModal||viewerModal.hidden)return;
-    const piece=activeSet.pieces[viewerPieceSelect.value];
-    const slot=slots.find(x=>x.key===viewerPieceSelect.value);
-    if(!piece||!slot)return;
-    viewerTitle.textContent=activeSet.name+" · "+slot.label;
-    viewerStatus.hidden=false;viewerStatus.textContent="Preparando el modelo 3D…";
-    try{
-      if(!window.RustLogixSkinViewer){
-        await new Promise((resolve,reject)=>{
-          const started=Date.now();
-          const check=()=>{if(window.RustLogixSkinViewer)return resolve();if(Date.now()-started>12000)return reject(Error("El visor 3D no terminó de cargar."));setTimeout(check,100);};
-          check();
-        });
-      }
-      await window.RustLogixSkinViewer.open({canvas:viewerCanvas,status:viewerStatus,skinName:piece.name,shortName:slot.short});
-    }catch(error){
-      viewerStatus.hidden=false;viewerStatus.textContent="No se pudo iniciar el visor 3D. Recarga la página e inténtalo de nuevo.";console.error(error);
-    }
-  }
   async function openSetSkin3D(set){
-    if(!viewerModal||!viewerCanvas||!viewerStatus||!viewerTitle||!viewerPieceSelect)return;
-    activeSet=set;
-    viewerPieceSelect.replaceChildren();
-    for(const slot of slots){
-      const piece=set.pieces[slot.key];
-      if(!piece)continue;
-      const option=document.createElement("option");
-      option.value=slot.key;option.textContent=slot.label+" — "+piece.name;
-      viewerPieceSelect.append(option);
-    }
+    if(!viewerModal||!viewerCanvas||!viewerStatus||!viewerTitle)return;
+    activeSet=set;viewerTitle.textContent=set.name+" · Vestidor 3D";
     viewerModal.hidden=false;document.body.classList.add("skin-3d-open");
-    await loadSelectedSetPiece();
+    const pieces=slots.filter(slot=>set.pieces[slot.key]).map(slot=>({name:set.pieces[slot.key].name,shortName:slot.short,label:slot.label}));
+    viewerStatus.hidden=false;viewerStatus.textContent="Cargando personaje y prendas del conjunto…";
+    try{
+      if(!window.RustLogixOutfitViewer)await new Promise((resolve,reject)=>{
+        const started=Date.now();const check=()=>{if(window.RustLogixOutfitViewer)return resolve();if(Date.now()-started>15000)return reject(Error("El vestidor 3D no terminó de cargar."));setTimeout(check,100);};check();
+      });
+      await window.RustLogixOutfitViewer.open({canvas:viewerCanvas,status:viewerStatus,title:viewerTitle,setName:set.name,pieces});
+    }catch(error){viewerStatus.hidden=false;viewerStatus.textContent="No se pudo iniciar el vestidor 3D. Recarga la página e inténtalo de nuevo.";console.error(error);}
   }
   function closeSetSkin3D(){
     if(!viewerModal)return;
     viewerModal.hidden=true;document.body.classList.remove("skin-3d-open");activeSet=null;
-    if(window.RustLogixSkinViewer)window.RustLogixSkinViewer.close();
+    if(window.RustLogixOutfitViewer)window.RustLogixOutfitViewer.close();
   }
   function render(){
     const q=norm(filter?.value||"");
