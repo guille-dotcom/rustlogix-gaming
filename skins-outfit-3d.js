@@ -3,8 +3,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-// El cuerpo y las prendas usan el mismo esqueleto de Rust.
-// No usamos el maniquí ni las transformaciones por bounding-box de Rust Skin Archives.
+// male-frank sigue siendo el personaje visible. Las prendas estáticas se colocan
+// usando las partes corporales oficiales de Rust como referencia geométrica alineada.
 const WORKER = "https://rustlogix-modelos-proxy.gnavapalma1.workers.dev";
 const PLAYER_URL = WORKER + "/skins-v4/rust-25129251-20260906-r2/players/male-frank.glb";
 const WEARABLE_BASE = "https://rust-skin-assets.pages.dev/models/";
@@ -365,9 +365,6 @@ async function open({ canvas, status, title, setName, pieces }) {
     });
     scene.add(player);
 
-    const referenceSpace = alignReferenceSpace(referenceBody, player);
-    scene.add(referenceSpace);
-
     const playerBones = collectBones(player);
     let mixer = null;
     let referencePose = "T-pose";
@@ -391,6 +388,10 @@ async function open({ canvas, status, title, setName, pieces }) {
       mixer.update(0);
     }
 
+    // Alinear el cuerpo de referencia DESPUÉS de aplicar la pose de male-frank.
+    const referenceSpace = alignReferenceSpace(referenceBody, player);
+    scene.add(referenceSpace);
+
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     controls.minDistance = 2;
@@ -407,7 +408,7 @@ async function open({ canvas, status, title, setName, pieces }) {
     for (let i = 0; i < available.length; i++) {
       if (myGeneration !== generation) return false;
       const entry = available[i];
-      status.textContent = "Adaptando prenda " + (i + 1) + " de " + available.length + " al esqueleto del personaje…";
+      status.textContent = "Montando prenda " + (i + 1) + " de " + available.length + " sobre el cuerpo de referencia…";
 
       const modelFile = entry.record.modelUrls?.[0];
       if (!modelFile) {
