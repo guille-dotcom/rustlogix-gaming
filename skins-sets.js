@@ -22,7 +22,7 @@
   function isDropSkin(skin){
     const name=norm([skin.name,skin.market_hash_name,skin.description,skin.tags].filter(Boolean).join(" "));
     const source=norm([skin.source,skin.category,skin.collection,skin.origin,skin.type,skin.item_type,skin.rarity].filter(Boolean).join(" "));
-    return Boolean(skin.is_drop||skin.isDrop||skin.drop===true||/\\b(twitch|kick|rustmas|rivals|streamer|drop reward|drop exclusive)\\b/.test(name+" "+source));
+    return Boolean(skin.is_drop||skin.isDrop||skin.drop===true||/\b(twitch|kick|rustmas|rivals|streamer|drop reward|drop exclusive)\b/.test(name+" "+source));
   }
   function isMarketable(skin){
     return skin.marketable===true && skin.price!=null && Number.isFinite(Number(skin.price)) && Number(skin.price)>0 && !isDropSkin(skin);
