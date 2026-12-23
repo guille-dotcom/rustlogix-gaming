@@ -94,7 +94,38 @@ const grid=new THREE.GridHelper(5.5,22,0x536174,0x303b49);grid.position.y=-.005;
 const loader=new GLTFLoader();let player=null,mixer=null,activeAction=null;const playerBones=new Map(),wearables={};
 function collectBones(root){const map=new Map();root.traverse(o=>{if(o.isBone&&!map.has(o.name))map.set(o.name,o)});return map}
 function loadGLB(key,url){return new Promise((resolve,reject)=>{console.log('[RustLogix 3D] Cargando',key,url);loader.load(url,gltf=>{console.log('[RustLogix 3D] Cargado',key);resolve(gltf)},event=>{if(event.total)status.textContent='Descargando '+key+': '+Math.round(event.loaded/event.total*100)+'%';else status.textContent='Descargando '+key+'...'},error=>{console.error('[RustLogix 3D] Error real '+key,error);reject(new Error('Error cargando '+key+': '+(error?.message||error?.type||String(error))))})})}
-async function loadPlayer(){const gltf=await loadGLB('player',WORKER+PLAYER_ASSET);player=gltf.scene;player.name='RustPlayer';player.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace}});scene.add(player);for(const [name,bone] of collectBones(player))playerBones.set(name,bone);player.userData.clips=gltf.animations||[];if(gltf.animations?.length){mixer=new THREE.AnimationMixer(player);const standing=gltf.animations.find(c=>c.name.toLowerCase()==='standing')||gltf.animations[0];activeAction=mixer.clipAction(standing);activeAction.play()}}
+function inspectPlayerRig(gltf){
+  const meshes=[],skinned=[],skeletons=new Set(),bones=new Map();
+  let vertices=0;
+  player.traverse(o=>{
+    if(o.isBone&&!bones.has(o.name))bones.set(o.name,o);
+    if(o.isMesh){
+      meshes.push(o);
+      vertices+=o.geometry?.attributes?.position?.count||0;
+      if(o.isSkinnedMesh){skinned.push(o);if(o.skeleton)skeletons.add(o.skeleton)}
+    }
+  });
+  const meshNames=meshes.map((m,i)=>`${i+1}.${m.name||'(sin nombre)'}${m.isSkinnedMesh?' [SKINNED]':' [MESH]'}`);
+  const boneNames=[...bones.keys()];
+  const clips=(gltf.animations||[]).map(a=>a.name||'(sin nombre)');
+  const report=[
+    'DIAGNÓSTICO DEL PERSONAJE male-frank',
+    'Mallas totales: '+meshes.length,
+    'Mallas con esqueleto (SkinnedMesh): '+skinned.length,
+    'Esqueletos: '+skeletons.size,
+    'Huesos únicos: '+bones.size,
+    'Vértices: '+vertices.toLocaleString('es-CL'),
+    'Animaciones: '+clips.length+' ('+clips.slice(0,5).join(', ')+')',
+    'MALLAS: '+meshNames.join(' | '),
+    'HUESOS: '+boneNames.join(', ')
+  ].join('\\n');
+  console.group('[RustLogix] Estructura real de male-frank');
+  console.log(report);
+  console.table(meshes.map(m=>({nombre:m.name||'(sin nombre)',tipo:m.isSkinnedMesh?'SkinnedMesh':'Mesh',vertices:m.geometry?.attributes?.position?.count||0,huesos:m.isSkinnedMesh?(m.skeleton?.bones?.length||0):0})));
+  console.groupEnd();
+  status.textContent=report;
+}
+async function loadPlayer(){const gltf=await loadGLB('player',WORKER+PLAYER_ASSET);player=gltf.scene;player.name='RustPlayer';player.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace}});scene.add(player);for(const [name,bone] of collectBones(player))playerBones.set(name,bone);inspectPlayerRig(gltf);player.userData.clips=gltf.animations||[];if(gltf.animations?.length){mixer=new THREE.AnimationMixer(player);const standing=gltf.animations.find(c=>c.name.toLowerCase()==='standing')||gltf.animations[0];activeAction=mixer.clipAction(standing);activeAction.play()}}
 function prepareWearable(root,key){const bones=collectBones(root),skeletons=[];root.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.push(o.skeleton);if(o.isMesh){o.frustumCulled=false;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if('roughness'in m)m.roughness=Math.min(m.roughness??.8,.82);if('metalness'in m)m.metalness=Math.min(m.metalness??.1,.75);m.needsUpdate=true}}}});return{root,bones,skeletons,key}}
 function syncWearable(w){if(!player||!w||w.fitMode!=='rigged')return;let matched=0;for(const [name,garmentBone] of w.bones){const bodyBone=playerBones.get(name);if(!bodyBone)continue;garmentBone.position.copy(bodyBone.position);garmentBone.quaternion.copy(bodyBone.quaternion);garmentBone.scale.copy(bodyBone.scale);garmentBone.updateMatrix();matched++}w.root.updateMatrixWorld(true);for(const skeleton of w.skeletons)skeleton.update();w.matchedBones=matched}
 function getWorldBounds(root,filter=()=>true){
