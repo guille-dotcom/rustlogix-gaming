@@ -251,10 +251,8 @@ button:disabled{opacity:.45;cursor:wait}
   $("group").addEventListener("change", renderItems);
 
   $("validate").addEventListener("click", async () => {
-    if (!selected) return;
-    const skin = $("skinId").value.trim();
-    if (!/^\d+$/.test(skin)) {
-      status("validationStatus", "Introduce un ID numérico de skin.", "bad");
+    if (!outfit.length) {
+      status("validationStatus", "Añade al menos una prenda al conjunto.", "bad");
       return;
     }
     $("validate").disabled = true;
