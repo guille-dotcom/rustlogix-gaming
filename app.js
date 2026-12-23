@@ -342,6 +342,53 @@ async function loadLolChampions(){
       if(enemyList)enemyList.innerHTML=opts;
       matchupMine.value="Akali";matchupEnemy.value="Yone";
     }
+    async function loadMatchupOpggCounters(champion,laneKey){
+      const rolePath=({top:"top",jungle:"jungle",mid:"mid",bot:"bot",support:"support"})[laneKey]||"mid";
+      const sourceUrl="https://op.gg/lol/champions/"+encodeURIComponent(matchupSlug(champion))+"/counters/"+rolePath;
+      const response=await fetchWithTimeout("https://r.jina.ai/"+sourceUrl,20000);
+      if(!response.ok)throw new Error("OP.GG no respondió (HTTP "+response.status+").");
+      const markdown=await response.text();
+      const lines=markdown.split(String.fromCharCode(10)).map(line=>line.trim()).filter(Boolean);
+      const compact=value=>normalize(value).replace(new RegExp("[^a-z0-9]","g"),"");
+      const resolveName=raw=>{
+        const key=compact(raw);
+        return champions.filter(candidate=>{
+          const name=compact(candidate.name),localized=compact(candidate.nameEs);
+          return key===name||key===localized||key.endsWith(name)||key.endsWith(localized);
+        }).sort((a,b)=>Math.max(b.name.length,b.nameEs.length)-Math.max(a.name.length,a.nameEs.length))[0]||null;
+      };
+      const records=[],seen=new Set();
+      for(let i=0;i<lines.length;i++){
+        if(!lines[i].toLowerCase().startsWith("image:"))continue;
+        const raw=lines[i].slice(6).replace(/\[[^\]]*\]/g," ").trim();
+        const candidate=resolveName(raw);
+        if(!candidate||candidate.name===champion||seen.has(candidate.id))continue;
+        let rate=null,games=null;
+        for(let j=i+1;j<Math.min(lines.length,i+9);j++){
+          if(lines[j].toLowerCase().startsWith("image:"))break;
+          if(lines[j].includes("%")){
+            const parsed=Number(lines[j].replace("%","").replace(",",".").trim());
+            if(Number.isFinite(parsed)&&parsed>=0&&parsed<=100){
+              rate=parsed;
+              for(let k=j+1;k<Math.min(lines.length,j+4);k++){
+                if(lines[k].toLowerCase().startsWith("image:"))break;
+                const digits=lines[k].replace(/[,.]/g,"").trim();
+                if(digits&&/^\d+$/.test(digits)){games=Number(digits);break;}
+              }
+              break;
+            }
+          }
+        }
+        if(rate!==null&&Number.isFinite(games)&&games>0){records.push({champion:candidate,winRate:rate,games});seen.add(candidate.id);}
+      }
+      if(!records.length)throw new Error("OP.GG no entregó counters legibles para "+champion+" en esta posición.");
+      const weak=records.filter(x=>x.winRate<50).sort((a,b)=>a.winRate-b.winRate||b.games-a.games).slice(0,5);
+      const strong=records.filter(x=>x.winRate>50).sort((a,b)=>b.winRate-a.winRate||b.games-a.games).slice(0,5);
+      const renderList=(items,message)=>items.length
+        ?'<div class="lol-opgg-counter-list">'+items.map(item=>'<div class="lol-opgg-counter"><img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+encodeURIComponent(item.champion.id)+'.png" alt="" loading="lazy"><span class="lol-opgg-counter-name"><b>'+escapeHTML(item.champion.nameEs)+'</b><small>'+item.games.toLocaleString("es-CL")+' partidas</small></span><strong>'+item.winRate.toFixed(2).replace(".",",")+'%</strong></div>').join("")+'</div>'
+        :'<p class="lol-matchup-build-muted">'+message+'</p>';
+      return '<section class="lol-matchup-counters"><div class="lol-opgg-counter-heading"><span>CONTADORES DE '+escapeHTML(champion.toUpperCase())+' · OP.GG · '+escapeHTML(rolePath.toUpperCase())+'</span><a href="'+escapeHTML(sourceUrl)+'" target="_blank" rel="noopener noreferrer">VER EN OP.GG ↗</a></div><div class="lol-opgg-counter-columns"><section><h5>DÉBIL CONTRA</h5>'+renderList(weak,"Sin datos por debajo del 50%.")+'</section><section><h5>FUERTE CONTRA</h5>'+renderList(strong,"Sin datos por encima del 50%.")+'</section></div><p class="lol-matchup-build-muted">Win rate de '+escapeHTML(champion)+' en cada enfrentamiento, según OP.GG.</p></section>';
+    }
     const METABOT_API="https://rustlogix-metabot-api.onrender.com";
     let metabotTools=null;
     async function getMetaTools(){
@@ -787,7 +834,13 @@ async function loadLolChampions(){
           loadLolItemCatalog().catch(error=>{console.warn("Catálogo de objetos:",error);return lolItemCatalog;}),
           loadLolRuneCatalog().catch(error=>{console.warn("Catálogo de runas:",error);return lolRuneCatalog;})
         ]);
-        const build=await getLolalyticsFallback(champion,laneKey,enemy);
+        const [build,countersHtml]=await Promise.all([
+          getLolalyticsFallback(champion,laneKey,enemy),
+          loadMatchupOpggCounters(champion,laneKey).catch(error=>{
+            console.warn("OP.GG matchup counters:",error);
+            return '<section class="lol-matchup-counters"><div class="lol-opgg-counter-heading"><span>CONTADORES DE '+escapeHTML(champion.toUpperCase())+' · OP.GG</span></div><p class="lol-matchup-build-muted">'+escapeHTML(error.message||"No se pudieron cargar los contadores.")+'</p></section>';
+          })
+        ]);
         const runeCard=matchupRunesHtml(build.runes||[]);
         const opggSections=build.opggSections||{};
         const startingItems=Array.isArray(opggSections.startingItems)?opggSections.startingItems:[];
@@ -825,6 +878,7 @@ async function loadLolChampions(){
           :'';
         current.innerHTML=
           '<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+
+          countersHtml+
           runeCard+
           (hasOpggItems?startingCard+orderCard:'<p class="lol-matchup-build-muted">OP.GG no entregó objetos legibles para este enfrentamiento.</p>');
       }catch(error){
