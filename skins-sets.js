@@ -10,9 +10,9 @@
     {key:"boots",label:"Botas",short:"shoes.boots",terms:["boots","boot"]}
   ];
   const toggle=document.getElementById("skins-sets-toggle"), section=document.getElementById("skins-sets-section"), itemSection=document.getElementById("skins-item-section"), catalog=document.getElementById("skins-catalog-section"), grid=document.getElementById("skins-sets-grid"), count=document.getElementById("skins-sets-count"), filter=document.getElementById("skins-sets-filter"), status=document.getElementById("skins-status");
-  const viewerModal=document.getElementById("skin-3d-modal"),viewerCanvas=document.getElementById("skin-3d-canvas"),viewerStatus=document.getElementById("skin-3d-status"),viewerTitle=document.getElementById("skin-3d-title");
+  const viewerModal=document.getElementById("skin-3d-modal"),viewerCanvas=document.getElementById("skin-3d-canvas"),viewerStatus=document.getElementById("skin-3d-status"),viewerTitle=document.getElementById("skin-3d-title"),viewerPieceSelect=document.getElementById("skin-3d-piece-select");
   if(!toggle||!section||!grid)return;
-  let sets=[],loaded=false,loading=false,sortMode="cheap";
+  let sets=[],loaded=false,loading=false,sortMode="cheap",activeSet=null;
   const cacheKey="rustlogix_clothing_sets_v3";
   const norm=s=>String(s||"").toLocaleLowerCase("en").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[_-]+/g," ").replace(/\s+/g," ").trim();
   async function getAll(short){const first=await fetch(API+"/items/"+encodeURIComponent(short)+"/skins?page=1&per_page=200");if(!first.ok)throw Error(short);const data=await first.json();let rows=Array.isArray(data.results)?data.results:[];const pages=Math.max(1,Number(data.pages)||1);for(let p=2;p<=pages;p++){const r=await fetch(API+"/items/"+encodeURIComponent(short)+"/skins?page="+p+"&per_page=200");if(r.ok){const d=await r.json();if(Array.isArray(d.results))rows.push(...d.results);}}return rows;}
@@ -30,11 +30,13 @@
   }
   function priceData(set){const entries=slots.map(slot=>({slot,piece:set.pieces[slot.key]}));const priced=entries.filter(x=>x.piece&&x.piece.price!=null&&Number.isFinite(Number(x.piece.price)));const total=priced.reduce((sum,x)=>sum+Number(x.piece.price),0);return {entries,priced,total,complete:entries.every(x=>x.piece)&&priced.length===slots.length};}
   async function load(){if(loading||loaded)return;loading=true;grid.innerHTML='<div class="skins-empty">Buscando skins de las seis piezas…</div>';try{let raw=null;try{const c=JSON.parse(localStorage.getItem(cacheKey)||"null");if(c&&Date.now()-c.time<21600000)raw=c.data;}catch(_){}if(!raw){const results=await Promise.all(slots.map(async slot=>({slot,skins:await getAll(slot.short)})));raw=results.map(x=>({key:x.slot.key,skins:x.skins.map(s=>({name:s.name||"",icon:s.icon_url_large||s.icon_url||"",market:s.market_hash_name||s.name||"",price:s.price??null,marketable:s.marketable===true||s.marketable===1||s.is_marketable===true,tradable:s.tradable===true||s.tradable===1,is_drop:s.is_drop??s.isDrop??s.drop??false,source:s.source||"",category:s.category||"",collection:s.collection||"",origin:s.origin||"",type:s.type||"",item_type:s.item_type||"",rarity:s.rarity||"",description:s.description||"",tags:s.tags||""})).filter(isMarketable)}));try{localStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),data:raw}));}catch(_){}}const grouped=new Map();for(const row of raw){const slot=slots.find(s=>s.key===row.key);if(!slot)continue;for(const skin of row.skins||[]){const base=baseName(skin.name,slot);if(!base||base.length<3)continue;const id=norm(base);if(!grouped.has(id))grouped.set(id,{id,name:title(base),pieces:{}});const g=grouped.get(id);if(!g.pieces[slot.key]||skin.icon)g.pieces[slot.key]={...skin,slot:slot.label};}}sets=[...grouped.values()].filter(g=>Object.keys(g.pieces).length>=2&&!["blue","green","black"].includes(norm(g.name))).sort((a,b)=>a.name.localeCompare(b.name));loaded=true;render();if(status)status.textContent="Catálogo de conjuntos cargado. Solo se muestran piezas vendibles y con precio; se excluyen drops.";}catch(e){grid.innerHTML='<div class="skins-empty">No se pudieron cargar los conjuntos. Puedes seguir usando el buscador normal.</div>';count.textContent="ERROR AL CARGAR";if(status)status.textContent="No se pudo consultar el catálogo de conjuntos.";}finally{loading=false;}}
-  async function openSetSkin3D(name,shortName){
-    if(!viewerModal||!viewerCanvas||!viewerStatus||!viewerTitle)return;
-    viewerTitle.textContent=name||"Vista 3D de la skin";
-    viewerStatus.hidden=false;viewerStatus.textContent="Preparando el visor 3D…";
-    viewerModal.hidden=false;document.body.classList.add("skin-3d-open");
+  async function loadSelectedSetPiece(){
+    if(!activeSet||!viewerPieceSelect||!viewerModal||viewerModal.hidden)return;
+    const piece=activeSet.pieces[viewerPieceSelect.value];
+    const slot=slots.find(x=>x.key===viewerPieceSelect.value);
+    if(!piece||!slot)return;
+    viewerTitle.textContent=activeSet.name+" · "+slot.label;
+    viewerStatus.hidden=false;viewerStatus.textContent="Preparando el modelo 3D…";
     try{
       if(!window.RustLogixSkinViewer){
         await new Promise((resolve,reject)=>{
@@ -43,14 +45,28 @@
           check();
         });
       }
-      await window.RustLogixSkinViewer.open({canvas:viewerCanvas,status:viewerStatus,skinName:name,shortName});
+      await window.RustLogixSkinViewer.open({canvas:viewerCanvas,status:viewerStatus,skinName:piece.name,shortName:slot.short});
     }catch(error){
       viewerStatus.hidden=false;viewerStatus.textContent="No se pudo iniciar el visor 3D. Recarga la página e inténtalo de nuevo.";console.error(error);
     }
   }
+  async function openSetSkin3D(set){
+    if(!viewerModal||!viewerCanvas||!viewerStatus||!viewerTitle||!viewerPieceSelect)return;
+    activeSet=set;
+    viewerPieceSelect.replaceChildren();
+    for(const slot of slots){
+      const piece=set.pieces[slot.key];
+      if(!piece)continue;
+      const option=document.createElement("option");
+      option.value=slot.key;option.textContent=slot.label+" — "+piece.name;
+      viewerPieceSelect.append(option);
+    }
+    viewerModal.hidden=false;document.body.classList.add("skin-3d-open");
+    await loadSelectedSetPiece();
+  }
   function closeSetSkin3D(){
     if(!viewerModal)return;
-    viewerModal.hidden=true;document.body.classList.remove("skin-3d-open");
+    viewerModal.hidden=true;document.body.classList.remove("skin-3d-open");activeSet=null;
     if(window.RustLogixSkinViewer)window.RustLogixSkinViewer.close();
   }
   function render(){
@@ -68,18 +84,20 @@
         if(!piece)return '<div class="skins-set-piece missing">Pieza no encontrada<br>'+esc(slot.label)+'</div>';
         const img=piece.icon?'<img loading="lazy" src="'+esc(piece.icon)+'" alt="">':'<div class="skins-set-piece missing">Sin imagen</div>';
         const marketUrl="https://steamcommunity.com/market/listings/252490/"+encodeURIComponent(piece.market||piece.name||"");
-        return '<div class="skins-set-piece">'+img+'<strong>'+esc(slot.label)+'</strong><small>'+esc(piece.name)+'</small><b class="skins-piece-price">'+esc(money(piece.price))+'</b>'+(piece.market||piece.name?'<a class="skins-piece-market" href="'+esc(marketUrl)+'" target="_blank" rel="noopener noreferrer">VER PIEZA EN STEAM ↗</a>':'')+'<button class="skin-view-3d" type="button" data-set-skin-3d data-skin-name="'+esc(piece.name)+'" data-item-short="'+esc(slot.short)+'">VER EN 3D</button></div>';
+        return '<div class="skins-set-piece">'+img+'<strong>'+esc(slot.label)+'</strong><small>'+esc(piece.name)+'</small><b class="skins-piece-price">'+esc(money(piece.price))+'</b>'+(piece.market||piece.name?'<a class="skins-piece-market" href="'+esc(marketUrl)+'" target="_blank" rel="noopener noreferrer">VER PIEZA EN STEAM ↗</a>':'')+'</div>';
       }).join("");
-      card.innerHTML='<div class="skins-set-title"><h3>'+esc(set.name)+'</h3><span>'+available+'/6 PIEZAS</span></div><div class="skins-set-total"><small>'+totalLabel+'</small><strong>'+money(data.total)+'</strong><span>'+totalNote+'</span></div><div class="skins-set-pieces">'+pieces+'</div>';
+      card.innerHTML='<div class="skins-set-title"><h3>'+esc(set.name)+'</h3><span>'+available+'/6 PIEZAS</span></div><div class="skins-set-total"><small>'+totalLabel+'</small><strong>'+money(data.total)+'</strong><span>'+totalNote+'</span></div><button class="skin-view-3d skin-set-view-3d" type="button" data-set-view-3d data-set-id="'+esc(set.id)+'">VER CONJUNTO EN 3D</button><div class="skins-set-pieces">'+pieces+'</div>';
       grid.append(card);
     }
   }
   grid.addEventListener("click",event=>{
-    const button=event.target.closest("[data-set-skin-3d]");
+    const button=event.target.closest("[data-set-view-3d]");
     if(!button)return;
-    openSetSkin3D(button.dataset.skinName,button.dataset.itemShort);
+    const set=sets.find(item=>item.id===button.dataset.setId);
+    if(set)openSetSkin3D(set);
   });
   viewerModal?.addEventListener("click",event=>{if(event.target.closest("[data-skin-3d-close]"))closeSetSkin3D();});
+  viewerPieceSelect?.addEventListener("change",loadSelectedSetPiece);
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&viewerModal&&!viewerModal.hidden)closeSetSkin3D();});
   toggle.addEventListener("change",()=>{const active=toggle.checked;section.hidden=!active;itemSection.hidden=active;if(catalog)catalog.hidden=true;if(active)load();});
   filter?.addEventListener("input",render);
