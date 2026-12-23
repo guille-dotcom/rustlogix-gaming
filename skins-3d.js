@@ -17,17 +17,17 @@ async function open({canvas,status,skinName,shortName}){
   if(!record){status.textContent="Esta skin todavía no tiene un modelo 3D disponible.";return false;}
   status.textContent="Cargando modelo 3D…";
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:"high-performance"});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   const scene=new THREE.Scene();scene.background=new THREE.Color(0x10151c);scene.add(new THREE.HemisphereLight(0xffffff,0x303744,2));
-  const light=(color,intensity,x,y,z)=>{const l=new THREE.DirectionalLight(color,intensity);l.position.set(x,y,z);scene.add(l);};
-  light(0xffffff,3.2,5,8,7);light(0xd9ffb0,1.7,-7,2,4);light(0xffffff,2.2,1,5,-8);
+  const light=(color,intensity,x,y,z,castsShadow=false)=>{const l=new THREE.DirectionalLight(color,intensity);l.position.set(x,y,z);if(castsShadow){l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.camera.near=.1;l.shadow.camera.far=80;l.shadow.bias=-.00015;}scene.add(l);};
+  light(0xffffff,3.4,5,8,7,true);light(0xd9ffb0,1.9,-7,2,4);light(0xffffff,2.5,1,5,-8);
   const camera=new THREE.PerspectiveCamera(38,1,.01,1000),controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.08;controls.enablePan=true;
   const state={renderer,scene,camera,controls,model:null,raf:0,ro:null};active=state;
   const resize=()=>{const w=Math.max(canvas.clientWidth,1),h=Math.max(canvas.clientHeight,1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
   state.ro=new ResizeObserver(resize);state.ro.observe(canvas);resize();
   const gltf=await new GLTFLoader().loadAsync(ASSETS+encodeURIComponent(record.modelUrls[0]));
   if(active!==state){dispose(gltf.scene);return false;}
-  state.model=gltf.scene;scene.add(state.model);
+  state.model=gltf.scene;state.model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;const materials=Array.isArray(node.material)?node.material:[node.material];for(const material of materials){if(!material)continue;for(const key of ["map","normalMap","roughnessMap","metalnessMap","aoMap","emissiveMap"]){const texture=material[key];if(texture?.isTexture){texture.anisotropy=renderer.capabilities.getMaxAnisotropy();texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;}}}}});scene.add(state.model);
   const box=new THREE.Box3().setFromObject(state.model),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()),d=Math.max(size.x,size.y,size.z,.1);
   state.model.position.sub(center);camera.position.set(d*1.8,d*1.05,d*2.6);camera.near=Math.max(d/1000,.001);camera.far=d*80;camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=d*.35;controls.maxDistance=d*12;controls.update();
   status.hidden=true;const draw=()=>{if(active!==state)return;state.raf=requestAnimationFrame(draw);controls.update();renderer.render(scene,camera);};draw();return true;
