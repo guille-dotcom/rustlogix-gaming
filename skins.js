@@ -431,18 +431,16 @@
   function openSkin3D(skinId, skinName) {
     if (!currentItem) return;
     const shortname = itemShortname(currentItem);
-    const isWeapon = /^(rifle\\.|pistol\\.|smg\\.|shotgun\\.|bow\\.|crossbow|rocket\\.launcher|multiplegrenadelauncher|flamethrower|speargun|knife\\.|mace|hatchet|pickaxe|salvaged\\.|chainsaw|jackhammer|spear)/i.test(shortname);
+    const isWeapon = /^(rifle\.|pistol\.|smg\.|shotgun\.|bow\.|crossbow|rocket\.launcher|multiplegrenadelauncher|flamethrower|speargun|knife\.|mace|hatchet|pickaxe|salvaged\.|chainsaw|jackhammer|spear)/i.test(shortname);
     const skinPage = "https://rust.wiki/skin/" + encodeURIComponent(skinId);
     let viewerUrl = skinPage;
     if (isWeapon) {
       // Abrimos Skin Lab directamente: Rust Wiki bloquea la carga dentro de iframes.
       viewerUrl = "https://rust.wiki/skin-lab?o=6:" + encodeURIComponent(shortname) + ":" + encodeURIComponent(skinId) + "&mode=outfit";
     }
-    const opened = window.open(viewerUrl, "_blank", "noopener,noreferrer");
-    if (!opened) {
-      // Respaldo para navegadores que bloqueen la nueva pestaña.
-      window.location.href = viewerUrl;
-    }
+    const opened = window.open(viewerUrl, "_blank");
+    // Mantiene RustLogix abierta y evita que la pestaña externa controle la página de origen.
+    if (opened) opened.opener = null;
   }
 
   function closeSkin3D() {
