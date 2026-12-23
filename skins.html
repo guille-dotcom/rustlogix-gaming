@@ -71,6 +71,15 @@
 
 
     .skins-set-card{padding:15px;border:1px solid #ffffff1b;border-radius:5px;background:#11161d}
+    .skins-set-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .skins-set-title span{color:#aab3bd;font-size:8px;font-weight:800;white-space:nowrap}
+    .skins-set-total{display:flex;flex-direction:column;gap:3px;margin:12px 0;padding:11px;border:1px solid #d9ff3840;border-radius:4px;background:#d9ff380b}
+    .skins-set-total small{color:#aeb5c2;font-size:8px;font-weight:900;letter-spacing:.7px}
+    .skins-set-total strong{color:#d9ff38;font-size:23px}
+    .skins-set-total span{color:#929baa;font-size:8px}
+    .skins-piece-price{display:block;margin-top:6px;color:#d9ff38;font-size:11px}
+    .skins-piece-market{display:block;margin-top:6px;color:#aeb5c2;font-size:7px;font-weight:900;text-decoration:none}
+    .skins-piece-market:hover{color:#d9ff38}
     .skins-set-card h3{margin:0 0 7px;color:#d9ff38;font-size:17px}
     .skins-set-card p{margin:0 0 12px;color:#929baa;font-size:9px}
     .skins-set-pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -133,7 +142,7 @@
       <section id="skins-sets-section" hidden>
         <div class="skins-results-heading"><h2>CONJUNTOS <em>DE SKINS</em></h2><small id="skins-sets-count">PREPARANDO CATÁLOGO</small></div>
         <p class="skins-hint">Se muestran conjuntos con dos o más piezas encontradas. Los conjuntos incompletos también aparecen y señalan las piezas disponibles.</p>
-        <div class="skins-selected-actions" style="margin:12px 0 18px"><input class="skins-sort" id="skins-sets-filter" type="search" placeholder="Buscar conjunto: Whiteout, Forest Camo…" aria-label="Buscar conjunto"></div>
+        <div class="skins-selected-actions" style="margin:12px 0 18px"><input class="skins-sort" id="skins-sets-filter" type="search" placeholder="Buscar conjunto: Whiteout, Forest Camo…" aria-label="Buscar conjunto"><label class="skins-count" for="skins-sets-sort">ORDENAR POR PRECIO:</label><select class="skins-sort" id="skins-sets-sort"><option value="cheap">Menor a mayor</option><option value="expensive">Mayor a menor</option><option value="name">Nombre A–Z</option></select></div>
         <div class="skins-items-grid" id="skins-sets-grid"><div class="skins-empty">Cargando conjuntos…</div></div>
       </section>
       <section id="skins-item-section">
@@ -194,6 +203,6 @@
   <script type="module" src="skins-3d.js?v=5"></script>
   <script src="app.js?v=20"></script>
   <script src="skins.js?v=13"></script>
-  <script src="skins-sets.js?v=1"></script>
+  <script src="skins-sets.js?v=2"></script>
 </body>
 </html>
