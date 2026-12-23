@@ -99,11 +99,26 @@ function alignReferenceSpace(referenceBody, player) {
 
   const space = new THREE.Group();
   space.name = "RustLogix-Clothing-Alignment";
-  space.scale.setScalar(scale);
+
+  // El GLB de male-frank puede traer una orientación propia en su nodo raíz.
+  // La referencia OBJ debe heredar esa misma orientación: alinear solo centros
+  // y alturas deja las prendas en el lado opuesto cuando los ejes no coinciden.
+  const playerQuaternion = player.getWorldQuaternion(new THREE.Quaternion());
+  const playerWorldScale = player.getWorldScale(new THREE.Vector3());
+  space.quaternion.copy(playerQuaternion);
+  space.scale.set(
+    scale * playerWorldScale.x,
+    scale * playerWorldScale.y,
+    scale * playerWorldScale.z
+  );
+
+  const alignedReferenceCenter = referenceCenter.clone()
+    .multiply(space.scale)
+    .applyQuaternion(playerQuaternion);
   space.position.set(
-    playerCenter.x - referenceCenter.x * scale,
-    playerBox.min.y - referenceBox.min.y * scale,
-    playerCenter.z - referenceCenter.z * scale
+    playerCenter.x - alignedReferenceCenter.x,
+    playerBox.min.y - referenceBox.min.y * scale * playerWorldScale.y,
+    playerCenter.z - alignedReferenceCenter.z
   );
   space.updateMatrixWorld(true);
   return space;
