@@ -86,14 +86,19 @@ function collectSurfacePoints(root, relativeTo = null, limit = 420) {
   root.updateMatrixWorld(true);
   if (relativeTo) relativeTo.updateMatrixWorld(true);
   const inverse = relativeTo ? relativeTo.matrixWorld.clone().invert() : null;
+  const meshes = [];
+  root.traverse(object => {
+    if (object.isMesh && object.geometry?.attributes?.position) meshes.push(object);
+  });
   const points = [];
   const vertex = new THREE.Vector3();
+  const perMesh = Math.max(8, Math.ceil(limit / Math.max(meshes.length, 1)));
 
-  root.traverse(object => {
-    if (!object.isMesh || !object.geometry?.attributes?.position || points.length >= limit) return;
+  for (const object of meshes) {
     const position = object.geometry.attributes.position;
-    const remaining = limit - points.length;
-    const stride = Math.max(1, Math.floor(position.count / Math.max(remaining, 1)));
+    const budget = Math.min(perMesh, limit - points.length);
+    if (budget <= 0) break;
+    const stride = Math.max(1, Math.floor(position.count / budget));
     for (let i = 0; i < position.count && points.length < limit; i += stride) {
       if (object.isSkinnedMesh && typeof object.getVertexPosition === "function") {
         object.getVertexPosition(i, vertex);
@@ -103,8 +108,9 @@ function collectSurfacePoints(root, relativeTo = null, limit = 420) {
       vertex.applyMatrix4(object.matrixWorld);
       if (inverse) vertex.applyMatrix4(inverse);
       points.push(vertex.clone());
+      if (points.length >= limit) break;
     }
-  });
+  }
   return points;
 }
 
