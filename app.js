@@ -421,8 +421,7 @@ async function loadLolChampions(){
         winBar+
         (statCards?'<div class="lol-matchup-stats">'+statCards+'</div>':'<p class="lol-matchup-empty">MetaBot respondió, pero no entregó estadísticas en un formato que podamos mostrar como tarjetas.</p>')+
         '<section class="lol-matchup-build" id="lol-matchup-build"><div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>BUILD RECOMENDADA PARA '+escapeHTML(mine.toUpperCase())+'</small></div><p class="lol-matchup-build-loading">Cargando runas y objetos actuales…</p></section>'+
-        '<p class="lol-matchup-footnote">'+escapeHTML(footnote)+'</p>'+
-        '<p class="lol-matchup-disclaimer">Las estadísticas del enfrentamiento se calculan por línea y parche. La disponibilidad de builds filtradas por rival depende de los datos publicados por las fuentes consultadas.</p>';
+        '';
     }
     const metaChampionIds={"Aurelion Sol":"AurelionSol","Cho'Gath":"Chogath","Dr. Mundo":"DrMundo","Jarvan IV":"JarvanIV","Kai'Sa":"Kaisa","Kha'Zix":"Khazix","Kog'Maw":"KogMaw","Lee Sin":"LeeSin","Master Yi":"MasterYi","Miss Fortune":"MissFortune","Nunu & Willump":"Nunu","Rek'Sai":"RekSai","Renata Glasc":"Renata","Tahm Kench":"TahmKench","Twisted Fate":"TwistedFate","Vel'Koz":"Velkoz","Xin Zhao":"XinZhao","Wukong":"MonkeyKing","Bel'Veth":"BelVeth","K'Sante":"KSante","LeBlanc":"Leblanc"};
     const startingItemNames={"Doran's Ring":"Anillo de Doran","Health Potion":"Poción de vida","Doran's Shield":"Escudo de Doran","Doran's Blade":"Espada de Doran","Doran's Bow":"Arco de Doran","Dark Seal":"Sello oscuro","Refillable Potion":"Poción reutilizable","Stealth Ward":"Guardián invisible","Control Ward":"Guardián de control","World Atlas":"Atlas mundial","Gustwalker Hatchling":"Cría Caminabrisas","Mosstomper Seedling":"Cría Musgoso","Scorchclaw Pup":"Cría Garra ígnea","Relic Shield":"Escudo reliquia","Spectral Sickle":"Hoz espectral","Spellthief's Edge":"Borde del ladrón de hechizos","Steel Shoulderguards":"Hombreras de acero"};
@@ -771,10 +770,7 @@ async function loadLolChampions(){
           const itemMarkup=matchupBuildItemHtml(item,0)
             .replace('<li class="lol-matchup-item-row"><span class="lol-matchup-item-order">01</span>',"")
             .replace("</li>","");
-          const stats=Number.isFinite(item?.winRate)
-            ?'<small class="lol-matchup-build-muted">WIN RATE: <strong>'+item.winRate.toFixed(2)+'%</strong>'+(item.games?' · '+item.games.toLocaleString("es-CL")+' partidas':'')+'</small>'
-            :'';
-          return '<li class="lol-matchup-item-row lol-matchup-ordered-step"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span><span class="lol-matchup-step-items">'+itemMarkup+stats+'</span></li>';
+          return '<li class="lol-matchup-item-row lol-matchup-ordered-step"><span class="lol-matchup-item-order">'+String(index+1).padStart(2,"0")+'</span><span class="lol-matchup-step-items">'+itemMarkup+'</span></li>';
         }).join("");
         const hasOpggItems=startingRows.length>0||orderedRows.length>0;
         const startingCard=startingRows
@@ -783,12 +779,9 @@ async function loadLolChampions(){
         const orderCard=orderedRows
           ?'<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">OP.GG · '+escapeHTML(enemy.toUpperCase())+'</div><h4>BUILD · ORDEN DE COMPRA</h4><ul class="lol-matchup-item-list">'+orderedRows+'</ul></article>'
           :'';
-        const opggUrl=build.opggUrl||("https://op.gg/es/lol/champions/"+encodeURIComponent(matchupSlug(champion))+"/build?target_champion="+encodeURIComponent(matchupSlug(enemy))+"&tier=all");
         current.innerHTML=
           '<div class="lol-matchup-build-heading"><span>BUILD</span><small>'+escapeHTML(heading)+'</small></div>'+
-          '<p class="lol-matchup-build-muted">Fuente única de objetos: OP.GG. No se mezclan builds ni runas de MetaBot.</p>'+
-          (hasOpggItems?startingCard+orderCard:'<p class="lol-matchup-build-muted">OP.GG no entregó objetos legibles para este enfrentamiento. No se mostrarán recomendaciones de otra fuente.</p>')+
-          '<div class="lol-matchup-source-links"><a class="lol-matchup-source" href="'+escapeHTML(opggUrl)+'" target="_blank" rel="noopener noreferrer">VER BUILD EN OP.GG ↗</a></div>';
+          (hasOpggItems?startingCard+orderCard:'<p class="lol-matchup-build-muted">OP.GG no entregó objetos legibles para este enfrentamiento.</p>');
       }catch(error){
         console.error("Error leyendo la build de OP.GG:",error);
         current.innerHTML='<div class="lol-matchup-build-heading"><span>BUILD</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">No se pudo leer la build de OP.GG. No se mostrarán objetos ni runas de MetaBot como sustituto.</p><div class="lol-matchup-source-links"><a class="lol-matchup-source" href="https://op.gg/es/lol/champions/'+encodeURIComponent(matchupSlug(champion))+'/build?target_champion='+encodeURIComponent(matchupSlug(enemy))+'&tier=all" target="_blank" rel="noopener noreferrer">CONSULTAR EN OP.GG ↗</a></div>';
