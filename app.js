@@ -597,6 +597,7 @@ async function loadLolChampions(){
     /* Claves normalizadas: sin espacios, tildes ni signos. */
     const matchupItemAliases={
       "anillodedoran":"1054.png",
+      "selloscuro":"1082.png",
       "pociondevida":"2003.png",
       "guardianinvisible":"3340.png",
       "botasdehechicero":"3020.png",
@@ -742,8 +743,9 @@ async function loadLolChampions(){
       const heading="BUILD DE "+champion.toUpperCase()+" VS "+enemy.toUpperCase();
       current.innerHTML='<div class="lol-matchup-build-heading"><span>BUILD</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">Consultando exclusivamente los objetos publicados por OP.GG para este enfrentamiento…</p>';
       try{
-        const build=await getLolalyticsFallback(champion,laneKey,enemy);
+        // Cargar el catálogo antes de analizar OP.GG: el parser necesita reconocer todos los objetos, incluidos los que no tienen alias manual.
         await loadLolItemCatalog().catch(error=>{console.warn("Catálogo de objetos:",error);return lolItemCatalog;});
+        const build=await getLolalyticsFallback(champion,laneKey,enemy);
         const opggSections=build.opggSections||{};
         const startingItems=Array.isArray(opggSections.startingItems)?opggSections.startingItems:[];
         const startingRows=startingItems.map((item,index)=>matchupBuildItemHtml(item,index)).join("");
