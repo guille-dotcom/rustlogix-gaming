@@ -8,37 +8,70 @@
 <link rel="icon" href="https://i.ibb.co/hFJXpwGD/Captura-de-pantalla-2026-12-18-223002.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=32">
 <style>
-:root{--bg:#090a0d;--panel:#111820;--line:#303d4d;--accent:#d9ff38;--muted:#9ba8b8}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eee;font-family:Inter,Arial,sans-serif}.topline{height:3px;background:linear-gradient(90deg,var(--accent),#8da900,var(--accent))}.site-header{height:72px;padding:0 6vw;display:flex;align-items:center;justify-content:space-between;background:#0b0c0f;border-bottom:1px solid #252830}.brand{font-weight:900;letter-spacing:2px;font-size:21px;text-decoration:none;color:#fff}.brand b{color:var(--accent)}.back{color:#d9ff38;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:1px}main{max-width:1440px;margin:auto;padding:28px 22px 50px}.eyebrow{color:var(--accent);font-size:10px;font-weight:800;letter-spacing:2px}h1{font-family:"Barlow Condensed",Impact,sans-serif;font-size:clamp(38px,6vw,66px);line-height:.95;margin:10px 0}header p{color:#aeb7c0;font-size:13px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:16px;margin-top:24px}.viewer,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}.viewer{height:min(72vh,760px);min-height:480px;position:relative}#stage{position:absolute;inset:0}.hud{position:absolute;top:15px;left:15px;pointer-events:none;color:var(--accent);font-size:11px;font-weight:800;letter-spacing:1px}#status{position:absolute;bottom:12px;left:12px;right:12px;background:#080d14e8;padding:12px;border-radius:6px;font-size:11px;color:#cbd5e1;z-index:2;max-height:110px;overflow:auto}.panel{padding:17px}.group{border-bottom:1px solid var(--line);padding:14px 0}.group:first-child{padding-top:0}h2{font-size:11px;color:var(--accent);letter-spacing:1.5px;margin:0 0 12px}.buttons{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;gap:10px}.item label{font-size:12px;font-weight:700}.item small{display:block;color:var(--muted);margin-top:4px;font-size:10px}input{accent-color:var(--accent);width:18px;height:18px}button{background:#263548;color:white;border:1px solid #43546a;padding:10px;border-radius:5px;cursor:pointer;font-weight:800;font-size:10px}button:hover,.active{background:#46551a;border-color:var(--accent)}.wide{width:100%;margin-top:8px}.note{font-size:10px;color:#8996a6;line-height:1.6;margin-top:14px}.footer{margin-top:22px;color:#7f8997;font-size:9px;letter-spacing:1px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}@media(max-width:800px){.layout{grid-template-columns:1fr}.viewer{height:65vh;min-height:420px}.site-header{padding:0 18px}}@media(max-width:480px){main{padding:22px 12px}.viewer{min-height:390px}.back{font-size:9px}}
+.vestidor-main{max-width:1440px;margin:auto;padding:54px 7vw 70px}
+.vestidor-hero{padding:10px 0 28px;border-bottom:1px solid #ffffff18}
+.vestidor-hero h1{font-family:"Barlow Condensed",Impact,sans-serif;font-size:clamp(54px,8vw,92px);font-weight:900;letter-spacing:-1px;line-height:.88;margin:12px 0 16px}
+.vestidor-hero h1 span{color:var(--accent)}
+.vestidor-hero p{max-width:650px;color:#aeb5c2;font-size:13px;line-height:1.8;margin:0}
+.vestidor-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;margin-top:26px;align-items:stretch}
+.vestidor-viewer,.vestidor-panel{background:linear-gradient(145deg,#141a20,#0d1015);border:1px solid #2b333d;border-radius:9px;overflow:hidden;box-shadow:0 18px 50px #0003}
+.vestidor-viewer{height:min(72vh,760px);min-height:500px;position:relative}
+#stage{position:absolute;inset:0}
+.vestidor-hud{position:absolute;top:18px;left:18px;pointer-events:none;color:var(--accent);font-size:9px;font-weight:900;letter-spacing:1.7px}
+#status{position:absolute;bottom:14px;left:14px;right:14px;background:#080d14e8;border:1px solid #ffffff18;padding:12px 14px;border-radius:6px;font-size:10px;line-height:1.6;color:#cbd5e1;z-index:2;max-height:105px;overflow:auto}
+.vestidor-panel{padding:20px}
+.vestidor-group{padding:17px 0;border-bottom:1px solid #ffffff16}
+.vestidor-group:first-child{padding-top:0}
+.vestidor-group:last-of-type{border-bottom:0}
+.vestidor-group h2{font-family:"Barlow Condensed",Impact,sans-serif;font-size:23px;color:#f1f3f5;letter-spacing:.8px;margin:0 0 13px}
+.vestidor-group h2 em{font-style:normal;color:var(--accent)}
+.vestidor-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vestidor-panel button{min-height:40px;background:#1b222a;color:#e8edf2;border:1px solid #39434e;padding:10px;border-radius:5px;cursor:pointer;font:800 9px Inter,sans-serif;letter-spacing:.5px;text-transform:uppercase;transition:.2s}
+.vestidor-panel button:hover,.vestidor-panel button.active{background:#d9ff3818;border-color:var(--accent);color:var(--accent)}
+.vestidor-panel button.wide{width:100%;margin-top:8px}
+.vestidor-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;gap:10px;border-bottom:1px solid #ffffff0d}
+.vestidor-item label{font-size:11px;font-weight:700;color:#edf0f3}
+.vestidor-item small{display:block;color:#929baa;margin-top:4px;font-size:9px}
+.vestidor-item input{accent-color:var(--accent);width:17px;height:17px}
+.vestidor-note{font-size:9px;color:#929baa;line-height:1.7;margin:17px 0 0}
+.vestidor-footer{margin-top:24px;padding-top:18px;border-top:1px solid #ffffff16;color:#777f8b;font-size:9px;letter-spacing:1.3px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:850px){.vestidor-layout{grid-template-columns:1fr}.vestidor-viewer{height:64vh;min-height:430px}.vestidor-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.vestidor-note{grid-column:1/-1}}
+@media(max-width:600px){.vestidor-main{padding:38px 5vw 55px}.vestidor-viewer{height:58vh;min-height:390px}.vestidor-panel{display:block;padding:16px}.vestidor-hero h1{font-size:58px}.vestidor-footer{font-size:8px}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
 </head>
-<body>
+<body class="vestidor-page">
 <div class="topline"></div>
-<header class="site-header"><a class="brand" href="index.html">RUSTLOGIX<b>.</b></a><a class="back" href="rust.html">← VOLVER A RUST</a></header>
+<header class="site-header">
+<a class="brand" href="index.html" aria-label="RustLogix inicio"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a>
+<button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+<nav class="nav" id="nav"><a href="rust.html">Rust</a><a href="rust.html#rust-noticias">Noticias</a><a href="rust.html#rust-drops">Drops</a><a href="skins.html">Skins</a><a class="active" href="vestidor.html">Vestidor 3D</a><a href="raid.html">Raid económico</a></nav>
+<a class="header-cta" href="rust.html">← Rust</a>
+</header>
 <main>
 <div class="eyebrow">RUSTLOGIX · LABORATORIO 3D</div>
 <h1>VESTIDOR DE <span style="color:var(--accent)">RUST.</span></h1>
 <p>Gira el personaje, cambia su pose y prueba distintas combinaciones.</p>
 <div class="layout">
-<section class="viewer"><div id="stage"></div><div class="hud">VISTA 3D · ARRASTRA PARA GIRAR</div><div id="status">Conectando con RustLogix...</div></section>
-<aside class="panel">
-<div class="group"><h2>ANIMACIONES</h2><div class="buttons"><button data-pose="standing" class="active">De pie</button><button data-pose="crouched">Agachado</button><button data-pose="t-pose">Pose T</button></div></div>
-<div class="group"><h2>EQUIPAMIENTO DE PRUEBA</h2>
-<div class="item"><div><label>Máscara Nutcracker</label><small>Cabeza</small></div><input type="checkbox" id="maskToggle" checked></div>
+<section class="vestidor-viewer"><div id="stage"></div><div class="vestidor-hud">VISTA 3D · ARRASTRA PARA GIRAR</div><div id="status">Conectando con RustLogix...</div></section>
+<aside class="vestidor-panel">
+<div class="vestidor-group"><h2>ANIMACIONES <em>DEL PERSONAJE</em></h2><div class="vestidor-buttons"><button data-pose="standing" class="active">De pie</button><button data-pose="crouched">Agachado</button><button data-pose="t-pose">Pose T</button></div></div>
+<div class="group"><h2>EQUIPAMIENTO <em>DE PRUEBA</em></h2>
+<div class="vestidor-item"><div><label>Máscara Nutcracker</label><small>Cabeza</small></div><input type="checkbox" id="maskToggle" checked></div>
 <div class="item"><div><label>Pechera Cobalt</label><small>Torso</small></div><input type="checkbox" id="chestToggle" checked></div>
 <div class="item"><div><label>Sombrero Birthday Candle</label><small>Cabeza</small></div><input type="checkbox" id="hatToggle" checked></div>
 <button class="wide" id="allOn">Equipar todas</button><button class="wide" id="allOff">Quitar todas</button></div>
-<div class="group"><h2>CÁMARA</h2><div class="buttons"><button id="frontView">Vista frontal</button><button id="resetView">Restablecer</button></div></div>
-<p class="note">Catálogo inicial de demostración. Los modelos se cargan desde el servicio remoto de RustLogix; no necesitas tener tu ordenador encendido.</p>
+<div class="group"><h2>CONTROL DE <em>CÁMARA</em></h2><div class="buttons"><button id="frontView">Vista frontal</button><button id="resetView">Restablecer</button></div></div>
+<p class="vestidor-note">Catálogo inicial de demostración. Los modelos se cargan desde el servicio remoto de RustLogix; no necesitas tener tu ordenador encendido.</p>
 </aside>
 </div>
-<div class="footer"><span>© 2026 RUSTLOGIX</span><span>VESTIDOR 3D · VERSIÓN INICIAL</span></div>
+<div class="vestidor-footer"><span>© 2026 RUSTLOGIX</span><span>VESTIDOR 3D · VERSIÓN INICIAL</span></div>
 </main>
-<script type="module">
+<script src="app.js?v=20"></script>\n<script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
