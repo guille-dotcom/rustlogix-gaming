@@ -136,77 +136,130 @@ function nearestDistanceSquared(point, cloud) {
  * posibles alrededor del eje vertical y elige el que mejor superpone sus
  * superficies. Así la orientación real del GLB decide, no un giro supuesto.
  */
+function nearestPoint(point, cloud) {
+  let best = null, bestDistance = Infinity;
+  for (const candidate of cloud) {
+    const distance = point.distanceToSquared(candidate);
+    if (distance < bestDistance) { bestDistance = distance; best = candidate; }
+  }
+  return { point: best, distance: bestDistance };
+}
+
+// Horn/Kabsch: obtiene la rotación 3D que mejor lleva source hasta target.
+function fitRigidTransform(source, target) {
+  const count = Math.min(source.length, target.length);
+  const sourceCenter = new THREE.Vector3();
+  const targetCenter = new THREE.Vector3();
+  for (let i = 0; i < count; i++) {
+    sourceCenter.add(source[i]);
+    targetCenter.add(target[i]);
+  }
+  sourceCenter.multiplyScalar(1 / count);
+  targetCenter.multiplyScalar(1 / count);
+
+  let sxx=0,sxy=0,sxz=0,syx=0,syy=0,syz=0,szx=0,szy=0,szz=0;
+  for (let i = 0; i < count; i++) {
+    const a = source[i].clone().sub(sourceCenter);
+    const b = target[i].clone().sub(targetCenter);
+    sxx += a.x*b.x; sxy += a.x*b.y; sxz += a.x*b.z;
+    syx += a.y*b.x; syy += a.y*b.y; syz += a.y*b.z;
+    szx += a.z*b.x; szy += a.z*b.y; szz += a.z*b.z;
+  }
+
+  const n = [
+    [sxx+syy+szz, syz-szy, szx-sxz, sxy-syx],
+    [syz-szy, sxx-syy-szz, sxy+syx, szx+sxz],
+    [szx-sxz, sxy+syx, -sxx+syy-szz, syz+szy],
+    [sxy-syx, szx+sxz, syz+szy, -sxx-syy+szz]
+  ];
+  const shift = n.reduce((sum,row)=>sum+row.reduce((a,b)=>a+Math.abs(b),0),0)+1;
+  let q = [1,0,0,0];
+  for (let iteration=0; iteration<64; iteration++) {
+    const next = n.map((row,i)=>row.reduce((sum,value,j)=>sum+(value+(i===j?shift:0))*q[j],0));
+    const length = Math.hypot(...next) || 1;
+    q = next.map(value=>value/length);
+  }
+  const rotation = new THREE.Quaternion(q[1],q[2],q[3],q[0]).normalize();
+  const translation = targetCenter.clone().sub(sourceCenter.applyQuaternion(rotation));
+  return { rotation, translation };
+}
+
+/*
+ * Ajusta el sistema de coordenadas del maniquí oficial al male-frank original.
+ * Primero iguala las dimensiones de los tres ejes y después refina posición y
+ * orientación con ICP 3D (correspondencias entre superficies), no solo cuatro
+ * giros prefijados ni una escala uniforme. El personaje nunca se transforma.
+ */
 function alignReferenceSpace(referenceBody, player) {
   referenceBody.updateMatrixWorld(true);
   player.updateMatrixWorld(true);
 
-  const referencePoints = collectSurfacePoints(referenceBody, null, 420);
-  const playerPoints = collectSurfacePoints(player, player, 420);
+  const referencePoints = collectSurfacePoints(referenceBody, null, 360);
+  const playerPoints = collectSurfacePoints(player, player, 360);
   if (referencePoints.length < 30 || playerPoints.length < 30) {
-    throw new Error("No hay suficientes vértices para alinear el cuerpo y las prendas.");
+    throw new Error("No hay suficientes vértices para adaptar las prendas al personaje.");
   }
 
   const referenceBox = pointBounds(referencePoints);
   const playerBox = pointBounds(playerPoints);
   const referenceSize = referenceBox.getSize(new THREE.Vector3());
   const playerSize = playerBox.getSize(new THREE.Vector3());
-  const scale = playerSize.y / Math.max(referenceSize.y, 0.0001);
+  const scale = new THREE.Vector3(
+    playerSize.x / Math.max(referenceSize.x, 0.0001),
+    playerSize.y / Math.max(referenceSize.y, 0.0001),
+    playerSize.z / Math.max(referenceSize.z, 0.0001)
+  );
   const referenceCenter = referenceBox.getCenter(new THREE.Vector3());
   const playerCenter = playerBox.getCenter(new THREE.Vector3());
-  const candidates = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+  const scaledSource = referencePoints.map(point => point.clone().multiply(scale));
+  const initialAngles = [0, Math.PI/2, Math.PI, -Math.PI/2];
   let best = null;
 
-  for (const angle of candidates) {
-    const rotation = new THREE.Quaternion().setFromAxisAngle(
-      new THREE.Vector3(0, 1, 0), angle
-    );
-    const transformed = referencePoints.map(point =>
-      point.clone().sub(referenceCenter).multiplyScalar(scale)
-        .applyQuaternion(rotation).add(playerCenter)
-    );
+  for (const angle of initialAngles) {
+    let rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle);
+    let translation = playerCenter.clone().sub(referenceCenter.clone().multiply(scale).applyQuaternion(rotation));
 
-    // Distancia simétrica entre superficies: detecta tanto el eje frontal
-    // correcto como la inversión delante/detrás, no solo el tamaño de la caja.
+    // ICP con recorte de correspondencias lejanas para ignorar diferencias de malla.
+    for (let iteration=0; iteration<14; iteration++) {
+      const pairs = [];
+      for (const source of scaledSource) {
+        const transformed = source.clone().applyQuaternion(rotation).add(translation);
+        const nearest = nearestPoint(transformed,playerPoints);
+        if (nearest.point) pairs.push({source,target:nearest.point,distance:nearest.distance});
+      }
+      pairs.sort((a,b)=>a.distance-b.distance);
+      const kept = pairs.slice(0,Math.max(30,Math.floor(pairs.length*0.82)));
+      const fit = fitRigidTransform(kept.map(pair=>pair.source),kept.map(pair=>pair.target));
+      rotation = fit.rotation;
+      translation = fit.translation;
+    }
+
+    const transformed = scaledSource.map(point=>point.clone().applyQuaternion(rotation).add(translation));
     let score = 0;
-    for (const point of transformed) score += nearestDistanceSquared(point, playerPoints);
-    for (const point of playerPoints) score += nearestDistanceSquared(point, transformed);
+    for (const point of transformed) score += nearestDistanceSquared(point,playerPoints);
+    for (const point of playerPoints) score += nearestDistanceSquared(point,transformed);
     score /= transformed.length + playerPoints.length;
 
-    if (!best || score < best.score) {
-      best = { angle, rotation, score };
-    }
+    if (!best || score < best.score) best = {rotation,translation,score};
   }
 
-  const localMatrix = new THREE.Matrix4().compose(
-    new THREE.Vector3(),
-    best.rotation,
-    new THREE.Vector3(scale, scale, scale)
-  );
-  const rotatedCenter = referenceCenter.clone().applyQuaternion(best.rotation).multiplyScalar(scale);
-  const offset = playerCenter.clone().sub(rotatedCenter);
-  localMatrix.setPosition(offset);
-
-  // La transformación completa se compone con la matriz real del personaje.
-  // male-frank no se mueve, no se gira y no se escala.
+  const localMatrix = new THREE.Matrix4().compose(best.translation,best.rotation,scale);
   player.updateMatrixWorld(true);
   const worldMatrix = player.matrixWorld.clone().multiply(localMatrix);
   const space = new THREE.Group();
-  space.name = "RustLogix-Clothing-Alignment-Auto";
+  space.name = "RustLogix-Clothing-Alignment-ICP";
   space.matrixAutoUpdate = false;
   space.matrix.copy(worldMatrix);
   space.matrixWorldNeedsUpdate = true;
-  space.userData.alignmentYaw = best.angle;
   space.userData.alignmentScore = best.score;
   space.updateMatrixWorld(true);
   console.info(
-    "[RustLogix 3D] Alineación geométrica:",
-    THREE.MathUtils.radToDeg(best.angle).toFixed(0) + "°",
-    "error medio:",
-    Math.sqrt(best.score).toFixed(4)
+    "[RustLogix 3D] Alineación ICP:",
+    "escala", scale.toArray().map(value=>value.toFixed(3)).join(", "),
+    "error", Math.sqrt(best.score).toFixed(4)
   );
   return space;
 }
-
 
 function findRecord(index, piece) {
   const wantedName = norm(piece.name);
