@@ -90,6 +90,10 @@
     .skins-set-piece.missing{display:grid;place-items:center;min-height:105px;color:#626d79;font-size:9px}
     @media(max-width:600px){.skins-set-pieces{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .skin-view-3d{display:block;width:100%;margin-top:7px;padding:10px;border:1px solid #d9ff38;border-radius:3px;background:#d9ff3810;color:#d9ff38;text-align:center;font-size:9px;font-weight:900;letter-spacing:.6px;cursor:pointer}
+    .skin-set-view-3d{margin:12px 0 14px;padding:12px}
+    .skin-3d-piece-picker{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #ffffff18;background:#0b1016}
+    .skin-3d-piece-picker label{color:#d9ff38;font-size:9px;font-weight:900;letter-spacing:.8px;white-space:nowrap}
+    .skin-3d-piece-picker select{width:100%;min-width:0;padding:10px;border:1px solid #454d54;border-radius:4px;background:#10151c;color:#f2f0e9;font:600 11px Inter,sans-serif}
     .skin-view-3d:hover{background:#d9ff38;color:#11170d}
     .skin-3d-modal[hidden]{display:none!important}
     .skin-3d-modal{position:fixed;z-index:2000;inset:0;display:grid;place-items:center;padding:18px}
@@ -188,6 +192,7 @@
             <div><small>RUSTLOGIX · VISOR INTERACTIVO</small><h2 id="skin-3d-title">Vista 3D de la skin</h2></div>
             <button class="skin-3d-close" type="button" aria-label="Cerrar visor 3D" data-skin-3d-close>×</button>
           </header>
+          <div class="skin-3d-piece-picker"><label for="skin-3d-piece-select">PIEZA DEL CONJUNTO</label><select id="skin-3d-piece-select" aria-label="Elegir pieza del conjunto"></select></div>
           <div class="skin-3d-frame-wrap">
             <canvas class="skin-3d-canvas" id="skin-3d-canvas" aria-label="Modelo 3D interactivo de la skin"></canvas>
             <div class="skin-3d-status" id="skin-3d-status" role="status" aria-live="polite">Preparando modelo 3D…</div>
@@ -203,6 +208,6 @@
   <script type="module" src="skins-3d.js?v=5"></script>
   <script src="app.js?v=20"></script>
   <script src="skins.js?v=13"></script>
-  <script src="skins-sets.js?v=5"></script>
+  <script src="skins-sets.js?v=6"></script>
 </body>
 </html>
