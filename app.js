@@ -344,57 +344,26 @@ async function loadLolChampions(){
     }
     async function loadMatchupOpggCounters(champion,laneKey){
       const rolePath=({top:"top",jungle:"jungle",mid:"mid",bot:"bot",support:"support"})[laneKey]||"mid";
+      const roleQuery=({top:"top",jungle:"jungle",mid:"middle",bot:"bottom",support:"support"})[laneKey]||"middle";
       const sourceUrl="https://op.gg/lol/champions/"+encodeURIComponent(matchupSlug(champion))+"/counters/"+rolePath;
-      const response=await fetchWithTimeout("https://r.jina.ai/"+sourceUrl,20000);
-      if(!response.ok)throw new Error("OP.GG no respondió (HTTP "+response.status+").");
-      const markdown=await response.text();
-      const lines=markdown.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
-      const compact=value=>normalize(value).replace(/[^a-z0-9]/g,"");
-      const resolveName=raw=>{
-        const source=String(raw||"");
-        const special=source.match(/Image:\s*([^†】\]]+?)(?:†|】|\]|$)/i);
-        const markdownImage=source.match(/!?\[\s*(?:Image:\s*)?([^\]]+?)\s*\]\([^)]*\)/i);
-        const cleaned=(special?.[1]||markdownImage?.[1]||source)
-          .replace(/【[^】]*】/g," ")
-          .replace(/!?\[[^\]]*\]\([^)]*\)/g," ")
-          .replace(/<[^>]+>/g," ")
-          .replace(/^Image:\s*/i,"")
-          .replace(/^[*•#\-\s]+/,"")
-          .replace(/\s+/g," ").trim();
-        const key=compact(cleaned);
-        if(!key)return null;
-        return champions.filter(candidate=>{
-          const name=compact(candidate.name),localized=compact(candidate.nameEs);
-          return key===name||key===localized||key.includes(name)||key.includes(localized);
-        }).sort((a,b)=>Math.max(compact(b.name).length,compact(b.nameEs).length)-Math.max(compact(a.name).length,compact(a.nameEs).length))[0]||null;
-      };
-      const records=[],seen=new Set();
-      for(let i=0;i<lines.length;i++){
-        const candidate=resolveName(lines[i]);
-        if(!candidate||compact(candidate.name)===compact(champion)||seen.has(candidate.id))continue;
-        let rate=null,games=null,rateLine=-1;
-        for(let j=i+1;j<Math.min(lines.length,i+10);j++){
-          const clean=lines[j].replace(/[*_\x60]/g," ").replace(/,/g,"").trim();
-          const match=clean.match(/(?:^|\s)(\d{1,3}(?:\.\d+)?)\s*%(?:\s|$)/);
-          if(match){rate=Number(match[1]);rateLine=j;break;}
-          if(resolveName(lines[j]))break;
-        }
-        if(rateLine>=0){
-          for(let k=rateLine+1;k<Math.min(lines.length,rateLine+6);k++){
-            const clean=lines[k].replace(/[*_\x60]/g," ").replace(/,/g,"").trim();
-            const match=clean.match(/^(\d{1,7})$/);
-            if(match){games=Number(match[1]);break;}
-            if(resolveName(lines[k]))break;
-          }
-        }
-        if(rate!==null&&rate>=0&&rate<=100&&Number.isFinite(games)&&games>0){
-          records.push({champion:candidate,winRate:rate,games});
-          seen.add(candidate.id);
-        }
-      }
-      if(!records.length)throw new Error("OP.GG respondió, pero no pudimos interpretar sus filas de campeones para "+champion+".");
-      const weak=records.filter(x=>x.winRate<50).sort((a,b)=>a.winRate-b.winRate||b.games-a.games).slice(0,5);
-      const strong=records.filter(x=>x.winRate>50).sort((a,b)=>b.winRate-a.winRate||b.games-a.games).slice(0,5);
+      const apiUrl="https://rustlogix-lol-api.gnavapalma1.workers.dev/api/lol/counters?champion="+encodeURIComponent(champion)+"&lane="+encodeURIComponent(roleQuery);
+      const response=await fetchWithTimeout(apiUrl,20000);
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||"El servicio de contadores respondió con HTTP "+response.status+".");
+      const records=(Array.isArray(data.counters)?data.counters:[]).map(row=>{
+        const key=normalize(row.name).replace(/[^a-z0-9]/g,"");
+        const candidate=champions.filter(item=>{
+          const en=normalize(item.name).replace(/[^a-z0-9]/g,"");
+          const es=normalize(item.nameEs).replace(/[^a-z0-9]/g,"");
+          return key===en||key===es;
+        }).sort((x,y)=>y.name.length-x.name.length)[0];
+        return candidate&&Number.isFinite(Number(row.winRate))&&Number.isFinite(Number(row.games))
+          ?{champion:candidate,winRate:Number(row.winRate),games:Number(row.games)}:null;
+      }).filter(Boolean);
+      const filtered=records.filter(x=>normalize(x.champion.name)!==normalize(champion));
+      if(!filtered.length)throw new Error("OP.GG respondió, pero el Worker no pudo identificar campeones y estadísticas en su tabla.");
+      const weak=filtered.filter(x=>x.winRate<50).sort((a,b)=>a.winRate-b.winRate||b.games-a.games).slice(0,5);
+      const strong=filtered.filter(x=>x.winRate>50).sort((a,b)=>b.winRate-a.winRate||b.games-a.games).slice(0,5);
       const renderList=(items,message)=>items.length
         ?'<div class="lol-opgg-counter-list">'+items.map(item=>'<div class="lol-opgg-counter"><img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+encodeURIComponent(item.champion.id)+'.png" alt="" loading="lazy"><span class="lol-opgg-counter-name"><b>'+escapeHTML(item.champion.nameEs)+'</b><small>'+item.games.toLocaleString("es-CL")+' partidas</small></span><strong>'+item.winRate.toFixed(2).replace(".",",")+'%</strong></div>').join("")+'</div>'
         :'<p class="lol-matchup-build-muted">'+message+'</p>';
