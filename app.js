@@ -368,7 +368,7 @@ async function loadLolChampions(){
         ?'<div class="lol-opgg-counter-list">'+items.map(item=>'<div class="lol-opgg-counter"><img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+encodeURIComponent(item.champion.id)+'.png" alt="" loading="lazy"><span class="lol-opgg-counter-name"><b>'+escapeHTML(item.champion.nameEs)+'</b><small>'+item.games.toLocaleString("es-CL")+' partidas</small></span><strong>'+item.winRate.toFixed(2).replace(".",",")+'%</strong></div>').join("")+'</div>'
         :'<p class="lol-matchup-build-muted">'+message+'</p>';
       const laneLabel=({top:"TOP",jungle:"JUNGLA",mid:"MEDIO",bot:"ADC",support:"SOPORTE"})[laneKey]||rolePath.toUpperCase();
-      return '<section class="lol-matchup-counters"><div class="lol-opgg-counter-heading"><span>COUNTERS DEL CAMPEÓN · '+escapeHTML(champion.toUpperCase())+' · '+escapeHTML(laneLabel)+'</span><a href="'+escapeHTML(sourceUrl)+'" target="_blank" rel="noopener noreferrer">VER EN OP.GG ↗</a></div><div class="lol-opgg-counter-columns"><section><h5>DÉBIL CONTRA</h5>'+renderList(weak,"Sin datos por debajo del 50%.")+'</section><section><h5>FUERTE CONTRA</h5>'+renderList(strong,"Sin datos por encima del 50%.")+'</section></div></section>';
+      return '<section class="lol-matchup-counters"><div class="lol-opgg-counter-heading"><span>COUNTERS DEL CAMPEÓN · '+escapeHTML(champion.toUpperCase())+' · '+escapeHTML(laneLabel)+'</span></div><div class="lol-opgg-counter-columns"><section><h5>DÉBIL CONTRA</h5>'+renderList(weak,"Sin datos por debajo del 50%.")+'</section><section><h5>FUERTE CONTRA</h5>'+renderList(strong,"Sin datos por encima del 50%.")+'</section></div></section>';
     }
     const METABOT_API="https://rustlogix-metabot-api.onrender.com";
     let metabotTools=null;
@@ -807,7 +807,7 @@ async function loadLolChampions(){
     async function loadMatchupBuild(champion,laneKey,enemy){
       const current=document.querySelector("#lol-matchup-build");
       if(!current)return;
-      const heading="BUILD · OP.GG";
+      const heading="BUILD";
       current.innerHTML='<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div><p class="lol-matchup-build-muted">Consultando las runas del enfrentamiento y los objetos de OP.GG…</p>';
       try{
         // Cargar los catálogos oficiales para traducir y mostrar los iconos.
@@ -819,7 +819,7 @@ async function loadLolChampions(){
           getLolalyticsFallback(champion,laneKey,enemy),
           loadMatchupOpggCounters(champion,laneKey).catch(error=>{
             console.warn("OP.GG matchup counters:",error);
-            return '<section class="lol-matchup-counters"><div class="lol-opgg-counter-heading"><span>CONTADORES DE '+escapeHTML(champion.toUpperCase())+' · OP.GG</span></div><p class="lol-matchup-build-muted">'+escapeHTML(error.message||"No se pudieron cargar los contadores.")+'</p></section>';
+            return '<section class="lol-matchup-counters"><div class="lol-opgg-counter-heading"><span>COUNTERS DEL CAMPEÓN · '+escapeHTML(champion.toUpperCase())+'</span></div><p class="lol-matchup-build-muted">'+escapeHTML(error.message||"No se pudieron cargar los contadores.")+'</p></section>';
           })
         ]);
         const runeCard=matchupRunesHtml(build.runes||[]);
@@ -852,10 +852,10 @@ async function loadLolChampions(){
         }).join("");
         const hasOpggItems=startingRows.length>0||orderedRows.length>0;
         const startingCard=startingRows
-          ?'<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">OP.GG</div><h4>OBJETOS INICIALES</h4><ul class="lol-matchup-item-list">'+startingRows+'</ul></article>'
+          ?'<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">BUILD</div><h4>OBJETOS INICIALES</h4><ul class="lol-matchup-item-list">'+startingRows+'</ul></article>'
           :'';
         const orderCard=orderedRows
-          ?'<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">OP.GG</div><h4>BUILD · ORDEN DE COMPRA</h4><ul class="lol-matchup-item-list">'+orderedRows+'</ul></article>'
+          ?'<article class="lol-matchup-build-card"><div class="lol-matchup-card-kicker">BUILD</div><h4>BUILD · ORDEN DE COMPRA</h4><ul class="lol-matchup-item-list">'+orderedRows+'</ul></article>'
           :'';
         current.innerHTML=
           '<div class="lol-matchup-build-heading"><span>RUNAS Y OBJETOS</span><small>'+escapeHTML(heading)+'</small></div>'+
