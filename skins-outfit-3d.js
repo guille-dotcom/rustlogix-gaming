@@ -1,21 +1,18 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import {
-  specFor,
-  preloadWorld,
-  buildWorld
-} from "https://cdn.jsdelivr.net/gh/tsgsOFFICIAL/rust-skin-archives@main/docs/js/world3d.js";
 
-// Se conserva exactamente el mismo personaje base que utiliza vestidor.html.
-const PLAYER_URL = "https://rustlogix-modelos-proxy.gnavapalma1.workers.dev/skins-v4/rust-25129251-20260906-r2/players/male-frank.glb";
+// El cuerpo y las prendas usan el mismo esqueleto de Rust.
+// No usamos el maniquí ni las transformaciones por bounding-box de Rust Skin Archives.
+const WORKER = "https://rustlogix-modelos-proxy.gnavapalma1.workers.dev";
+const PLAYER_URL = WORKER + "/skins-v4/rust-25129251-20260906-r2/players/male-frank.glb";
+const WEARABLE_BASE = WORKER + "/skins-v4/rust-27503607-20261219-supp-r9/wearables/";
 const INDEX = "https://raw.githubusercontent.com/tsgsOFFICIAL/rust-skin-archives/main/docs/skins.json";
-const MODEL_BASE = "https://rust-skin-assets.pages.dev/models/";
 
 const norm = value => String(value || "")
   .toLowerCase()
   .normalize("NFD")
-  .replace(/[\u0300-\u036f]/g, "")
+  .replace(/[\\u0300-\\u036f]/g, "")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
 
@@ -42,7 +39,7 @@ function getPlayer() {
   if (!playerPromise) {
     playerPromise = loader.loadAsync(PLAYER_URL).catch(error => {
       playerPromise = null;
-      throw new Error("No se pudo cargar el personaje original male-frank: " + (error?.message || error));
+      throw new Error("No se pudo cargar male-frank.glb: " + (error?.message || error));
     });
   }
   return playerPromise;
@@ -53,22 +50,57 @@ function findRecord(index, piece) {
   return index.find(record =>
     record.itemShortName === piece.shortName &&
     norm(record.displayName) === wantedName &&
-    Array.isArray(record.modelUrls) &&
-    record.modelUrls.length > 0
+    record.id
   );
 }
 
-function makeOrientationHelper(model) {
-  return raw => {
-    for (const node of model.children) {
-      if (!node.userData._rustlogixOriginalQuaternion) {
-        node.userData._rustlogixOriginalQuaternion = node.quaternion.clone();
-      }
-      if (raw) node.quaternion.identity();
-      else node.quaternion.copy(node.userData._rustlogixOriginalQuaternion);
-      node.updateMatrix();
+function collectBones(root) {
+  const bones = new Map();
+  root.traverse(object => {
+    if (object.isBone && !bones.has(object.name)) bones.set(object.name, object);
+  });
+  return bones;
+}
+
+function prepareWearable(root, key, playerBones) {
+  const bones = collectBones(root);
+  const skeletons = [];
+  let matchedBones = 0;
+
+  for (const name of bones.keys()) {
+    if (playerBones.has(name)) matchedBones++;
+  }
+
+  root.traverse(object => {
+    if (object.isSkinnedMesh && object.skeleton) skeletons.push(object.skeleton);
+    if (!object.isMesh) return;
+    object.frustumCulled = false;
+    object.castShadow = true;
+    object.receiveShadow = true;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of materials) {
+      if (!material) continue;
+      if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
+      if ("roughness" in material) material.roughness = Math.min(material.roughness ?? 0.8, 0.82);
+      if ("metalness" in material) material.metalness = Math.min(material.metalness ?? 0.1, 0.75);
+      material.needsUpdate = true;
     }
-  };
+  });
+
+  return { root, bones, skeletons, key, matchedBones };
+}
+
+function syncWearable(wearable, playerBones) {
+  for (const [name, garmentBone] of wearable.bones) {
+    const bodyBone = playerBones.get(name);
+    if (!bodyBone) continue;
+    garmentBone.position.copy(bodyBone.position);
+    garmentBone.quaternion.copy(bodyBone.quaternion);
+    garmentBone.scale.copy(bodyBone.scale);
+    garmentBone.updateMatrix();
+  }
+  wearable.root.updateMatrixWorld(true);
+  for (const skeleton of wearable.skeletons) skeleton.update();
 }
 
 function stop() {
@@ -92,8 +124,7 @@ async function open({ canvas, status, title, setName, pieces }) {
     if (myGeneration !== generation) return false;
 
     const matched = (pieces || []).map(piece => ({ piece, record: findRecord(index, piece) }));
-    const allowedSlots = ["metal.facemask", "hoodie", "jacket", "metal.plate.torso", "pants", "shoes.boots"];
-    const available = matched.filter(entry => entry.record && allowedSlots.includes(entry.piece.shortName));
+    const available = matched.filter(entry => entry.record);
     const missing = matched.length - available.length;
 
     const scene = new THREE.Scene();
@@ -134,9 +165,8 @@ async function open({ canvas, status, title, setName, pieces }) {
     grid.position.y = -0.005;
     scene.add(grid);
 
-    // El personaje nunca se sustituye por los maniquíes auxiliares del catálogo.
-    // Solo se añade a la escena el male-frank.glb que ya funciona en vestidor.html.
-    const player = playerGltf.scene.clone(true);
+    // Se reutiliza el modelo y la misma orientación del vestidor.html.
+    const player = playerGltf.scene;
     player.name = "RustLogix-Male-Frank-Original";
     player.traverse(object => {
       if (!object.isMesh) return;
@@ -150,6 +180,7 @@ async function open({ canvas, status, title, setName, pieces }) {
     });
     scene.add(player);
 
+    const playerBones = collectBones(player);
     let mixer = null;
     if (playerGltf.animations?.length) {
       mixer = new THREE.AnimationMixer(player);
@@ -165,48 +196,32 @@ async function open({ canvas, status, title, setName, pieces }) {
     controls.target.set(0, 1.05, 0);
 
     const state = {
-      scene, camera, renderer, controls, mixer,
-      raf: 0, resizeObserver: null,
-      clock: new THREE.Clock()
+      scene, camera, renderer, controls, mixer, playerBones, wearables: [],
+      raf: 0, resizeObserver: null, clock: new THREE.Clock()
     };
     active = state;
 
-    if (!available.length) {
-      status.textContent = "Personaje original cargado. Este conjunto todavía no tiene prendas con modelo 3D compatible.";
-    } else {
-      for (let i = 0; i < available.length; i++) {
-        if (myGeneration !== generation) return false;
-        const entry = available[i];
-        status.textContent = "Adaptando prenda " + (i + 1) + " de " + available.length + " al personaje original…";
+    let totalMatchedBones = 0;
+    for (let i = 0; i < available.length; i++) {
+      if (myGeneration !== generation) return false;
+      const entry = available[i];
+      status.textContent = "Adaptando prenda " + (i + 1) + " de " + available.length + " al esqueleto del personaje…";
 
-        const gltf = await loader.loadAsync(MODEL_BASE + encodeURIComponent(entry.record.modelUrls[0]));
-        if (myGeneration !== generation) return false;
+      const url = WEARABLE_BASE +
+        encodeURIComponent(entry.piece.shortName) + "/" +
+        encodeURIComponent(String(entry.record.id)) + "/male.glb";
+      const gltf = await loader.loadAsync(url);
+      if (myGeneration !== generation) return false;
 
-        const model = gltf.scene;
-        model.name = "RustLogix-Outfit-" + entry.piece.shortName;
-        model.traverse(object => {
-          if (object.isMesh) {
-            object.frustumCulled = false;
-            object.castShadow = true;
-            object.receiveShadow = true;
-          }
-        });
-
-        // El catálogo calcula la colocación correcta de cada prenda sobre la
-        // anatomía estándar de Rust. Conservamos únicamente el soporte y la
-        // prenda resultante; descartamos su maniquí y su escenario completos.
-        const spec = specFor(entry.piece.shortName);
-        await preloadWorld(spec);
-        if (myGeneration !== generation) return false;
-        const placement = buildWorld(spec, model, {
-          undoOrientation: makeOrientationHelper(model),
-          bounds: object => {
-            object.updateMatrixWorld(true);
-            return new THREE.Box3().setFromObject(object);
-          }
-        });
-        scene.add(placement.holder);
+      const wearable = prepareWearable(gltf.scene, entry.piece.shortName, playerBones);
+      wearable.root.name = "RustLogix-Outfit-" + entry.piece.shortName;
+      if (!wearable.matchedBones) {
+        console.warn("La prenda no comparte huesos con male-frank:", entry.piece.name, url);
       }
+      totalMatchedBones += wearable.matchedBones;
+      scene.add(wearable.root);
+      state.wearables.push(wearable);
+      syncWearable(wearable, playerBones);
     }
 
     camera.position.set(0, 1.55, 4.8);
@@ -226,14 +241,16 @@ async function open({ canvas, status, title, setName, pieces }) {
 
     title.textContent = setName + " · " + available.length + " prendas";
     status.textContent = "Personaje original conservado. " + available.length + " de " + (pieces || []).length +
-      " prendas colocadas sobre male-frank." +
-      (missing ? " Algunas piezas aún no tienen modelo 3D compatible." : "");
+      " prendas adaptadas al esqueleto." +
+      (missing ? " " + missing + " piezas no tienen modelo disponible." : "") +
+      (totalMatchedBones === 0 && available.length ? " Aviso: no se detectaron huesos compartidos; revisaremos esos modelos." : "");
 
     const draw = () => {
       if (active !== state || myGeneration !== generation) return;
       state.raf = requestAnimationFrame(draw);
       const delta = Math.min(state.clock.getDelta(), 0.05);
       if (state.mixer) state.mixer.update(delta);
+      for (const wearable of state.wearables) syncWearable(wearable, playerBones);
       controls.update();
       renderer.render(scene, camera);
     };
@@ -244,7 +261,7 @@ async function open({ canvas, status, title, setName, pieces }) {
     if (myGeneration === generation) {
       stop();
       status.hidden = false;
-      status.textContent = "No se pudo cargar el personaje original o adaptar las prendas. Revisa la conexión e inténtalo de nuevo.";
+      status.textContent = "No se pudo cargar el personaje o una de las prendas. Revisa la consola para identificar el modelo que falló.";
     }
     return false;
   }
