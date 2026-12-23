@@ -10,18 +10,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=32">
 <style>
-.vestidor-main{max-width:1440px;margin:auto;padding:54px 7vw 70px}
-.vestidor-hero{padding:10px 0 28px;border-bottom:1px solid #ffffff18}
+.vestidor-main{min-height:75vh;background:radial-gradient(ellipse at 50% 0%,#202a19 0,#090a0d 48%);padding:58px 7vw 90px}.vestidor-main>*{max-width:1250px;margin-left:auto;margin-right:auto}
+.vestidor-hero{padding:18px 0 34px;border-bottom:1px solid #ffffff18}
 .vestidor-hero h1{font-family:"Barlow Condensed",Impact,sans-serif;font-size:clamp(54px,8vw,92px);font-weight:900;letter-spacing:-1px;line-height:.88;margin:12px 0 16px}
 .vestidor-hero h1 span{color:var(--accent)}
 .vestidor-hero p{max-width:650px;color:#aeb5c2;font-size:13px;line-height:1.8;margin:0}
-.vestidor-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;margin-top:26px;align-items:stretch}
-.vestidor-viewer,.vestidor-panel{background:linear-gradient(145deg,#141a20,#0d1015);border:1px solid #2b333d;border-radius:9px;overflow:hidden;box-shadow:0 18px 50px #0003}
-.vestidor-viewer{height:min(72vh,760px);min-height:500px;position:relative}
+.vestidor-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;margin-top:26px;align-items:stretch}
+.vestidor-viewer,.vestidor-panel{background:#11161d;border:1px solid #ffffff1b;border-radius:5px;overflow:hidden;box-shadow:0 18px 50px #0003}
+.vestidor-viewer{height:min(76vh,790px);min-height:560px;position:relative;background:radial-gradient(circle at 50% 35%,#29313a,#0b0e13 72%)}
 #stage{position:absolute;inset:0}
 .vestidor-hud{position:absolute;top:18px;left:18px;pointer-events:none;color:var(--accent);font-size:9px;font-weight:900;letter-spacing:1.7px}
 #status{position:absolute;bottom:14px;left:14px;right:14px;background:#080d14e8;border:1px solid #ffffff18;padding:12px 14px;border-radius:6px;font-size:10px;line-height:1.6;color:#cbd5e1;z-index:2;max-height:105px;overflow:auto}
-.vestidor-panel{padding:20px}
+.vestidor-panel{padding:19px;background:linear-gradient(160deg,#151b22,#0d1117)}
 .vestidor-group{padding:17px 0;border-bottom:1px solid #ffffff16}
 .vestidor-group:first-child{padding-top:0}
 .vestidor-group:last-of-type{border-bottom:0}
@@ -31,12 +31,12 @@
 .vestidor-panel button{min-height:40px;background:#1b222a;color:#e8edf2;border:1px solid #39434e;padding:10px;border-radius:5px;cursor:pointer;font:800 9px Inter,sans-serif;letter-spacing:.5px;text-transform:uppercase;transition:.2s}
 .vestidor-panel button:hover,.vestidor-panel button.active{background:#d9ff3818;border-color:var(--accent);color:var(--accent)}
 .vestidor-panel button.wide{width:100%;margin-top:8px}
-.vestidor-item{display:flex;justify-content:space-between;align-items:center;padding:12px 0;gap:10px;border-bottom:1px solid #ffffff0d}
+.vestidor-item{display:flex;justify-content:space-between;align-items:center;padding:13px 11px;margin:7px 0;gap:10px;border:1px solid #ffffff12;border-radius:4px;background:#0b1016}
 .vestidor-item label{font-size:11px;font-weight:700;color:#edf0f3}
 .vestidor-item small{display:block;color:#929baa;margin-top:4px;font-size:9px}
 .vestidor-item input{accent-color:var(--accent);width:17px;height:17px}
 .vestidor-note{font-size:9px;color:#929baa;line-height:1.7;margin:17px 0 0}
-.vestidor-footer{margin-top:24px;padding-top:18px;border-top:1px solid #ffffff16;color:#777f8b;font-size:9px;letter-spacing:1.3px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vestidor-footer{max-width:1250px;margin:24px auto 0;padding-top:18px;border-top:1px solid #ffffff16;color:#777f8b;font-size:9px;letter-spacing:1.3px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(max-width:850px){.vestidor-layout{grid-template-columns:1fr}.vestidor-viewer{height:64vh;min-height:430px}.vestidor-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.vestidor-note{grid-column:1/-1}}
 @media(max-width:600px){.vestidor-main{padding:38px 5vw 55px}.vestidor-viewer{height:58vh;min-height:390px}.vestidor-panel{display:block;padding:16px}.vestidor-hero h1{font-size:58px}.vestidor-footer{font-size:8px}}
 </style>
@@ -52,12 +52,12 @@
 <nav class="nav" id="nav"><a href="rust.html">Rust</a><a href="rust.html#rust-noticias">Noticias</a><a href="rust.html#rust-drops">Drops</a><a href="skins.html">Skins</a><a class="active" href="vestidor.html">Vestidor 3D</a><a href="raid.html">Raid económico</a></nav>
 <a class="header-cta" href="rust.html">← Rust</a>
 </header>
-<main class="vestidor-main">
+<main class="vestidor-main"><div style="max-width:1250px;margin:0 auto 18px"><a class="rust-breadcrumb" href="rust.html">← VOLVER A RUST</a></div>
 <section class="vestidor-hero"><div class="eyebrow"><span class="live-dot"></span> RUSTLOGIX · LABORATORIO 3D</div>
 <h1>VESTIDOR DE <span>RUST.</span></h1>
-<p>Gira el personaje, cambia su pose y prueba distintas combinaciones de equipamiento en el modelo 3D.</p></section>
+<p>Prueba equipamiento sobre el personaje original de Rust. Puedes girarlo, acercar la cámara y cambiar su animación sin sustituir ni deformar el modelo.</p></section>
 <div class="vestidor-layout">
-<section class="vestidor-viewer"><div id="stage"></div><div class="vestidor-hud">VISTA 3D · ARRASTRA PARA GIRAR</div><div id="status">Conectando con RustLogix...</div></section>
+<section class="vestidor-viewer"><div id="stage"></div><div class="vestidor-hud">PERSONAJE ORIGINAL DE RUST · ARRASTRA PARA GIRAR</div><div id="status">Conectando con RustLogix...</div></section>
 <aside class="vestidor-panel">
 <div class="vestidor-group"><h2>ANIMACIONES <em>DEL PERSONAJE</em></h2><div class="vestidor-buttons"><button data-pose="standing" class="active">De pie</button><button data-pose="crouched">Agachado</button><button data-pose="t-pose">Pose T</button></div></div>
 <div class="vestidor-group"><h2>EQUIPAMIENTO <em>DE PRUEBA</em></h2>
@@ -66,7 +66,7 @@
 <div class="vestidor-item"><div><label>Sombrero Birthday Candle</label><small>Cabeza</small></div><input type="checkbox" id="hatToggle" checked></div>
 <button class="wide" id="allOn">Equipar todas</button><button class="wide" id="allOff">Quitar todas</button></div>
 <div class="vestidor-group"><h2>CONTROL DE <em>CÁMARA</em></h2><div class="vestidor-buttons"><button id="frontView">Vista frontal</button><button id="resetView">Restablecer</button></div></div>
-<p class="vestidor-note">Catálogo inicial de demostración. Los modelos se cargan desde el servicio remoto de RustLogix; no necesitas tener tu ordenador encendido.</p>
+<p class="vestidor-note">El cuerpo base se mantiene como <strong>male-frank</strong>, el modelo original de Rust. Las prendas se cargan por separado y se ajustan al esqueleto del personaje.</p>
 </aside>
 </div>
 <div class="vestidor-footer"><span>© 2026 RUSTLOGIX</span><span>VESTIDOR 3D · VERSIÓN INICIAL</span></div>
@@ -99,8 +99,8 @@ function collectBones(root){const map=new Map();root.traverse(o=>{if(o.isBone&&!
 function loadGLB(key){return new Promise((resolve,reject)=>{const url=WORKER+ASSETS[key];console.log('[RustLogix 3D] Cargando',key,url);loader.load(url,gltf=>{console.log('[RustLogix 3D] Cargado',key);resolve(gltf)},event=>{if(event.total)status.textContent='Descargando '+key+': '+Math.round(event.loaded/event.total*100)+'%';else status.textContent='Descargando '+key+'...'},error=>{console.error('[RustLogix 3D] Error real '+key,error);reject(new Error('Error cargando '+key+': '+(error?.message||error?.type||String(error))))})})}
 async function loadPlayer(){const gltf=await loadGLB('player');player=gltf.scene;player.name='RustPlayer';player.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace}});scene.add(player);for(const [name,bone] of collectBones(player))playerBones.set(name,bone);player.userData.clips=gltf.animations||[];if(gltf.animations?.length){mixer=new THREE.AnimationMixer(player);const standing=gltf.animations.find(c=>c.name.toLowerCase()==='standing')||gltf.animations[0];activeAction=mixer.clipAction(standing);activeAction.play()}}
 function prepareWearable(root,key){const bones=collectBones(root),skeletons=[];root.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.push(o.skeleton);if(o.isMesh){o.frustumCulled=false;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if('roughness'in m)m.roughness=Math.min(m.roughness??.8,.82);if('metalness'in m)m.metalness=Math.min(m.metalness??.1,.75);m.needsUpdate=true}}}});return{root,bones,skeletons,key}}
-function syncWearable(w){if(!player||!w)return;for(const [name,garmentBone] of w.bones){const bodyBone=playerBones.get(name);if(!bodyBone)continue;garmentBone.position.copy(bodyBone.position);garmentBone.quaternion.copy(bodyBone.quaternion);garmentBone.scale.copy(bodyBone.scale);garmentBone.updateMatrix()}w.root.updateMatrixWorld(true);for(const skeleton of w.skeletons)skeleton.update()}
-async function loadWearable(key){const gltf=await loadGLB(key),wearable=prepareWearable(gltf.scene,key);scene.add(wearable.root);wearables[key]=wearable;syncWearable(wearable)}
+function syncWearable(w){if(!player||!w)return;let matched=0;for(const [name,garmentBone] of w.bones){const bodyBone=playerBones.get(name);if(!bodyBone)continue;garmentBone.position.copy(bodyBone.position);garmentBone.quaternion.copy(bodyBone.quaternion);garmentBone.scale.copy(bodyBone.scale);garmentBone.updateMatrix();matched++}w.root.updateMatrixWorld(true);for(const skeleton of w.skeletons)skeleton.update();w.matchedBones=matched}
+async function loadWearable(key){const gltf=await loadGLB(key),wearable=prepareWearable(gltf.scene,key);player.add(wearable.root);wearables[key]=wearable;syncWearable(wearable);if(wearable.bones.size&&!wearable.matchedBones)throw new Error('La prenda no comparte huesos compatibles con male-frank');}
 function setVisible(key,visible){if(wearables[key])wearables[key].root.visible=visible}
 function setPose(name){if(!mixer||!player)return;const clips=player.userData.clips;let clip=clips.find(c=>c.name.toLowerCase()===name);if(!clip&&name==='t-pose')clip=clips.find(c=>c.name.toLowerCase().includes('t-pose')||c.name.toLowerCase().includes('tpose'));if(!clip){status.textContent='No se encontró la animación '+name+'.';return}const action=mixer.clipAction(clip);action.reset();action.setLoop(THREE.LoopRepeat,Infinity);action.play();if(activeAction&&activeAction!==action)activeAction.crossFadeTo(action,.22,false);activeAction=action;document.querySelectorAll('[data-pose]').forEach(b=>b.classList.toggle('active',b.dataset.pose===name));status.textContent='Animación: '+clip.name}
 document.getElementById('maskToggle').onchange=e=>setVisible('mask',e.target.checked);
@@ -115,7 +115,7 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)retur
 window.addEventListener('resize',resize);new ResizeObserver(resize).observe(stage);
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(delta);for(const wearable of Object.values(wearables))syncWearable(wearable);controls.update();renderer.render(scene,camera)}
-async function start(){try{status.textContent='Conectando con el servidor de modelos...';await loadPlayer();resize();status.textContent='Personaje cargado. Descargando prendas...';const results=await Promise.allSettled([loadWearable('mask'),loadWearable('chest'),loadWearable('hat')]);const names=['Máscara','Pechera','Sombrero'],errors=[];results.forEach((r,i)=>{if(r.status==='rejected'){console.error(names[i],r.reason);errors.push(names[i]+': '+r.reason.message)}});status.textContent=errors.length?'Personaje cargado, pero hubo errores: '+errors.join(' | '):'¡Vestidor online cargado! Prueba las prendas y las animaciones.';animate()}catch(error){console.error(error);status.textContent='Error: '+(error.message||error)}}
+async function start(){try{status.textContent='Conectando con el servidor de modelos...';await loadPlayer();resize();status.textContent='Personaje cargado. Descargando prendas...';const results=await Promise.allSettled([loadWearable('mask'),loadWearable('chest'),loadWearable('hat')]);const names=['Máscara','Pechera','Sombrero'],errors=[];results.forEach((r,i)=>{if(r.status==='rejected'){console.error(names[i],r.reason);errors.push(names[i]+': '+r.reason.message)}});status.textContent=errors.length?'Personaje Rust cargado. Algunas prendas no pudieron ajustarse: '+errors.join(' | '):'Personaje original de Rust cargado. Prendas vinculadas al esqueleto y animaciones listas.';animate()}catch(error){console.error(error);status.textContent='Error: '+(error.message||error)}}
 start();
 </script>
 </body>
