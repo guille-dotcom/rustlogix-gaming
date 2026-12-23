@@ -12,7 +12,7 @@ const INDEX = "https://raw.githubusercontent.com/tsgsOFFICIAL/rust-skin-archives
 const norm = value => String(value || "")
   .toLowerCase()
   .normalize("NFD")
-  .replace(/[\\u0300-\\u036f]/g, "")
+  .replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]+/g, " ")
   .trim();
 
@@ -110,13 +110,13 @@ function fitStaticWearable(wearable, player, shortName) {
   // Regiones objetivo expresadas como proporciones de la caja real del cuerpo.
   // Así cada prenda se escala en X/Y/Z, no solo en profundidad.
   const slots = {
-    pants:                 { bottom: 0.29, top: 0.60, width: 0.58, depth: 0.48 },
-    "pants.shorts":        { bottom: 0.40, top: 0.60, width: 0.58, depth: 0.48 },
-    "burlap.trousers":     { bottom: 0.29, top: 0.60, width: 0.58, depth: 0.48 },
-    "attire.hide.pants":   { bottom: 0.29, top: 0.60, width: 0.60, depth: 0.50 },
-    "attire.hide.skirt":   { bottom: 0.35, top: 0.60, width: 0.66, depth: 0.54 },
-    "roadsign.kilt":       { bottom: 0.35, top: 0.60, width: 0.68, depth: 0.56 },
-    "wood.armor.pants":    { bottom: 0.29, top: 0.60, width: 0.62, depth: 0.52 },
+    pants:                 { bottom: 0.25, top: 0.62, width: 0.76, depth: 0.68 },
+    "pants.shorts":        { bottom: 0.39, top: 0.62, width: 0.74, depth: 0.66 },
+    "burlap.trousers":     { bottom: 0.25, top: 0.62, width: 0.76, depth: 0.68 },
+    "attire.hide.pants":   { bottom: 0.25, top: 0.62, width: 0.78, depth: 0.70 },
+    "attire.hide.skirt":   { bottom: 0.32, top: 0.62, width: 0.78, depth: 0.68 },
+    "roadsign.kilt":       { bottom: 0.32, top: 0.62, width: 0.80, depth: 0.70 },
+    "wood.armor.pants":    { bottom: 0.25, top: 0.62, width: 0.80, depth: 0.70 },
     hoodie:                { bottom: 0.57, top: 0.84, width: 0.66, depth: 0.48 },
     jacket:                { bottom: 0.56, top: 0.85, width: 0.69, depth: 0.52 },
     "jacket.snow":         { bottom: 0.55, top: 0.85, width: 0.72, depth: 0.56 },
