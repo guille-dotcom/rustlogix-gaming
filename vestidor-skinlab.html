@@ -29,6 +29,13 @@ button:disabled{opacity:.45;cursor:wait}
 .itemlist{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto;margin-top:12px}
 .item{display:flex;justify-content:space-between;gap:12px;text-align:left;width:100%;background:#0b1118;color:#eaf0f5;border:1px solid #263544;padding:11px;border-radius:5px}
 .item.active{border-color:var(--lime);background:#1b261b}
+.outfit-list{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.outfit-piece{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:#0b1118;border:1px solid #344454;border-radius:5px;padding:10px;font-size:12px}
+.outfit-piece small{display:block;color:var(--muted);margin-top:4px}
+.outfit-piece button{padding:8px 10px;background:#38272b;color:#ffd5d5;border:1px solid #69434a}
+.outfit-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px}
+.outfit-head strong{font-size:12px;letter-spacing:.5px}
+.helper{font-size:11px;color:var(--muted);margin:7px 0}
 .item small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 .count{color:var(--lime);font-size:11px;white-space:nowrap}
 .result{margin-top:16px;border:1px solid var(--line);border-radius:6px;padding:14px;background:#0b1118;overflow-wrap:anywhere}
@@ -69,6 +76,10 @@ button:disabled{opacity:.45;cursor:wait}
 <p id="selectedInfo">Selecciona una prenda del catálogo. Después introduce el ID numérico de una skin 3D.</p>
 <label for="skinId">ID DE SKIN</label>
 <input id="skinId" inputmode="numeric" placeholder="Ej. 20082" value="20082">
+<div class="actions"><button id="addPiece" disabled>AÑADIR PRENDA AL CONJUNTO +</button></div>
+<div class="outfit-head"><strong>PRENDAS DEL CONJUNTO</strong><span class="count" id="pieceCount">0 / 15</span></div>
+<p class="helper">Selecciona cada prenda en el catálogo, escribe su ID de skin y añádela. Puedes combinar ropa, armaduras y accesorios.</p>
+<div class="outfit-list" id="outfitList"><p class="note">Todavía no has añadido prendas.</p></div>
 <label for="body">CUERPO</label>
 <select id="body"><option value="male">Masculino</option></select>
 <label for="face">ROSTRO</label>
@@ -95,6 +106,7 @@ button:disabled{opacity:.45;cursor:wait}
   const $ = id => document.getElementById(id);
   let catalog = [];
   let selected = null;
+  let outfit = [];
   let viewerUrl = "";
 
   function status(id, message, type="") {
@@ -144,13 +156,73 @@ button:disabled{opacity:.45;cursor:wait}
     selected = item;
     $("selectedName").textContent = item.name.toUpperCase();
     $("selectedInfo").textContent = item.shortname + " · Slot: " + item.slot_name + " · " + item.skins_in_3d + " skins 3D registradas. Introduce el ID de la skin que quieras comprobar.";
-    $("validate").disabled = false;
+    $("validate").disabled = outfit.length === 0;
+    $("addPiece").disabled = false;
     $("openViewer").disabled = true;
     viewerUrl = "";
     $("result").hidden = true;
     status("validationStatus", "Prenda seleccionada. Introduce un ID de skin y valida el conjunto.");
     renderItems();
   }
+
+  function renderOutfit() {
+    const list = $("outfitList");
+    list.replaceChildren();
+    $("pieceCount").textContent = outfit.length + " / 15";
+    $("validate").disabled = outfit.length === 0;
+    if (!outfit.length) {
+      const empty = document.createElement("p");
+      empty.className = "note";
+      empty.textContent = "Todavía no has añadido prendas.";
+      list.appendChild(empty);
+      return;
+    }
+    outfit.forEach((piece, index) => {
+      const row = document.createElement("div");
+      row.className = "outfit-piece";
+      const info = document.createElement("div");
+      info.textContent = piece.name;
+      const small = document.createElement("small");
+      small.textContent = piece.shortname + " · Skin ID: " + piece.skin;
+      info.appendChild(small);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "QUITAR";
+      remove.addEventListener("click", () => {
+        outfit.splice(index, 1);
+        viewerUrl = "";
+        $("openViewer").disabled = true;
+        $("result").hidden = true;
+        renderOutfit();
+        status("validationStatus", "Conjunto modificado. Vuelve a validarlo.");
+      });
+      row.append(info, remove);
+      list.appendChild(row);
+    });
+  }
+
+  $("addPiece").addEventListener("click", () => {
+    if (!selected) return;
+    const skin = $("skinId").value.trim() || "0";
+    if (!/^\d+$/.test(skin)) {
+      status("validationStatus", "Introduce un ID numérico de skin (usa 0 para el aspecto original).", "bad");
+      return;
+    }
+    if (outfit.length >= 15) {
+      status("validationStatus", "El conjunto admite un máximo de 15 prendas.", "bad");
+      return;
+    }
+    if (outfit.some(piece => piece.shortname === selected.shortname)) {
+      status("validationStatus", "Esa prenda ya está añadida. Quítala primero si quieres cambiar su skin.", "bad");
+      return;
+    }
+    outfit.push({shortname:selected.shortname,name:selected.name,skin});
+    viewerUrl = "";
+    $("openViewer").disabled = true;
+    $("result").hidden = true;
+    renderOutfit();
+    status("validationStatus", selected.name + " añadida al conjunto.", "good");
+  });
 
   async function loadCatalog() {
     try {
@@ -169,6 +241,7 @@ button:disabled{opacity:.45;cursor:wait}
       status("catalogStatus", catalog.length + " prendas cargadas · " + (first.skins_in_3d_total || "—") + " skins 3D.", "good");
       const initial = catalog.find(item => item.shortname === "metal.facemask");
       if (initial) chooseItem(initial);
+      renderOutfit();
     } catch (error) {
       status("catalogStatus", "No se pudo cargar el catálogo: " + error.message, "bad");
     }
@@ -189,7 +262,8 @@ button:disabled{opacity:.45;cursor:wait}
     $("result").hidden = true;
     status("validationStatus", "Validando con las reglas oficiales de Skin Lab…");
     try {
-      const pieces = selected.shortname + ":" + skin;
+      const pieces = outfit.map(piece => piece.shortname + ":" + piece.skin).join(",");
+      if (!pieces) throw new Error("Añade al menos una prenda al conjunto.");
       const query = new URLSearchParams({
         pieces,
         body: $("body").value,
