@@ -76,7 +76,6 @@
     if(set)openSetSkin3D(set);
   });
   viewerModal?.addEventListener("click",event=>{if(event.target.closest("[data-skin-3d-close]"))closeSetSkin3D();});
-  viewerPieceSelect?.addEventListener("change",loadSelectedSetPiece);
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&viewerModal&&!viewerModal.hidden)closeSetSkin3D();});
   toggle.addEventListener("change",()=>{const active=toggle.checked;section.hidden=!active;itemSection.hidden=active;if(catalog)catalog.hidden=true;if(active)load();});
   filter?.addEventListener("input",render);
