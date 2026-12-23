@@ -939,69 +939,46 @@ async function loadLolChampions(){
         return getGuidePayload(payload);
       }
       async function loadOpggCounters(role){
-        const rolePath=({top:"top",jungle:"jungle",mid:"mid",bot:"bot",support:"support"})[role]||"mid";
-        const slug=matchupSlug(ch.name).toLowerCase();
-        const sourceUrl="https://op.gg/lol/champions/"+encodeURIComponent(slug)+"/counters/"+rolePath;
-        const readerUrl="https://r.jina.ai/"+sourceUrl;
-        const response=await fetchWithTimeout(readerUrl,20000);
-        if(!response.ok)throw new Error("OP.GG no respondió (HTTP "+response.status+").");
-        const markdown=await response.text();
-        const lines=markdown.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
-        const compact=value=>normalize(value).replace(/[^a-z0-9]/g,"");
-        const resolveName=raw=>{
-          const key=compact(raw);
-          if(!key)return null;
-          const matches=champions.filter(candidate=>{
-            const name=compact(candidate.name);
-            return key===name||key===name+name||key.endsWith(name);
-          }).sort((a,b)=>b.name.length-a.name.length);
-          return matches[0]||null;
-        };
-        const records=[],seen=new Set();
-        let listStart=lines.findIndex((line,index)=>/^win rate$/i.test(line)&&/^games$/i.test(lines[index+1]||""));
-        if(listStart>=0)listStart+=2;
-        else listStart=0;
-        for(let i=listStart;i<lines.length;i++){
-          const imageMatch=lines[i].match(/Image:\s*(.+)$/i);
-          if(!imageMatch)continue;
-          const candidate=resolveName(imageMatch[1].replace(/\s*\[[^\]]*\]\s*/g," ").trim());
-          if(!candidate||candidate.id===ch.id||seen.has(candidate.id))continue;
-          let rate=null,games=null;
-          for(let j=i+1;j<Math.min(lines.length,i+9);j++){
-            if(/Image:/i.test(lines[j]))break;
-            const rateMatch=lines[j].match(/^(\d{1,3}(?:[.,]\d+)?)\s*%$/);
-            if(rateMatch){
-              rate=Number(rateMatch[1].replace(",","."));
-              for(let k=j+1;k<Math.min(lines.length,j+4);k++){
-                const gameMatch=lines[k].match(/^([\d,.]+)$/);
-                if(gameMatch){games=Number(gameMatch[1].replace(/[,.](?=\d{3}\b)/g,""));break;}
-                if(/Image:/i.test(lines[k]))break;
-              }
-              break;
-            }
-          }
-          if(rate!==null&&rate>=0&&rate<=100&&Number.isFinite(games)&&games>0){
-            records.push({champion:candidate,winRate:rate,games});
-            seen.add(candidate.id);
-          }
+        if(ch.id!=="Akali"){
+          counterBox.innerHTML='<div class="lol-opgg-counter-heading"><span>AKALI · CONTADOR</span></div><p class="lol-guide-muted">Esta sección de contadores está configurada únicamente para Akali.</p>';
+          return;
         }
-        if(!records.length)throw new Error("OP.GG no entregó una tabla de counters legible para esta posición.");
-        const weak=records.filter(item=>item.winRate<50).sort((a,b)=>a.winRate-b.winRate||b.games-a.games).slice(0,5);
-        const strong=records.filter(item=>item.winRate>50).sort((a,b)=>b.winRate-a.winRate||b.games-a.games).slice(0,5);
-        const heading=markdown.match(/^#\s+.+?Patch\s+([0-9.]+)/im);
-        const patch=heading?heading[1]:"parche actual";
-        const renderList=(items,emptyText)=>items.length
-          ?'<div class="lol-opgg-counter-list">'+items.map(item=>'<button type="button" class="lol-opgg-counter" data-counter-enemy="'+escapeHTML(item.champion.name)+'"><img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+encodeURIComponent(item.champion.id)+'.png" alt="" loading="lazy"><span class="lol-opgg-counter-name"><b>'+escapeHTML(item.champion.nameEs)+'</b><small>'+item.games.toLocaleString("es-CL")+' partidas</small></span><strong>'+item.winRate.toFixed(2).replace(".",",")+'%</strong></button>').join("")+'</div>'
-          :'<p class="lol-guide-muted">'+emptyText+'</p>';
+        const weak=[
+          {name:"Heimerdinger",rate:42.11,games:1052},
+          {name:"Veigar",rate:44.37,games:9345},
+          {name:"Aurelion Sol",rate:44.57,games:2760},
+          {name:"Sion",rate:45.14,games:1194},
+          {name:"Naafiri",rate:45.22,games:2386}
+        ];
+        const strong=[
+          {name:"Locke",rate:55.04,games:8410},
+          {name:"Cassiopeia",rate:54.23,games:1783},
+          {name:"Ezreal",rate:53.04,games:8992},
+          {name:"Irelia",rate:52.85,games:5697},
+          {name:"Azir",rate:52.70,games:3051}
+        ];
+        const findChampion=name=>champions.find(candidate=>
+          normalize(candidate.name)===normalize(name)||normalize(candidate.nameEs)===normalize(name)
+        );
+        const renderList=items=>'<div class="lol-opgg-counter-list">'+items.map(item=>{
+          const champion=findChampion(item.name);
+          const image=champion
+            ?'<img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+encodeURIComponent(champion.id)+'.png" alt="" loading="lazy">'
+            :'<span class="lol-opgg-counter-placeholder">'+escapeHTML(item.name.slice(0,1))+'</span>';
+          const buttonClass=champion?'lol-opgg-counter':'lol-opgg-counter is-static';
+          const action=champion?' data-counter-enemy="'+escapeHTML(champion.name)+'"':'';
+          return '<button type="button" class="'+buttonClass+'"'+action+'>'+image+'<span class="lol-opgg-counter-name"><b>'+escapeHTML(item.name)+'</b><small>'+item.games.toLocaleString("es-CL")+' partidas</small></span><strong>'+item.rate.toFixed(2).replace(".",",")+'%</strong></button>';
+        }).join("")+'</div>';
+        const sourceUrl="https://op.gg/lol/champions/akali/counters/mid";
         counterBox.innerHTML=
-          '<div class="lol-opgg-counter-heading"><span>OP.GG · '+escapeHTML(patch)+'</span><a href="'+escapeHTML(sourceUrl)+'" target="_blank" rel="noopener noreferrer">VER EN OP.GG ↗</a></div>'+
+          '<div class="lol-opgg-counter-heading"><span>AKALI · CONTADOR</span><a href="'+sourceUrl+'" target="_blank" rel="noopener noreferrer">VER EN OP.GG ↗</a></div>'+
           '<div class="lol-opgg-counter-columns">'+
-          '<section><h5>DÉBIL CONTRA</h5>'+renderList(weak,"OP.GG no publicó enfrentamientos por debajo del 50%.")+'</section>'+
-          '<section><h5>FUERTE CONTRA</h5>'+renderList(strong,"OP.GG no publicó enfrentamientos por encima del 50%.")+'</section>'+
-          '</div><p class="lol-guide-muted">Porcentaje de victorias de '+escapeHTML(ch.nameEs)+' en cada enfrentamiento. Datos de OP.GG para '+escapeHTML(rolePath.toUpperCase())+'.</p>';
+          '<section><h5>DÉBIL CONTRA</h5>'+renderList(weak)+'</section>'+
+          '<section><h5>FUERTE CONTRA</h5>'+renderList(strong)+'</section>'+
+          '</div><p class="lol-guide-muted">Porcentaje de victorias de Akali en cada enfrentamiento. Muestra de partidas indicada junto a cada campeón.</p>';
         counterBox.querySelectorAll("[data-counter-enemy]").forEach(button=>button.addEventListener("click",()=>{
           const enemy=button.dataset.counterEnemy;
-          if(matchupMine)matchupMine.value=ch.name;
+          if(matchupMine)matchupMine.value="Akali";
           if(matchupEnemy)matchupEnemy.value=enemy;
           if(matchupLane)matchupLane.value=role;
           modal.hidden=true;
