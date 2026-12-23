@@ -100,25 +100,31 @@ function alignReferenceSpace(referenceBody, player) {
   const space = new THREE.Group();
   space.name = "RustLogix-Clothing-Alignment";
 
-  // El GLB de male-frank puede traer una orientación propia en su nodo raíz.
-  // La referencia OBJ debe heredar esa misma orientación: alinear solo centros
-  // y alturas deja las prendas en el lado opuesto cuando los ejes no coinciden.
+  // Los OBJ de referencia del catálogo miran en sentido contrario al frontal
+  // del male-frank. Giramos SOLO el espacio auxiliar de ropa 180° en Y.
+  // El personaje visible no se rota ni se modifica.
   const playerQuaternion = player.getWorldQuaternion(new THREE.Quaternion());
   const playerWorldScale = player.getWorldScale(new THREE.Vector3());
-  space.quaternion.copy(playerQuaternion);
+  const reverseFront = new THREE.Quaternion().setFromAxisAngle(
+    new THREE.Vector3(0, 1, 0), Math.PI
+  );
+  space.quaternion.copy(playerQuaternion).multiply(reverseFront);
   space.scale.set(
     scale * playerWorldScale.x,
     scale * playerWorldScale.y,
     scale * playerWorldScale.z
   );
 
-  const alignedReferenceCenter = referenceCenter.clone()
-    .multiply(space.scale)
-    .applyQuaternion(playerQuaternion);
+  // Calcula la caja de referencia ya girada para centrarla correctamente
+  // sobre el cuerpo original, sin introducir un desplazamiento lateral.
+  space.position.set(0, 0, 0);
+  space.updateMatrix();
+  const orientedReferenceBox = referenceBox.clone().applyMatrix4(space.matrix);
+  const orientedCenter = orientedReferenceBox.getCenter(new THREE.Vector3());
   space.position.set(
-    playerCenter.x - alignedReferenceCenter.x,
-    playerBox.min.y - referenceBox.min.y * scale * playerWorldScale.y,
-    playerCenter.z - alignedReferenceCenter.z
+    playerCenter.x - orientedCenter.x,
+    playerBox.min.y - orientedReferenceBox.min.y,
+    playerCenter.z - orientedCenter.z
   );
   space.updateMatrixWorld(true);
   return space;
