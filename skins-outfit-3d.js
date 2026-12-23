@@ -45,7 +45,7 @@ async function open({canvas,status,title,pieces}){
     const resize=()=>{const w=Math.max(canvas.clientWidth,1),h=Math.max(canvas.clientHeight,1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
     state.observer=new ResizeObserver(resize);state.observer.observe(canvas);resize();
     title.textContent=title.textContent+" · "+loaded+" MODELOS";
-    status.textContent=loaded+" prendas mostradas como modelos independientes, sin personaje. Arrastra para girar la galería.";
+    status.textContent=loaded+" prendas cargadas.";status.hidden=true;
     const draw=()=>{if(active!==state||run!==generation)return;state.raf=requestAnimationFrame(draw);controls.update();renderer.render(scene,camera);};draw();
   }catch(error){console.error("RustLogix prendas 3D:",error);if(run===generation){dispose();status.hidden=false;status.textContent=error.message||"No se pudieron cargar los modelos 3D.";}}
 }
