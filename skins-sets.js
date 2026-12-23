@@ -37,11 +37,16 @@
     const pieces=slots.filter(slot=>set.pieces[slot.key]).map(slot=>({name:set.pieces[slot.key].name,shortName:slot.short,label:slot.label}));
     viewerStatus.hidden=false;viewerStatus.textContent="Cargando personaje y prendas del conjunto…";
     try{
-      if(!window.RustLogixOutfitViewer)await new Promise((resolve,reject)=>{
-        const started=Date.now();const check=()=>{if(window.RustLogixOutfitViewer)return resolve();if(Date.now()-started>15000)return reject(Error("El vestidor 3D no terminó de cargar."));setTimeout(check,100);};check();
-      });
+      if(window.RustLogixOutfitViewerReady){
+        await window.RustLogixOutfitViewerReady;
+      }else if(!window.RustLogixOutfitViewer){
+        await new Promise((resolve,reject)=>{
+          const started=Date.now();const check=()=>{if(window.RustLogixOutfitViewer)return resolve();if(Date.now()-started>15000)return reject(Error("El módulo del vestidor no terminó de cargar."));setTimeout(check,100);};check();
+        });
+      }
+      if(!window.RustLogixOutfitViewer)throw Error("El módulo cargó, pero no registró el visor.");
       await window.RustLogixOutfitViewer.open({canvas:viewerCanvas,status:viewerStatus,title:viewerTitle,setName:set.name,pieces});
-    }catch(error){viewerStatus.hidden=false;viewerStatus.textContent="No se pudo iniciar el vestidor 3D. Recarga la página e inténtalo de nuevo.";console.error(error);}
+    }catch(error){viewerStatus.hidden=false;viewerStatus.textContent="Error del visor: "+(error?.message||String(error));console.error("RustLogix visor 3D:",error);}
   }
   function closeSetSkin3D(){
     if(!viewerModal)return;
