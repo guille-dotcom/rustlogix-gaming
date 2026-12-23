@@ -105,17 +105,16 @@ function alignReferenceSpace(referenceBody, player) {
   // auxiliar de ropa 90° para hacer coincidir ambos frentes; el personaje
   // visible no se rota ni se modifica.
   const playerQuaternion = player.getWorldQuaternion(new THREE.Quaternion());
-  const playerWorldScale = player.getWorldScale(new THREE.Vector3());
   const referenceToPlayer = new THREE.Quaternion().setFromAxisAngle(
     new THREE.Vector3(0, 1, 0),
     Math.PI / 2
   );
   space.quaternion.copy(playerQuaternion).multiply(referenceToPlayer);
-  space.scale.set(
-    scale * playerWorldScale.x,
-    scale * playerWorldScale.y,
-    scale * playerWorldScale.z
-  );
+
+  // scale ya se calcula con playerBox, que está en coordenadas de mundo e
+  // incluye la escala real de male-frank. Volver a multiplicar por
+  // playerWorldScale aplicaba la escala del personaje dos veces.
+  space.scale.setScalar(scale);
 
   // Calcula la caja de referencia ya girada para centrarla correctamente
   // sobre el cuerpo original, sin introducir un desplazamiento lateral.
