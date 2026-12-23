@@ -21,10 +21,9 @@
   const marketableFilter = $("skin-marketable");
   const tradableFilter = $("skin-tradable");
   const skin3dModal = $("skin-3d-modal");
-  const skin3dFrame = $("skin-3d-frame");
+  const skin3dCanvas = $("skin-3d-canvas");
   const skin3dStatus = $("skin-3d-status");
   const skin3dTitle = $("skin-3d-title");
-  const skin3dExternal = $("skin-3d-external");
 
 
   const spanishAliases = {
@@ -421,33 +420,48 @@
         '<div class="skin-card-body"><h3>' + escapeHtml(skin.name || "Skin sin nombre") + '</h3>' +
         '<div class="skin-price"><strong>' + escapeHtml(priceText) + '</strong><small>PRECIO STEAM · USD</small></div>' +
         '<a class="skin-market" href="' + escapeHtml(marketUrl) + '" target="_blank" rel="noopener noreferrer">VER EN STEAM ↗</a>' +
-        (skinId != null && String(skinId).trim() ? '<button class="skin-view-3d" type="button" data-skin-id="' + escapeHtml(skinId) + '">VER EN 3D ↗</button>' : '') +
+        (skinId != null && String(skinId).trim() ? '<button class="skin-view-3d" type="button" data-skin-id="' + escapeHtml(skinId) + '">VER EN 3D</button>' : '') +
         '</div>';
       skinsGrid.append(card);
     }
   }
 
 
-  function openSkin3D(skinId, skinName) {
-    if (!currentItem) return;
-    const shortname = itemShortname(currentItem);
-    const isWeapon = /^(rifle\.|pistol\.|smg\.|shotgun\.|bow\.|crossbow|rocket\.launcher|multiplegrenadelauncher|flamethrower|speargun|knife\.|mace|hatchet|pickaxe|salvaged\.|chainsaw|jackhammer|spear)/i.test(shortname);
-    const skinPage = "https://rust.wiki/skin/" + encodeURIComponent(skinId);
-    let viewerUrl = skinPage;
-    if (isWeapon) {
-      // Abrimos Skin Lab directamente: Rust Wiki bloquea la carga dentro de iframes.
-      viewerUrl = "https://rust.wiki/skin-lab?o=6:" + encodeURIComponent(shortname) + ":" + encodeURIComponent(skinId) + "&mode=outfit";
+  async function openSkin3D(skinId, skinName) {
+    if (!currentItem || !skin3dModal || !skin3dCanvas) return;
+    skin3dTitle.textContent = skinName || "Vista 3D de la skin";
+    skin3dStatus.hidden = false;
+    skin3dStatus.textContent = "Preparando el visor 3D…";
+    skin3dModal.hidden = false;
+    document.body.classList.add("skin-3d-open");
+    try {
+      if (!window.RustLogixSkinViewer) {
+        await new Promise((resolve, reject) => {
+          const started = Date.now();
+          const check = () => {
+            if (window.RustLogixSkinViewer) return resolve();
+            if (Date.now() - started > 12000) return reject(new Error("El visor 3D no terminó de cargar."));
+            setTimeout(check, 100);
+          };
+          check();
+        });
+      }
+      await window.RustLogixSkinViewer.open({
+        canvas: skin3dCanvas, status: skin3dStatus,
+        skinName, shortName: itemShortname(currentItem)
+      });
+    } catch (error) {
+      skin3dStatus.hidden = false;
+      skin3dStatus.textContent = "No se pudo iniciar el visor 3D. Recarga la página e inténtalo de nuevo.";
+      console.error(error);
     }
-    const opened = window.open(viewerUrl, "_blank");
-    // Mantiene RustLogix abierta y evita que la pestaña externa controle la página de origen.
-    if (opened) opened.opener = null;
   }
 
   function closeSkin3D() {
     if (!skin3dModal) return;
     skin3dModal.hidden = true;
-    skin3dFrame.src = "about:blank";
     document.body.classList.remove("skin-3d-open");
+    if (window.RustLogixSkinViewer) window.RustLogixSkinViewer.close();
   }
 
   skinsGrid.addEventListener("click", (event) => {
