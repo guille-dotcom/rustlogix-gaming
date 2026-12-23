@@ -80,7 +80,7 @@
     .skin-3d-header h2{margin:4px 0 0;color:#f2f0e9;font-size:18px}
     .skin-3d-close{width:36px;height:36px;border:1px solid #ffffff28;border-radius:4px;background:#0a0e13;color:#fff;font-size:24px;cursor:pointer}
     .skin-3d-frame-wrap{position:relative;flex:1;min-height:0;background:radial-gradient(circle,#252d35,#080b10 75%)}
-    .skin-3d-frame{width:100%;height:100%;border:0;background:transparent}
+    .skin-3d-canvas{display:block;width:100%;height:100%;min-height:360px;outline:none;touch-action:none}
     .skin-3d-status{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#c5cbd3;text-align:center;font-size:12px;line-height:1.7;pointer-events:none}
     .skin-3d-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 15px;border-top:1px solid #ffffff18;color:#929baa;font-size:9px}
     .skin-3d-footer a{color:#d9ff38;font-weight:900}
@@ -162,17 +162,19 @@
             <button class="skin-3d-close" type="button" aria-label="Cerrar visor 3D" data-skin-3d-close>×</button>
           </header>
           <div class="skin-3d-frame-wrap">
-            <div class="skin-3d-status" id="skin-3d-status">Preparando modelo 3D…</div>
-            <iframe class="skin-3d-frame" id="skin-3d-frame" title="Modelo 3D de la skin de Rust" loading="lazy" allow="fullscreen; xr-spatial-tracking" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            <canvas class="skin-3d-canvas" id="skin-3d-canvas" aria-label="Modelo 3D interactivo de la skin"></canvas>
+            <div class="skin-3d-status" id="skin-3d-status" role="status" aria-live="polite">Preparando modelo 3D…</div>
           </div>
-          <footer class="skin-3d-footer"><span>Arrastra para girar · Rueda o pellizca para acercar</span><a id="skin-3d-external" href="https://rust.wiki/skin-lab" target="_blank" rel="noopener noreferrer">ABRIR VISOR EN OTRA PESTAÑA ↗</a></footer>
+          <footer class="skin-3d-footer"><span>Arrastra para girar · Rueda o pellizca para acercar</span><span>Modelos 3D: <a href="https://github.com/tsgsOFFICIAL/rust-skin-archives" target="_blank" rel="noopener noreferrer">Rust Skin Archives</a></span></footer>
         </section>
       </div>
-<p class="skins-disclaimer">Los precios se muestran en USD y proceden de los datos de mercado de Rust Wiki, que se actualizan periódicamente a partir de Steam. Puede haber skins sin precio o sin anuncio disponible. RustLogix no vende artículos. Datos e imágenes: <a href="https://rust.wiki/" target="_blank" rel="noopener noreferrer">Rust Wiki</a>. Los anuncios y transacciones se realizan en <a href="https://steamcommunity.com/market/" target="_blank" rel="noopener noreferrer">Steam Community Market</a>.</p>
+      <p class="skins-disclaimer">Los precios se muestran en USD y proceden de los datos de mercado de Rust Wiki, que se actualizan periódicamente a partir de Steam. Puede haber skins sin precio o sin anuncio disponible. RustLogix no vende artículos. Datos e imágenes: <a href="https://rust.wiki/" target="_blank" rel="noopener noreferrer">Rust Wiki</a>. Los anuncios y transacciones se realizan en <a href="https://steamcommunity.com/market/" target="_blank" rel="noopener noreferrer">Steam Community Market</a>.</p>
     </div>
   </main>
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / SKINS / STEAM MARKET.</span><span>© 2026 RUSTLOGIX</span></footer>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+  <script type="module" src="skins-3d.js?v=1"></script>
   <script src="app.js?v=20"></script>
-  <script src="skins.js?v=11"></script>
+  <script src="skins.js?v=12"></script>
 </body>
 </html>
