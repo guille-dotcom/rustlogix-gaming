@@ -8,7 +8,16 @@ const loader=new GLTFLoader();
 let indexPromise=null,active=null,generation=0;
 const norm=value=>String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 function getIndex(){if(!indexPromise)indexPromise=fetch(INDEX).then(r=>{if(!r.ok)throw Error("No se pudo consultar el catálogo 3D.");return r.json();}).catch(e=>{indexPromise=null;throw e;});return indexPromise;}
-function findRecord(index,piece){return index.find(record=>record.itemShortName===piece.shortName&&norm(record.displayName)===norm(piece.name)&&record.modelUrls?.length);}
+function findRecord(index,piece){
+  const name=norm(piece.name),short=norm(piece.shortName);
+  const usable=record=>Array.isArray(record.modelUrls)&&record.modelUrls.length>0;
+  const sameShort=record=>norm(record.itemShortName)===short;
+  const sameName=record=>norm(record.displayName)===name;
+  return index.find(record=>usable(record)&&sameShort(record)&&sameName(record))
+    ||index.find(record=>usable(record)&&sameName(record))
+    ||index.find(record=>usable(record)&&sameShort(record)&&norm(record.displayName).includes(name))
+    ||null;
+}
 function dispose(){
   generation++;
   if(!active)return;
