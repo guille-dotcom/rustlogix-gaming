@@ -1021,14 +1021,14 @@ async function loadLolChampions(){
           if(!candidate||candidate.id===ch.id||seen.has(candidate.id))continue;
           let rate=null,games=null,rateLine=-1;
           for(let j=i+1;j<Math.min(lines.length,i+8);j++){
-            const clean=lines[j].replace(/[*_\x60]/g,"").trim();
+            const clean=lines[j].replace(/[*_\x60]/g,"").replace(/^[-•>\s]+/,"").trim();
             const rateMatch=clean.match(/^(\d{1,3}(?:[.,]\d+)?)\s*%$/);
             if(rateMatch){rate=Number(rateMatch[1].replace(",", "."));rateLine=j;break;}
             if(resolveName(lines[j]))break;
           }
           if(rateLine>=0){
             for(let k=rateLine+1;k<Math.min(lines.length,rateLine+5);k++){
-              const clean=lines[k].replace(/[*_\x60]/g,"").replace(/,/g,"").trim();
+              const clean=lines[k].replace(/[*_\x60]/g,"").replace(/^[-•>\s]+/,"").replace(/,/g,"").trim();
               const gameMatch=clean.match(/^(\d{1,3}(?:\.\d{3})*|\d+)$/);
               if(gameMatch){games=Number(clean.replace(/\./g,""));break;}
               if(resolveName(lines[k]))break;
