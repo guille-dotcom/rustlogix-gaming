@@ -199,12 +199,27 @@
           <footer class="skin-3d-footer"><span>Arrastra para girar · Rueda para acercar o alejar</span><span>Modelo 3D de Rust</span></footer>
         </section>
       </div>
+      <div class="skin-3d-modal" id="set-3d-modal" hidden>
+        <div class="skin-3d-backdrop" data-set-3d-close></div>
+        <section class="skin-3d-dialog" role="dialog" aria-modal="true" aria-labelledby="set-3d-title">
+          <header class="skin-3d-header">
+            <div><small>GALERÍA DE PRENDAS · RUSTLOGIX</small><h2 id="set-3d-title">Conjunto en 3D</h2></div>
+            <button class="skin-3d-close" type="button" data-set-3d-close aria-label="Cerrar">×</button>
+          </header>
+          <div class="skin-3d-frame-wrap">
+            <canvas class="skin-3d-canvas" id="set-3d-canvas"></canvas>
+            <div class="skin-3d-status" id="set-3d-status" role="status" aria-live="polite">Preparando modelos 3D…</div>
+          </div>
+          <footer class="skin-3d-footer"><span>Prendas independientes · sin personaje</span><span>Arrastra para girar · Rueda para acercar</span></footer>
+        </section>
+      </div>
       <p class="skins-disclaimer">Los precios se muestran en USD y proceden de los datos de mercado de Rust Wiki, que se actualizan periódicamente a partir de Steam. Puede haber skins sin precio o sin anuncio disponible. RustLogix no vende artículos. Datos e imágenes: <a href="https://rust.wiki/" target="_blank" rel="noopener noreferrer">Rust Wiki</a>. Los anuncios y transacciones se realizan en <a href="https://steamcommunity.com/market/" target="_blank" rel="noopener noreferrer">Steam Community Market</a>.</p>
     </div>
   </main>
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / SKINS / STEAM MARKET.</span><span>© 2026 RUSTLOGIX</span></footer>
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <script type="module" src="skins-3d.js?v=5"></script>
+  <script type="module" src="skins-outfit-3d.js?v=1"></script>
   <script src="app.js?v=20"></script>
   <script src="skins.js?v=13"></script>
   <script src="skins-sets.js?v=9"></script>
