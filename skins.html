@@ -69,6 +69,17 @@
     [hidden]{display:none!important}
     @media(max-width:600px){.skins-page{padding:40px 5vw 70px}.skins-search-row{grid-template-columns:1fr}.skins-autocomplete{top:105px}.skins-search-row button{min-height:45px}.skins-results-heading{align-items:flex-start;flex-direction:column}.skins-item{min-height:82px}.skins-item img{width:54px;height:54px;flex-basis:54px}}
 
+
+    .skins-set-card{padding:15px;border:1px solid #ffffff1b;border-radius:5px;background:#11161d}
+    .skins-set-card h3{margin:0 0 7px;color:#d9ff38;font-size:17px}
+    .skins-set-card p{margin:0 0 12px;color:#929baa;font-size:9px}
+    .skins-set-pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .skins-set-piece{min-width:0;padding:8px;border:1px solid #ffffff12;border-radius:4px;background:#0b1016;text-align:center}
+    .skins-set-piece img{display:block;width:100%;height:72px;object-fit:contain}
+    .skins-set-piece strong{display:block;margin-top:5px;color:#e9edf1;font-size:9px;line-height:1.4}
+    .skins-set-piece small{display:block;margin-top:3px;color:#929baa;font-size:8px}
+    .skins-set-piece.missing{display:grid;place-items:center;min-height:105px;color:#626d79;font-size:9px}
+    @media(max-width:600px){.skins-set-pieces{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .skin-view-3d{display:block;width:100%;margin-top:7px;padding:10px;border:1px solid #d9ff38;border-radius:3px;background:#d9ff3810;color:#d9ff38;text-align:center;font-size:9px;font-weight:900;letter-spacing:.6px;cursor:pointer}
     .skin-view-3d:hover{background:#d9ff38;color:#11170d}
     .skin-3d-modal[hidden]{display:none!important}
@@ -115,8 +126,15 @@
             <div class="skins-autocomplete" id="skins-autocomplete" role="listbox" hidden></div>
           </div>
         </form>
+        <div class="skins-selected-actions" style="margin-top:14px"><label class="skins-count" style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="skins-sets-toggle" type="checkbox"> CONJUNTOS</label><span class="skins-hint" style="margin:0">Explora conjuntos de ropa y armadura por colección.</span></div>
         <p class="skins-hint">Escribe el nombre del objeto y elige una sugerencia para abrir sus skins. Puedes buscar en español o inglés.</p>
         <div class="skins-status" id="skins-status" role="status" aria-live="polite">Conectando con el catálogo de Rust…</div>
+      </section>
+      <section id="skins-sets-section" hidden>
+        <div class="skins-results-heading"><h2>CONJUNTOS <em>DE SKINS</em></h2><small id="skins-sets-count">PREPARANDO CATÁLOGO</small></div>
+        <p class="skins-hint">Se muestran conjuntos con dos o más piezas encontradas. Los conjuntos incompletos también aparecen y señalan las piezas disponibles.</p>
+        <div class="skins-selected-actions" style="margin:12px 0 18px"><input class="skins-sort" id="skins-sets-filter" type="search" placeholder="Buscar conjunto: Whiteout, Forest Camo…" aria-label="Buscar conjunto"></div>
+        <div class="skins-items-grid" id="skins-sets-grid"><div class="skins-empty">Cargando conjuntos…</div></div>
       </section>
       <section id="skins-item-section">
         <div class="skins-results-heading"><h2>OBJETOS <em>ENCONTRADOS</em></h2><small id="skins-item-count">BUSCA UN OBJETO PARA EMPEZAR</small></div>
@@ -175,6 +193,7 @@
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <script type="module" src="skins-3d.js?v=5"></script>
   <script src="app.js?v=20"></script>
-  <script src="skins.js?v=12"></script>
+  <script src="skins.js?v=13"></script>
+  <script src="skins-sets.js?v=1"></script>
 </body>
 </html>
