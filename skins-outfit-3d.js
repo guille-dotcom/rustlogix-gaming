@@ -6,7 +6,7 @@ import {
   preloadWorld,
   buildWorld,
   setWorldDay
-} from "https://raw.githubusercontent.com/tsgsOFFICIAL/rust-skin-archives/main/docs/js/world3d.js";
+} from "https://cdn.jsdelivr.net/gh/tsgsOFFICIAL/rust-skin-archives@main/docs/js/world3d.js";
 
 const INDEX = "https://raw.githubusercontent.com/tsgsOFFICIAL/rust-skin-archives/main/docs/skins.json";
 const MODEL_BASE = "https://rust-skin-assets.pages.dev/models/";
