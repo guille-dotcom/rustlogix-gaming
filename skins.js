@@ -429,35 +429,21 @@
 
 
   function openSkin3D(skinId, skinName) {
-    if (!currentItem || !skin3dModal) return;
+    if (!currentItem) return;
     const shortname = itemShortname(currentItem);
     const isWeapon = /^(rifle\\.|pistol\\.|smg\\.|shotgun\\.|bow\\.|crossbow|rocket\\.launcher|multiplegrenadelauncher|flamethrower|speargun|knife\\.|mace|hatchet|pickaxe|salvaged\\.|chainsaw|jackhammer|spear)/i.test(shortname);
-    skin3dTitle.textContent = skinName || "Vista 3D de la skin";
-    skin3dStatus.hidden = false;
-    skin3dFrame.src = "about:blank";
     const skinPage = "https://rust.wiki/skin/" + encodeURIComponent(skinId);
+    let viewerUrl = skinPage;
     if (isWeapon) {
-      // Skin Lab usa el slot 6 para armas. Este enlace reproduce el botón
-      // "Open in Skin Lab" de la ficha de Year of the Rabbit AR.
-      const viewerUrl = "https://rust.wiki/skin-lab?o=6:" + encodeURIComponent(shortname) + ":" + encodeURIComponent(skinId) + "&mode=outfit";
-      skin3dExternal.href = viewerUrl;
-      skin3dStatus.textContent = "Cargando modelo 3D desde los archivos del juego…";
-      skin3dFrame.src = viewerUrl;
-    } else {
-      skin3dExternal.href = skinPage;
-      skin3dStatus.textContent = "Para esta categoría abre la ficha de la skin y pulsa «Open in Skin Lab».";
-      skin3dFrame.src = skinPage;
+      // Abrimos Skin Lab directamente: Rust Wiki bloquea la carga dentro de iframes.
+      viewerUrl = "https://rust.wiki/skin-lab?o=6:" + encodeURIComponent(shortname) + ":" + encodeURIComponent(skinId) + "&mode=outfit";
     }
-    skin3dModal.hidden = false;
-    document.body.classList.add("skin-3d-open");
+    const opened = window.open(viewerUrl, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      // Respaldo para navegadores que bloqueen la nueva pestaña.
+      window.location.href = viewerUrl;
+    }
   }
-
-  skin3dFrame?.addEventListener("load", () => {
-    if (skin3dFrame.src && skin3dFrame.src !== "about:blank") {
-      // Si el sitio permite mostrar el visor embebido, retiramos el mensaje.
-      skin3dStatus.hidden = true;
-    }
-  });
 
   function closeSkin3D() {
     if (!skin3dModal) return;
