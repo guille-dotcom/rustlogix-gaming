@@ -46,40 +46,39 @@
         const marketUrl="https://steamcommunity.com/market/listings/252490/"+encodeURIComponent(piece.market||piece.name||"");
         return '<div class="skins-set-piece">'+img+'<strong>'+esc(slot.label)+'</strong><small>'+esc(piece.name)+'</small><b class="skins-piece-price">'+esc(money(piece.price))+'</b>'+(piece.market||piece.name?'<a class="skins-piece-market" href="'+esc(marketUrl)+'" target="_blank" rel="noopener noreferrer">VER PIEZA EN STEAM ↗</a>':'')+'</div>';
       }).join("");
-      card.innerHTML='<div class="skins-set-title"><h3>'+esc(set.name)+'</h3><span>'+available+'/6 PIEZAS</span></div><button type="button" class="skin-view-3d skin-set-view-3d" data-set-view-3d="'+esc(set.id)+'">VER PRENDAS POR SEPARADO EN 3D</button><div class="skins-set-total"><small>'+totalLabel+'</small><strong>'+money(data.total)+'</strong><span>'+totalNote+'</span></div><div class="skins-set-pieces">'+pieces+'</div>';
+      card.innerHTML='<div class="skins-set-title"><h3>'+esc(set.name)+'</h3><span>'+available+'/6 PIEZAS</span></div><button type="button" class="skin-view-3d skin-set-view-3d">VER PRENDAS POR SEPARADO EN 3D</button><div class="skins-set-total"><small>'+totalLabel+'</small><strong>'+money(data.total)+'</strong><span>'+totalNote+'</span></div><div class="skins-set-pieces">'+pieces+'</div>';
+      card.querySelector(".skin-set-view-3d").addEventListener("click",()=>openSetViewer(set));
       grid.append(card);
     }
   }
-  grid.addEventListener("click",event=>{
-    const button=event.target.closest("[data-set-view-3d]");
-    if(!button)return;
-    const set=sets.find(item=>item.id===button.dataset.setView3d);
-    if(!set)return;
+  async function openSetViewer(set){
     const pieces=slots.map(slot=>{const piece=set.pieces[slot.key];return piece?{name:piece.name,shortName:slot.short,label:slot.label}:null;}).filter(Boolean);
     const modal=document.getElementById("set-3d-modal");
     const canvas=document.getElementById("set-3d-canvas");
     const viewerStatus=document.getElementById("set-3d-status");
-    const title=document.getElementById("set-3d-title");
+    const viewerTitle=document.getElementById("set-3d-title");
     const pieceList=document.getElementById("set-3d-piece-list");
-    if(!modal||!canvas||!viewerStatus||!title||!pieceList){console.error("RustLogix: faltan elementos del modal 3D.");return;}
+    if(!modal||!canvas||!viewerStatus||!viewerTitle||!pieceList){
+      console.error("RustLogix: faltan elementos del modal 3D.");
+      alert("No se encuentra la ventana del visor 3D. Recarga la página con Ctrl+F5.");
+      return;
+    }
     modal.hidden=false;
     document.body.classList.add("skin-3d-open");
-    title.textContent=set.name+" · PRENDAS INDEPENDIENTES";
+    viewerTitle.textContent=set.name+" · PRENDAS INDEPENDIENTES";
     viewerStatus.hidden=false;
     viewerStatus.textContent="Iniciando visor 3D…";
     pieceList.replaceChildren();
-    (async()=>{
-      try{
-        if(!window.RustLogixOutfitViewer)await import("./skins-outfit-3d.js?v=4");
-        if(!window.RustLogixOutfitViewer)throw new Error("El motor 3D no se ha podido iniciar. Comprueba si el navegador bloqueó la carga de Three.js.");
-        await window.RustLogixOutfitViewer.open({canvas,status:viewerStatus,title,pieces,list:pieceList});
-      }catch(error){
-        console.error("RustLogix visor de conjuntos:",error);
-        viewerStatus.hidden=false;
-        viewerStatus.textContent="Error al iniciar el visor 3D: "+(error.message||"fallo desconocido");
-      }
-    })();
-  });
+    try{
+      if(!window.RustLogixOutfitViewer)await import("./skins-outfit-3d.js?v=5");
+      if(!window.RustLogixOutfitViewer)throw new Error("El motor 3D no se ha registrado en la página.");
+      await window.RustLogixOutfitViewer.open({canvas,status:viewerStatus,title:viewerTitle,pieces,list:pieceList});
+    }catch(error){
+      console.error("RustLogix visor de conjuntos:",error);
+      viewerStatus.hidden=false;
+      viewerStatus.textContent="Error al iniciar el visor 3D: "+(error.message||"fallo desconocido");
+    }
+  }
   const closeSetViewer=()=>{const modal=document.getElementById("set-3d-modal");if(modal){modal.hidden=true;document.body.classList.remove("skin-3d-open");}window.RustLogixOutfitViewer?.close();};
   document.querySelectorAll("[data-set-3d-close]").forEach(node=>node.addEventListener("click",closeSetViewer));
   document.addEventListener("keydown",event=>{if(event.key==="Escape")closeSetViewer();});
