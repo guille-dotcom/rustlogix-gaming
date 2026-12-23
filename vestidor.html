@@ -97,63 +97,136 @@ function loadGLB(key,url){return new Promise((resolve,reject)=>{console.log('[Ru
 async function loadPlayer(){const gltf=await loadGLB('player',WORKER+PLAYER_ASSET);player=gltf.scene;player.name='RustPlayer';player.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace}});scene.add(player);for(const [name,bone] of collectBones(player))playerBones.set(name,bone);player.userData.clips=gltf.animations||[];if(gltf.animations?.length){mixer=new THREE.AnimationMixer(player);const standing=gltf.animations.find(c=>c.name.toLowerCase()==='standing')||gltf.animations[0];activeAction=mixer.clipAction(standing);activeAction.play()}}
 function prepareWearable(root,key){const bones=collectBones(root),skeletons=[];root.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.push(o.skeleton);if(o.isMesh){o.frustumCulled=false;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if('roughness'in m)m.roughness=Math.min(m.roughness??.8,.82);if('metalness'in m)m.metalness=Math.min(m.metalness??.1,.75);m.needsUpdate=true}}}});return{root,bones,skeletons,key}}
 function syncWearable(w){if(!player||!w||w.fitMode!=='rigged')return;let matched=0;for(const [name,garmentBone] of w.bones){const bodyBone=playerBones.get(name);if(!bodyBone)continue;garmentBone.position.copy(bodyBone.position);garmentBone.quaternion.copy(bodyBone.quaternion);garmentBone.scale.copy(bodyBone.scale);garmentBone.updateMatrix();matched++}w.root.updateMatrixWorld(true);for(const skeleton of w.skeletons)skeleton.update();w.matchedBones=matched}
-function bodySlice(slot){
-  player.updateMatrixWorld(true);
-  const all=new THREE.Box3().setFromObject(player),height=all.max.y-all.min.y;
-  const ranges={
-    head:[all.max.y-height*.25,all.max.y],
-    torso:[all.max.y-height*.55,all.max.y-height*.15],
-    legs:[all.min.y+height*.03,all.max.y-height*.53],
-    feet:[all.min.y,all.min.y+height*.15],
-    hands:[all.max.y-height*.66,all.max.y-height*.38],
-    back:[all.max.y-height*.58,all.max.y-height*.15]
-  };
-  const range=ranges[slot]||ranges.torso,box=new THREE.Box3(),v=new THREE.Vector3(),p=new THREE.Vector3();
-  player.traverse(o=>{
-    if(!o.isMesh||!o.geometry?.attributes?.position)return;
+function getWorldBounds(root,filter=()=>true){
+  root.updateMatrixWorld(true);
+  const box=new THREE.Box3(),v=new THREE.Vector3();
+  root.traverse(o=>{
+    if(!o.isMesh||!o.geometry?.attributes?.position||!filter(o))return;
     const pos=o.geometry.attributes.position;
     for(let i=0;i<pos.count;i++){
       if(o.isSkinnedMesh&&typeof o.getVertexPosition==='function')o.getVertexPosition(i,v);
       else v.fromBufferAttribute(pos,i);
-      v.applyMatrix4(o.matrixWorld);
-      if(v.y>=range[0]&&v.y<=range[1])box.expandByPoint(v);
+      box.expandByPoint(v.applyMatrix4(o.matrixWorld));
     }
   });
-  if(box.isEmpty())return all;
   return box;
 }
+function getBodySection(slot){
+  player.updateMatrixWorld(true);
+  const all=getWorldBounds(player),height=all.max.y-all.min.y;
+  if(!Number.isFinite(height)||height<=0)throw new Error('No se pudo medir el personaje original');
+  const ranges={
+    head:[.75,1],
+    torso:[.59,.86],
+    legs:[.43,.62],
+    feet:[0,.17],
+    hands:[.48,.68],
+    back:[.59,.86]
+  };
+  const [lo,hi]=ranges[slot]||ranges.torso;
+  const y0=all.min.y+height*lo,y1=all.min.y+height*hi;
+  const section=getWorldBounds(player,()=>true);
+  const box=new THREE.Box3(),trunkZ=[Infinity,-Infinity];
+  const v=new THREE.Vector3(),pos=new THREE.Vector3();
+  const centralWidth=height*(slot==='legs'?.17:.105);
+  player.traverse(o=>{
+    if(!o.isMesh||!o.geometry?.attributes?.position)return;
+    const a=o.geometry.attributes.position;
+    for(let i=0;i<a.count;i++){
+      if(o.isSkinnedMesh&&typeof o.getVertexPosition==='function')o.getVertexPosition(i,v);
+      else v.fromBufferAttribute(a,i);
+      v.applyMatrix4(o.matrixWorld);
+      if(v.y<y0||v.y>y1)continue;
+      box.expandByPoint(v);
+      if((slot==='torso'||slot==='legs')&&Math.abs(v.x)<centralWidth){
+        trunkZ[0]=Math.min(trunkZ[0],v.z);
+        trunkZ[1]=Math.max(trunkZ[1],v.z);
+      }
+    }
+  });
+  if(box.isEmpty())throw new Error('No se encontró geometría corporal para '+slot);
+  return{all,height,box,trunkZ,y0,y1};
+}
+function fitSleevesToBody(w){
+  if(w.slot!=='torso')return;
+  const {height}=getBodySection('torso'),v=new THREE.Vector3();
+  const mean=(root,minX,maxX)=>{
+    let n=0,y=0,z=0;
+    root.updateMatrixWorld(true);
+    root.traverse(o=>{
+      if(!o.isMesh||!o.geometry?.attributes?.position)return;
+      const a=o.geometry.attributes.position;
+      for(let i=0;i<a.count;i++){
+        if(o.isSkinnedMesh&&typeof o.getVertexPosition==='function')o.getVertexPosition(i,v);
+        else v.fromBufferAttribute(a,i);
+        v.applyMatrix4(o.matrixWorld);
+        const x=Math.abs(v.x);
+        if(x>=minX&&x<=maxX){n++;y+=v.y;z+=v.z}
+      }
+    });
+    return n>8?{y:y/n,z:z/n}:null;
+  };
+  const b=mean(player,height*.23,height*.29),g=mean(w.root,height*.23,height*.29);
+  if(!b||!g)return;
+  const clamp=x=>Math.max(-height*.11,Math.min(height*.11,x));
+  const dy=clamp(b.y-g.y),dz=clamp(b.z-g.z),inv=new THREE.Matrix4();
+  w.root.updateMatrixWorld(true);
+  w.root.traverse(o=>{
+    if(!o.isMesh||!o.geometry?.attributes?.position)return;
+    o.geometry=o.geometry.clone();
+    const a=o.geometry.attributes.position;
+    inv.copy(o.matrixWorld).invert();
+    for(let i=0;i<a.count;i++){
+      v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);
+      const t=THREE.MathUtils.clamp((Math.abs(v.x)-height*.11)/(height*.12),0,1);
+      const smooth=t*t*(3-2*t);
+      v.y+=dy*smooth;v.z+=dz*smooth;v.applyMatrix4(inv);
+      a.setXYZ(i,v.x,v.y,v.z);
+    }
+    a.needsUpdate=true;o.geometry.computeVertexNormals();
+    o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere();
+  });
+}
 function fitStaticWearable(w){
-  const slot=w.slot,body=bodySlice(slot);
-  w.root.scale.z=slot==='torso'||slot==='legs'?1.15:1;
+  const slot=w.slot,{all,height,box,trunkZ}=getBodySection(slot);
   w.root.updateMatrixWorld(true);
   const garment=new THREE.Box3().setFromObject(w.root);
   if(garment.isEmpty())throw new Error('El modelo no contiene geometría visible');
-  const gc=garment.getCenter(new THREE.Vector3()),bc=body.getCenter(new THREE.Vector3());
-  let targetY=bc.y;
-  if(slot==='head'||slot==='torso'||slot==='back')targetY=body.max.y;
-  else if(slot==='legs')targetY=body.max.y;
-  else if(slot==='feet')targetY=body.min.y;
-  else if(slot==='hands')targetY=bc.y;
-  const yOffset=slot==='feet'?targetY-garment.min.y:targetY-garment.max.y;
-  w.root.position.x+=bc.x-gc.x;
-  w.root.position.y+=yOffset;
-  w.root.position.z+=bc.z-gc.z;
+  const gc=garment.getCenter(new THREE.Vector3()),bc=box.getCenter(new THREE.Vector3());
+  const shortName=w.shortName||'';
+  let targetY;
+  if(slot==='head'&&/facemask|balaclava|bandana|skull\.mask/.test(shortName))targetY=all.min.y+height*.878;
+  else if(slot==='head')targetY=all.min.y+height*.978;
+  else if(slot==='torso')targetY=all.min.y+height*.833;
+  else if(slot==='legs')targetY=all.min.y+height*.589;
+  else if(slot==='feet')targetY=all.min.y;
+  else if(slot==='back')targetY=all.min.y+height*.817;
+  else targetY=all.min.y+height*.572;
+  const yOffset=(slot==='feet'?targetY-garment.min.y:targetY-garment.max.y);
+  let zCenter=bc.z,zScale=1;
+  if(slot==='torso'||slot==='legs'){
+    if(Number.isFinite(trunkZ[0])&&Number.isFinite(trunkZ[1])){
+      zCenter=(trunkZ[0]+trunkZ[1])/2;
+      zScale=1.15;
+    }
+  }else if(slot==='back')zCenter=all.min.z-height*.095;
+  else if(slot==='hands')zCenter=bc.z+height*.183;
+  w.root.scale.z*=zScale;
+  w.root.position.set(w.root.position.x-gc.x,yOffset,zCenter-gc.z*zScale);
   w.root.updateMatrixWorld(true);
+  fitSleevesToBody(w);
   w.fitMode='static';
-  w.root.userData.fitMethod='RustSkinArchives mannequin bounds';
+  w.root.userData.fitMethod='RustSkinArchives mannequin placement adapted to male-frank';
 }
 async function loadWearable(skin){
   const url=ASSET_BASE+'models/'+skin.modelUrls[0];
   const gltf=await loadGLB(skin.id,url),wearable=prepareWearable(gltf.scene,skin.id);
-  wearable.slot=slotFor(skin.itemShortName);
+  wearable.slot=slotFor(skin.itemShortName);wearable.shortName=skin.itemShortName;
   scene.add(wearable.root);
   wearables[skin.id]=wearable;
-  syncWearable(wearable);
-  if(wearable.matchedBones>0){
-    wearable.fitMode='rigged';
-  }else{
-    fitStaticWearable(wearable);
-  }
+  // Los GLB del catálogo usan el sistema de colocación estática del visor RustSkinArchives,
+  // no el rig de las prendas wearables originales. No copiar huesos por coincidencia de nombres.
+  fitStaticWearable(wearable);
   console.log('[RustLogix 3D] Ajuste de prenda:',skin.displayName,wearable.fitMode,wearable.slot);
   return wearable;
 }
@@ -174,7 +247,7 @@ document.getElementById('frontView').onclick=resetCamera;document.getElementById
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 window.addEventListener('resize',resize);new ResizeObserver(resize).observe(stage);
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(delta);for(const wearable of Object.values(wearables))if(wearable.fitMode==='rigged')syncWearable(wearable);controls.update();renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(delta);controls.update();renderer.render(scene,camera)}
 async function start(){try{status.textContent='Conectando con el servidor de modelos...';await loadPlayer();resize();await loadClothingCatalog();animate()}catch(error){console.error(error);status.textContent='Error: '+(error.message||error)}}
 start();
 </script>
