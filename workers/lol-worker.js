@@ -7,6 +7,40 @@ export default {
   const url=new URL(request.url);
   if(request.method==="OPTIONS")return new Response(null,{status:204,headers:corsHeaders});
   if(request.method!=="GET")return json({error:"Método no permitido."},405);
+  if(url.pathname==="/api/lol/counters"){
+   const champion=(url.searchParams.get("champion")||"").trim(),lane=(url.searchParams.get("lane")||"middle").trim().toLowerCase();
+   if(!/^[a-zA-ZÀ-ÿ0-9 ._'’-]{1,40}$/.test(champion))return json({error:"Debes indicar un campeón válido."},400);
+   if(!ALLOWED_LANES.has(lane))return json({error:"Línea no válida."},400);
+   const role=({top:"top",jungle:"jungle",middle:"mid",bottom:"bot",support:"support"})[lane];
+   const slug=value=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-zA-Z0-9]/g,"").toLowerCase();
+   const source="https://op.gg/lol/champions/"+slug(champion)+"/counters/"+role;
+   try{
+    const response=await fetch(source,{headers:{"Accept":"text/html,application/xhtml+xml","User-Agent":"Mozilla/5.0 (compatible; RustLogix/1.0)"},signal:AbortSignal.timeout(15000)});
+    if(!response.ok)return json({error:"OP.GG respondió con HTTP "+response.status+".",source},502);
+    const html=await response.text(),plain=htmlToText(html);
+    const start=plain.toLowerCase().lastIndexOf("search a champion");
+    const section=start>=0?plain.slice(start):plain;
+    const markers=[...section.matchAll(/Image:\s*([^\r\n]+)/gi)];
+    const counters=[],seen=new Set();
+    for(let i=0;i<markers.length;i++){
+     const name=markers[i][1].replace(/\s+/g," ").trim();
+     const from=markers[i].index+markers[i][0].length,to=i+1<markers.length?markers[i+1].index:section.length;
+     const chunk=section.slice(from,to);
+     const rateMatch=chunk.match(/(?:^|\s)(\d{1,2}\.\d{1,2})%/);
+     if(!rateMatch)continue;
+     const afterRate=chunk.slice(rateMatch.index+rateMatch[0].length);
+     const gameMatch=afterRate.match(/(?:^|\s)(\d{1,3}(?:,\d{3})+|\d{2,7})(?=\s|$)/);
+     if(!gameMatch)continue;
+     const key=name.toLowerCase().replace(/[^a-z]/g,"");
+     if(!key||seen.has(key))continue;
+     const games=Number(gameMatch[1].replace(/,/g,"")),winRate=Number(rateMatch[1]);
+     if(!Number.isFinite(games)||games<=0||winRate<0||winRate>100)continue;
+     counters.push({name,winRate,games});seen.add(key);
+    }
+    if(!counters.length)return json({error:"Se recibió la página de OP.GG, pero no se reconoció la tabla de contadores.",source,diagnostic:plain.slice(Math.max(0,start),Math.max(0,start)+900)},502);
+    return json({champion,lane:role,source,counters},200,"public, max-age=300");
+   }catch(error){return json({error:"No se pudo consultar OP.GG: "+String(error&&error.message||error),source},502);}
+  }
   if(url.pathname!=="/api/lol/build")return json({error:"Ruta no encontrada."},404);
   const champion=(url.searchParams.get("champion")||"").trim(),enemy=(url.searchParams.get("enemy")||"").trim(),lane=(url.searchParams.get("lane")||"middle").trim().toLowerCase();
   if(!/^[a-zA-ZÀ-ÿ0-9 ._'’-]{1,40}$/.test(champion)||!/^[a-zA-ZÀ-ÿ0-9 ._'’-]{1,40}$/.test(enemy))return json({error:"Debes indicar dos campeones válidos."},400);
