@@ -1002,7 +1002,10 @@ async function loadLolChampions(){
         const lines=markdown.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
         const compact=value=>normalize(value).replace(/[^a-z0-9]/g,"");
         const resolveName=raw=>{
-          const cleaned=String(raw||"")
+          const source=String(raw||"");
+          const imageAlt=source.match(/!?\[\s*Image:\s*([^\]]+)\]\([^)]*\)/i);
+          const explicitImage=source.match(/Image:\s*([A-Za-zÀ-ÿ'&. -]+)/i);
+          const cleaned=(imageAlt?.[1]||explicitImage?.[1]||source)
             .replace(/!?(?:\[[^\]]*\])\([^)]*\)/g," ")
             .replace(/<[^>]+>/g," ")
             .replace(/Image:/gi," ")
