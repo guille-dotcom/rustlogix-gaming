@@ -107,44 +107,46 @@ function syncWearable(wearable, playerBones) {
 // skinned con el mismo armature de male-frank. Se colocan por medidas, como
 // hace el visor original de Rust Skin Archives, sin sustituir el cuerpo.
 function fitStaticWearable(wearable, player, shortName) {
-  const slot = ({
-    pants: { top: 1.06, depth: 1.15 },
-    "pants.shorts": { top: 1.06, depth: 1.15 },
-    "burlap.trousers": { top: 1.06, depth: 1.15 },
-    "attire.hide.pants": { top: 1.06, depth: 1.15 },
-    "attire.hide.skirt": { top: 1.06, depth: 1.15 },
-    "roadsign.kilt": { top: 1.06, depth: 1.15 },
-    "wood.armor.pants": { top: 1.06, depth: 1.15 },
-    hoodie: { top: 1.52, depth: 1.15 },
-    jacket: { top: 1.52, depth: 1.15 },
-    "jacket.snow": { top: 1.52, depth: 1.15 },
-    "metal.plate.torso": { top: 1.48, depth: 1.15 },
-    "roadsign.jacket": { top: 1.48, depth: 1.15 },
-    "wood.armor.jacket": { top: 1.52, depth: 1.15 },
-    "attire.hide.vest": { top: 1.48, depth: 1.15 },
-    "attire.hide.poncho": { top: 1.52, depth: 1.15 },
-    "tshirt": { top: 1.5, depth: 1.15 },
-    "tshirt.long": { top: 1.5, depth: 1.15 },
-    "shirt.collared": { top: 1.5, depth: 1.15 },
-    "shirt.tanktop": { top: 1.5, depth: 1.15 },
-    "burlap.shirt": { top: 1.5, depth: 1.15 },
-    "hat.beenie": { top: 1.76 },
-    "hat.cap": { top: 1.76 },
-    "hat.boonie": { top: 1.76 },
-    "hat.miner": { top: 1.76 },
-    "bucket.helmet": { top: 1.76 },
-    "riot.helmet": { top: 1.76 },
-    "coffeecan.helmet": { top: 1.76 },
-    "wood.armor.helmet": { top: 1.76 },
-    "burlap.headwrap": { top: 1.76 },
-    "metal.facemask": { center: 1.58 },
-    "mask.bandana": { center: 1.56 },
-    "mask.balaclava": { center: 1.58 },
-    "deer.skull.mask": { center: 1.62 },
-    "shoes.boots": { bottom: true },
-    "attire.hide.boots": { bottom: true },
-    "burlap.shoes": { bottom: true }
-  })[shortName] || { top: 1.06, depth: 1.15 };
+  // Regiones objetivo expresadas como proporciones de la caja real del cuerpo.
+  // Así cada prenda se escala en X/Y/Z, no solo en profundidad.
+  const slots = {
+    pants:                 { bottom: 0.29, top: 0.60, width: 0.58, depth: 0.48 },
+    "pants.shorts":        { bottom: 0.40, top: 0.60, width: 0.58, depth: 0.48 },
+    "burlap.trousers":     { bottom: 0.29, top: 0.60, width: 0.58, depth: 0.48 },
+    "attire.hide.pants":   { bottom: 0.29, top: 0.60, width: 0.60, depth: 0.50 },
+    "attire.hide.skirt":   { bottom: 0.35, top: 0.60, width: 0.66, depth: 0.54 },
+    "roadsign.kilt":       { bottom: 0.35, top: 0.60, width: 0.68, depth: 0.56 },
+    "wood.armor.pants":    { bottom: 0.29, top: 0.60, width: 0.62, depth: 0.52 },
+    hoodie:                { bottom: 0.57, top: 0.84, width: 0.66, depth: 0.48 },
+    jacket:                { bottom: 0.56, top: 0.85, width: 0.69, depth: 0.52 },
+    "jacket.snow":         { bottom: 0.55, top: 0.85, width: 0.72, depth: 0.56 },
+    "metal.plate.torso":   { bottom: 0.57, top: 0.82, width: 0.67, depth: 0.52 },
+    "roadsign.jacket":     { bottom: 0.56, top: 0.84, width: 0.68, depth: 0.52 },
+    "wood.armor.jacket":   { bottom: 0.56, top: 0.84, width: 0.70, depth: 0.54 },
+    "attire.hide.vest":    { bottom: 0.58, top: 0.81, width: 0.66, depth: 0.50 },
+    "attire.hide.poncho":  { bottom: 0.49, top: 0.85, width: 0.78, depth: 0.58 },
+    tshirt:                { bottom: 0.59, top: 0.83, width: 0.63, depth: 0.46 },
+    "tshirt.long":         { bottom: 0.56, top: 0.84, width: 0.65, depth: 0.48 },
+    "shirt.collared":      { bottom: 0.59, top: 0.83, width: 0.64, depth: 0.47 },
+    "shirt.tanktop":       { bottom: 0.60, top: 0.82, width: 0.61, depth: 0.45 },
+    "burlap.shirt":        { bottom: 0.57, top: 0.84, width: 0.67, depth: 0.50 },
+    "hat.beenie":          { bottom: 0.91, top: 1.00, width: 0.30, depth: 0.30 },
+    "hat.cap":             { bottom: 0.91, top: 1.00, width: 0.34, depth: 0.34 },
+    "hat.boonie":          { bottom: 0.90, top: 1.00, width: 0.42, depth: 0.42 },
+    "hat.miner":           { bottom: 0.89, top: 1.00, width: 0.42, depth: 0.42 },
+    "bucket.helmet":       { bottom: 0.88, top: 1.00, width: 0.42, depth: 0.42 },
+    "riot.helmet":         { bottom: 0.89, top: 1.00, width: 0.40, depth: 0.40 },
+    "coffeecan.helmet":    { bottom: 0.88, top: 1.00, width: 0.43, depth: 0.43 },
+    "wood.armor.helmet":   { bottom: 0.87, top: 1.00, width: 0.48, depth: 0.48 },
+    "burlap.headwrap":     { bottom: 0.90, top: 1.00, width: 0.34, depth: 0.34 },
+    "metal.facemask":      { bottom: 0.79, top: 0.91, width: 0.43, depth: 0.43 },
+    "mask.bandana":        { bottom: 0.80, top: 0.90, width: 0.40, depth: 0.40 },
+    "mask.balaclava":      { bottom: 0.78, top: 0.92, width: 0.42, depth: 0.42 },
+    "deer.skull.mask":     { bottom: 0.77, top: 0.93, width: 0.50, depth: 0.50 },
+    "shoes.boots":         { bottom: 0.00, top: 0.13, width: 0.58, depth: 0.56 },
+    "attire.hide.boots":   { bottom: 0.00, top: 0.13, width: 0.58, depth: 0.56 },
+    "burlap.shoes":        { bottom: 0.00, top: 0.12, width: 0.54, depth: 0.52 }
+  };
 
   player.updateMatrixWorld(true);
   wearable.root.updateMatrixWorld(true);
@@ -154,28 +156,34 @@ function fitStaticWearable(wearable, player, shortName) {
 
   const bodySize = bodyBox.getSize(new THREE.Vector3());
   const bodyCenter = bodyBox.getCenter(new THREE.Vector3());
+  const garmentSize = garmentBox.getSize(new THREE.Vector3());
   const garmentCenter = garmentBox.getCenter(new THREE.Vector3());
-  const heightScale = bodySize.y / 1.8;
-  let targetY;
-  if (slot.bottom) targetY = bodyBox.min.y;
-  else if (slot.center !== undefined) targetY = bodyBox.min.y + slot.center * heightScale;
-  else targetY = bodyBox.min.y + slot.top * heightScale;
+  if (garmentSize.x <= 0 || garmentSize.y <= 0 || garmentSize.z <= 0) return false;
+
+  const slot = slots[shortName] || { bottom: 0.29, top: 0.60, width: 0.60, depth: 0.50 };
+  const targetHeight = bodySize.y * (slot.top - slot.bottom);
+  const targetWidth = bodySize.x * slot.width;
+  const targetDepth = bodySize.z * slot.depth;
+
+  // Encaja la caja completa de la prenda dentro de su región corporal.
+  // El eje vertical se ajusta por altura; X y Z por el ancho/profundidad del cuerpo.
+  const sx = targetWidth / garmentSize.x;
+  const sy = targetHeight / garmentSize.y;
+  const sz = targetDepth / garmentSize.z;
 
   const placement = new THREE.Group();
   placement.name = "RustLogix-Fitted-" + shortName;
-  placement.scale.set(1, 1, slot.depth || 1);
+  placement.scale.set(sx, sy, sz);
   placement.position.set(
-    bodyCenter.x - garmentCenter.x,
-    slot.bottom ? targetY - garmentBox.min.y : slot.center !== undefined
-      ? targetY - garmentCenter.y : targetY - garmentBox.max.y,
-    bodyCenter.z - garmentCenter.z * placement.scale.z
+    bodyCenter.x - garmentCenter.x * sx,
+    bodyBox.min.y + bodySize.y * ((slot.bottom + slot.top) / 2) - garmentCenter.y * sy,
+    bodyCenter.z - garmentCenter.z * sz
   );
   placement.add(wearable.root);
   wearable.placement = placement;
   wearable.staticFit = true;
   return true;
 }
-
 function stop() {
   generation++;
   if (!active) return;
