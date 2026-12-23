@@ -999,38 +999,39 @@ async function loadLolChampions(){
         const response=await fetchWithTimeout("https://r.jina.ai/"+sourceUrl,20000);
         if(!response.ok)throw new Error("OP.GG no respondió (HTTP "+response.status+").");
         const markdown=await response.text();
-        const lines=markdown.split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean);
+        const lines=markdown.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
         const compact=value=>normalize(value).replace(/[^a-z0-9]/g,"");
         const resolveName=raw=>{
-          const key=compact(raw);
+          const cleaned=String(raw||"")
+            .replace(/!?(?:\[[^\]]*\])\([^)]*\)/g," ")
+            .replace(/<[^>]+>/g," ")
+            .replace(/Image:/gi," ")
+            .replace(/^[*•#\-\s]+/,"")
+            .replace(/\s+/g," ").trim();
+          const key=compact(cleaned);
           if(!key)return null;
           return champions.filter(candidate=>{
-            const name=compact(candidate.name);
-            const localized=compact(candidate.nameEs);
-            return key===name||key===localized||key===name+name||key.endsWith(name)||key.endsWith(localized);
-          }).sort((a,b)=>Math.max(b.name.length,b.nameEs.length)-Math.max(a.name.length,a.nameEs.length))[0]||null;
+            const name=compact(candidate.name),localized=compact(candidate.nameEs);
+            return key===name||key===localized||key.endsWith(name)||key.endsWith(localized);
+          }).sort((a,b)=>Math.max(compact(b.name).length,compact(b.nameEs).length)-Math.max(compact(a.name).length,compact(a.nameEs).length))[0]||null;
         };
         const records=[],seen=new Set();
-        let listStart=lines.findIndex((line,index)=>/^win rate$/i.test(line)&&/^games$/i.test(lines[index+1]||""));
-        if(listStart>=0)listStart+=2;
-        else listStart=0;
-        for(let i=listStart;i<lines.length;i++){
-          const imageMatch=lines[i].match(/Image:\\s*(.+)$/i);
-          if(!imageMatch)continue;
-          const candidate=resolveName(imageMatch[1].replace(/\\s*\\[[^\\]]*\\]\\s*/g," ").trim());
+        for(let i=0;i<lines.length;i++){
+          const candidate=resolveName(lines[i]);
           if(!candidate||candidate.id===ch.id||seen.has(candidate.id))continue;
-          let rate=null,games=null;
-          for(let j=i+1;j<Math.min(lines.length,i+9);j++){
-            if(/Image:/i.test(lines[j]))break;
-            const rateMatch=lines[j].match(/^(\\d{1,3}(?:[.,]\\d+)?)\\s*%$/);
-            if(rateMatch){
-              rate=Number(rateMatch[1].replace(",","."));
-              for(let k=j+1;k<Math.min(lines.length,j+4);k++){
-                const gameMatch=lines[k].match(/^([\\d,.]+)$/);
-                if(gameMatch){games=Number(gameMatch[1].replace(/[,.](?=\\d{3}\\b)/g,""));break;}
-                if(/Image:/i.test(lines[k]))break;
-              }
-              break;
+          let rate=null,games=null,rateLine=-1;
+          for(let j=i+1;j<Math.min(lines.length,i+8);j++){
+            const clean=lines[j].replace(/[*_\x60]/g,"").trim();
+            const rateMatch=clean.match(/^(\d{1,3}(?:[.,]\d+)?)\s*%$/);
+            if(rateMatch){rate=Number(rateMatch[1].replace(",", "."));rateLine=j;break;}
+            if(resolveName(lines[j]))break;
+          }
+          if(rateLine>=0){
+            for(let k=rateLine+1;k<Math.min(lines.length,rateLine+5);k++){
+              const clean=lines[k].replace(/[*_\x60]/g,"").replace(/,/g,"").trim();
+              const gameMatch=clean.match(/^(\d{1,3}(?:\.\d{3})*|\d+)$/);
+              if(gameMatch){games=Number(clean.replace(/\./g,""));break;}
+              if(resolveName(lines[k]))break;
             }
           }
           if(rate!==null&&rate>=0&&rate<=100&&Number.isFinite(games)&&games>0){
@@ -1038,10 +1039,10 @@ async function loadLolChampions(){
             seen.add(candidate.id);
           }
         }
-        if(!records.length)throw new Error("OP.GG no entregó una tabla de counters legible para "+ch.nameEs+" en esta posición.");
+        if(!records.length)throw new Error("OP.GG respondió, pero no se pudieron reconocer sus filas de campeones, win rate y partidas para "+ch.nameEs+".");
         const weak=records.filter(item=>item.winRate<50).sort((a,b)=>a.winRate-b.winRate||b.games-a.games).slice(0,5);
         const strong=records.filter(item=>item.winRate>50).sort((a,b)=>b.winRate-a.winRate||b.games-a.games).slice(0,5);
-        const patchMatch=markdown.match(/^#\\s+.+?Patch\\s+([0-9.]+)/im);
+        const patchMatch=markdown.match(/^#\s+.+?Patch\s+([0-9.]+)/im);
         const patch=patchMatch?patchMatch[1]:"parche actual";
         const renderList=(items,emptyText)=>items.length
           ?'<div class="lol-opgg-counter-list">'+items.map(item=>'<button type="button" class="lol-opgg-counter" data-counter-enemy="'+escapeHTML(item.champion.name)+'"><img src="https://ddragon.leagueoflegends.com/cdn/16.24.1/img/champion/'+encodeURIComponent(item.champion.id)+'.png" alt="" loading="lazy"><span class="lol-opgg-counter-name"><b>'+escapeHTML(item.champion.nameEs)+'</b><small>'+item.games.toLocaleString("es-CL")+' partidas</small></span><strong>'+item.winRate.toFixed(2).replace(".",",")+'%</strong></button>').join("")+'</div>'
