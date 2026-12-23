@@ -68,6 +68,24 @@
     .skins-disclaimer a{color:#d9ff38;text-decoration:underline}
     [hidden]{display:none!important}
     @media(max-width:600px){.skins-page{padding:40px 5vw 70px}.skins-search-row{grid-template-columns:1fr}.skins-autocomplete{top:105px}.skins-search-row button{min-height:45px}.skins-results-heading{align-items:flex-start;flex-direction:column}.skins-item{min-height:82px}.skins-item img{width:54px;height:54px;flex-basis:54px}}
+
+    .skin-view-3d{display:block;width:100%;margin-top:7px;padding:10px;border:1px solid #d9ff38;border-radius:3px;background:#d9ff3810;color:#d9ff38;text-align:center;font-size:9px;font-weight:900;letter-spacing:.6px;cursor:pointer}
+    .skin-view-3d:hover{background:#d9ff38;color:#11170d}
+    .skin-3d-modal[hidden]{display:none!important}
+    .skin-3d-modal{position:fixed;z-index:2000;inset:0;display:grid;place-items:center;padding:18px}
+    .skin-3d-backdrop{position:absolute;inset:0;background:#020408eF;backdrop-filter:blur(7px)}
+    .skin-3d-dialog{position:relative;display:flex;flex-direction:column;width:min(1000px,100%);height:min(760px,calc(100dvh - 36px));overflow:hidden;border:1px solid #657b2b;border-radius:7px;background:#10151c;box-shadow:0 25px 90px #000c}
+    .skin-3d-header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px 17px;border-bottom:1px solid #ffffff18}
+    .skin-3d-header small{color:#d9ff38;font-size:8px;font-weight:900;letter-spacing:1.3px}
+    .skin-3d-header h2{margin:4px 0 0;color:#f2f0e9;font-size:18px}
+    .skin-3d-close{width:36px;height:36px;border:1px solid #ffffff28;border-radius:4px;background:#0a0e13;color:#fff;font-size:24px;cursor:pointer}
+    .skin-3d-frame-wrap{position:relative;flex:1;min-height:0;background:radial-gradient(circle,#252d35,#080b10 75%)}
+    .skin-3d-frame{width:100%;height:100%;border:0;background:transparent}
+    .skin-3d-status{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#c5cbd3;text-align:center;font-size:12px;line-height:1.7;pointer-events:none}
+    .skin-3d-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 15px;border-top:1px solid #ffffff18;color:#929baa;font-size:9px}
+    .skin-3d-footer a{color:#d9ff38;font-weight:900}
+    body.skin-3d-open{overflow:hidden}
+    @media(max-width:600px){.skin-3d-modal{padding:7px}.skin-3d-dialog{height:calc(100dvh - 14px)}.skin-3d-header h2{font-size:15px}.skin-3d-footer{align-items:flex-start;flex-direction:column}}
   </style>
 </head>
 <body>
@@ -136,11 +154,25 @@
         </div>
         <div class="skins-grid" id="skins-grid"><div class="skins-empty">Cargando skins…</div></div>
       </section>
-      <p class="skins-disclaimer">Los precios se muestran en USD y proceden de los datos de mercado de Rust Wiki, que se actualizan periódicamente a partir de Steam. Puede haber skins sin precio o sin anuncio disponible. RustLogix no vende artículos. Datos e imágenes: <a href="https://rust.wiki/" target="_blank" rel="noopener noreferrer">Rust Wiki</a>. Los anuncios y transacciones se realizan en <a href="https://steamcommunity.com/market/" target="_blank" rel="noopener noreferrer">Steam Community Market</a>.</p>
+            <div class="skin-3d-modal" id="skin-3d-modal" hidden role="dialog" aria-modal="true" aria-labelledby="skin-3d-title">
+        <div class="skin-3d-backdrop" data-skin-3d-close></div>
+        <section class="skin-3d-dialog">
+          <header class="skin-3d-header">
+            <div><small>RUSTLOGIX · VISOR INTERACTIVO</small><h2 id="skin-3d-title">Vista 3D de la skin</h2></div>
+            <button class="skin-3d-close" type="button" aria-label="Cerrar visor 3D" data-skin-3d-close>×</button>
+          </header>
+          <div class="skin-3d-frame-wrap">
+            <div class="skin-3d-status" id="skin-3d-status">Preparando modelo 3D…</div>
+            <iframe class="skin-3d-frame" id="skin-3d-frame" title="Modelo 3D de la skin de Rust" loading="lazy" allow="fullscreen; xr-spatial-tracking" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          </div>
+          <footer class="skin-3d-footer"><span>Arrastra para girar · Rueda o pellizca para acercar</span><a id="skin-3d-external" href="https://rust.wiki/skin-lab" target="_blank" rel="noopener noreferrer">ABRIR VISOR EN OTRA PESTAÑA ↗</a></footer>
+        </section>
+      </div>
+<p class="skins-disclaimer">Los precios se muestran en USD y proceden de los datos de mercado de Rust Wiki, que se actualizan periódicamente a partir de Steam. Puede haber skins sin precio o sin anuncio disponible. RustLogix no vende artículos. Datos e imágenes: <a href="https://rust.wiki/" target="_blank" rel="noopener noreferrer">Rust Wiki</a>. Los anuncios y transacciones se realizan en <a href="https://steamcommunity.com/market/" target="_blank" rel="noopener noreferrer">Steam Community Market</a>.</p>
     </div>
   </main>
   <footer class="footer"><a class="brand" href="index.html"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a><span>RUST / SKINS / STEAM MARKET.</span><span>© 2026 RUSTLOGIX</span></footer>
   <script src="app.js?v=20"></script>
-  <script src="skins.js?v=7"></script>
+  <script src="skins.js?v=8"></script>
 </body>
 </html>
