@@ -285,11 +285,25 @@ async function open({ canvas, status, title, setName, pieces }) {
 
     const playerBones = collectBones(player);
     let mixer = null;
+    let referencePose = "T-pose";
     if (playerGltf.animations?.length) {
       mixer = new THREE.AnimationMixer(player);
-      const standing = playerGltf.animations.find(clip => clip.name.toLowerCase() === "standing")
-        || playerGltf.animations[0];
-      mixer.clipAction(standing).play();
+      // Las prendas del catálogo están construidas sobre el cuerpo de Rust en pose T.
+      // Colocarlas con el personaje en standing deja mangas, hombros y torso fuera
+      // de su sitio. Aplicamos la pose T antes de medir/colocar cualquier prenda.
+      const tPose = playerGltf.animations.find(clip => {
+        const name = clip.name.toLowerCase().replace(/[ _]/g, "-");
+        return name === "t-pose" || name.includes("t-pose") || name.includes("tpose");
+      });
+      const standing = playerGltf.animations.find(clip => clip.name.toLowerCase() === "standing");
+      const referenceClip = tPose || standing || playerGltf.animations[0];
+      referencePose = referenceClip.name;
+      const action = mixer.clipAction(referenceClip);
+      action.reset();
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.play();
+      // Fuerza la evaluación inicial para que las medidas se tomen ya en pose T.
+      mixer.update(0);
     }
 
     const controls = new OrbitControls(camera, canvas);
@@ -355,7 +369,7 @@ async function open({ canvas, status, title, setName, pieces }) {
     resize();
 
     title.textContent = setName + " · " + available.length + " prendas";
-    status.textContent = "Personaje original conservado. " + available.length + " de " + (pieces || []).length +
+    status.textContent = "Personaje original conservado · pose de referencia: " + referencePose + ". " + available.length + " de " + (pieces || []).length +
       " prendas colocadas sobre el cuerpo." +
       (missing ? " " + missing + " piezas no tienen modelo disponible." : "") +
       (totalMatchedBones === 0 && available.length ? " Aviso: no se detectaron huesos compartidos; revisaremos esos modelos." : "");
