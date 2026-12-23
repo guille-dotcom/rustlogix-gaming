@@ -46,7 +46,7 @@
         const marketUrl="https://steamcommunity.com/market/listings/252490/"+encodeURIComponent(piece.market||piece.name||"");
         return '<div class="skins-set-piece">'+img+'<strong>'+esc(slot.label)+'</strong><small>'+esc(piece.name)+'</small><b class="skins-piece-price">'+esc(money(piece.price))+'</b>'+(piece.market||piece.name?'<a class="skins-piece-market" href="'+esc(marketUrl)+'" target="_blank" rel="noopener noreferrer">VER PIEZA EN STEAM ↗</a>':'')+'</div>';
       }).join("");
-      card.innerHTML='<div class="skins-set-title"><h3>'+esc(set.name)+'</h3><span>'+available+'/6 PIEZAS</span></div><div class="skins-set-total"><small>'+totalLabel+'</small><strong>'+money(data.total)+'</strong><span>'+totalNote+'</span></div><button class="skin-view-3d skin-set-view-3d" type="button" data-set-view-3d data-set-id="'+esc(set.id)+'">VER CONJUNTO EN 3D</button><div class="skins-set-pieces">'+pieces+'</div>';
+      card.innerHTML='<div class="skins-set-title"><h3>'+esc(set.name)+'</h3><span>'+available+'/6 PIEZAS</span></div><div class="skins-set-total"><small>'+totalLabel+'</small><strong>'+money(data.total)+'</strong><span>'+totalNote+'</span></div><div class="skins-set-pieces">'+pieces+'</div>';
       grid.append(card);
     }
   }
