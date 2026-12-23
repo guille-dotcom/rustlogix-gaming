@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 // El cuerpo y las prendas usan el mismo esqueleto de Rust.
@@ -19,6 +20,7 @@ const norm = value => String(value || "")
 const loader = new GLTFLoader();
 let indexPromise = null;
 let playerPromise = null;
+let referenceBodyPromise = null;
 let active = null;
 let generation = 0;
 
@@ -44,6 +46,69 @@ function getPlayer() {
   }
   return playerPromise;
 }
+
+/*
+ * Cuerpo de referencia oficial del catálogo Rust Skin Archives.
+ * Solo se utiliza para calcular la colocación de las prendas; nunca se añade
+ * a la escena ni sustituye al male-frank visible.
+ */
+const REFERENCE_PLAYER_BASE = "https://raw.githubusercontent.com/tsgsOFFICIAL/rust-skin-archives/main/docs/world/player/";
+const REFERENCE_PARTS = ["head", "eyes", "torso", "legs", "hands", "feet", "shorts"];
+const objLoader = new OBJLoader();
+
+function getReferenceBody() {
+  if (!referenceBodyPromise) {
+    referenceBodyPromise = Promise.all(REFERENCE_PARTS.map(name =>
+      objLoader.loadAsync(REFERENCE_PLAYER_BASE + name + ".obj")
+    )).then(objects => {
+      const body = new THREE.Group();
+      body.name = "RustLogix-Reference-Only";
+      objects.forEach((object, index) => {
+        const name = REFERENCE_PARTS[index];
+        object.name = name;
+        if (name === "shorts") {
+          object.position.y = 0.6;
+          object.scale.set(1.12, 1, 1.18);
+        }
+        body.add(object);
+      });
+      body.updateMatrixWorld(true);
+      return body;
+    }).catch(error => {
+      referenceBodyPromise = null;
+      throw new Error("No se pudo cargar el cuerpo de referencia oficial: " + (error?.message || error));
+    });
+  }
+  return referenceBodyPromise;
+}
+
+function alignReferenceSpace(referenceBody, player) {
+  referenceBody.updateMatrixWorld(true);
+  player.updateMatrixWorld(true);
+  const referenceBox = new THREE.Box3().setFromObject(referenceBody);
+  const playerBox = new THREE.Box3().setFromObject(player);
+  if (referenceBox.isEmpty() || playerBox.isEmpty()) {
+    throw new Error("No se pudieron medir los cuerpos para alinear la ropa.");
+  }
+
+  const referenceSize = referenceBox.getSize(new THREE.Vector3());
+  const playerSize = playerBox.getSize(new THREE.Vector3());
+  const scale = playerSize.y / Math.max(referenceSize.y, 0.0001);
+  const referenceCenter = referenceBox.getCenter(new THREE.Vector3());
+  const playerCenter = playerBox.getCenter(new THREE.Vector3());
+
+  const space = new THREE.Group();
+  space.name = "RustLogix-Clothing-Alignment";
+  space.scale.setScalar(scale);
+  space.position.set(
+    playerCenter.x - referenceCenter.x * scale,
+    playerBox.min.y - referenceBox.min.y * scale,
+    playerCenter.z - referenceCenter.z * scale
+  );
+  space.updateMatrixWorld(true);
+  return space;
+}
+
 
 function findRecord(index, piece) {
   const wantedName = norm(piece.name);
@@ -106,103 +171,120 @@ function syncWearable(wearable, playerBones) {
 // Los modelos de ropa del catálogo son normalmente mallas estáticas, no ropa
 // skinned con el mismo armature de male-frank. Se colocan por medidas, como
 // hace el visor original de Rust Skin Archives, sin sustituir el cuerpo.
-function fitStaticWearable(wearable, player, shortName) {
-  // Los GLB de Rust Skin Archives ya están modelados en el espacio del cuerpo
-  // del juego. Igual que su visor oficial, NO hay que redimensionarlos en X/Y:
-  // solo se centra la prenda en su zona corporal y se da un pequeño margen en Z.
-  const slots = {
-    pants: { top: 1.06, region: [0.85, 1.05, 0.30] },
-    "pants.shorts": { top: 1.06, region: [0.85, 1.05, 0.30] },
-    "burlap.trousers": { top: 1.06, region: [0.85, 1.05, 0.30] },
-    "attire.hide.pants": { top: 1.06, region: [0.85, 1.05, 0.30] },
-    "attire.hide.skirt": { top: 1.06, region: [0.85, 1.05, 0.30] },
-    "roadsign.kilt": { top: 1.06, region: [0.85, 1.05, 0.30] },
-    "wood.armor.pants": { top: 1.06, region: [0.85, 1.05, 0.30] },
-    hoodie: { top: 1.52, region: [1.10, 1.45, 0.18] },
-    jacket: { top: 1.52, region: [1.10, 1.45, 0.18] },
-    "jacket.snow": { top: 1.52, region: [1.10, 1.45, 0.18] },
-    "metal.plate.torso": { top: 1.48, region: [1.10, 1.45, 0.18] },
-    "roadsign.jacket": { top: 1.48, region: [1.10, 1.45, 0.18] },
-    "wood.armor.jacket": { top: 1.52, region: [1.10, 1.45, 0.18] },
-    "attire.hide.vest": { top: 1.48, region: [1.10, 1.45, 0.18] },
-    "attire.hide.poncho": { top: 1.52, region: [1.10, 1.45, 0.18] },
-    tshirt: { top: 1.50, region: [1.10, 1.45, 0.18] },
-    "tshirt.long": { top: 1.50, region: [1.10, 1.45, 0.18] },
-    "shirt.collared": { top: 1.50, region: [1.10, 1.45, 0.18] },
-    "shirt.tanktop": { top: 1.50, region: [1.10, 1.45, 0.18] },
-    "burlap.shirt": { top: 1.50, region: [1.10, 1.45, 0.18] },
-    "hat.beenie": { top: 1.76 },
-    "hat.cap": { top: 1.76 },
-    "hat.boonie": { top: 1.76 },
-    "hat.miner": { top: 1.76 },
-    "bucket.helmet": { top: 1.76 },
-    "riot.helmet": { top: 1.76 },
-    "coffeecan.helmet": { top: 1.76 },
-    "wood.armor.helmet": { top: 1.76 },
-    "burlap.headwrap": { top: 1.76 },
-    "metal.facemask": { centerY: 1.58, region: [1.48, 1.82, 0.18], faceOffset: 0.015 },
-    "mask.bandana": { centerY: 1.56, region: [1.48, 1.82, 0.18], faceOffset: 0.01 },
-    "mask.balaclava": { centerY: 1.58, region: [1.48, 1.82, 0.18], faceOffset: 0.01 },
-    "deer.skull.mask": { centerY: 1.62, region: [1.48, 1.82, 0.18], faceOffset: 0.02 },
-    "shoes.boots": { bottom: 0 },
-    "attire.hide.boots": { bottom: 0 },
-    "burlap.shoes": { bottom: 0 }
+function fitStaticWearable(wearable, referenceBody, referenceSpace, shortName) {
+  // Este mapa replica los slots y las alturas del visor oficial.
+  const specs = {
+    "hat.beenie": ["head", { top: 1.76 }],
+    "hat.cap": ["head", { top: 1.76 }],
+    "hat.boonie": ["head", { top: 1.76 }],
+    "hat.miner": ["head", { top: 1.76 }],
+    "bucket.helmet": ["head", { top: 1.76 }],
+    "riot.helmet": ["head", { top: 1.76 }],
+    "coffeecan.helmet": ["head", { top: 1.76 }],
+    "wood.armor.helmet": ["head", { top: 1.76 }],
+    "burlap.headwrap": ["head", { top: 1.76 }],
+    "mask.balaclava": ["head", { cy: 1.58 }],
+    "mask.bandana": ["head", { cy: 1.56 }],
+    "metal.facemask": ["head", { cy: 1.58 }],
+    "deer.skull.mask": ["head", { cy: 1.62 }],
+    tshirt: ["torso", { top: 1.5 }],
+    "tshirt.long": ["torso", { top: 1.5 }],
+    "shirt.collared": ["torso", { top: 1.5 }],
+    "shirt.tanktop": ["torso", { top: 1.5 }],
+    "burlap.shirt": ["torso", { top: 1.5 }],
+    "attire.hide.vest": ["torso", { top: 1.48 }],
+    "attire.hide.poncho": ["torso", { top: 1.52 }],
+    hoodie: ["torso", { top: 1.52 }],
+    jacket: ["torso", { top: 1.52 }],
+    "jacket.snow": ["torso", { top: 1.52 }],
+    "roadsign.jacket": ["torso", { top: 1.48 }],
+    "metal.plate.torso": ["torso", { top: 1.48 }],
+    "wood.armor.jacket": ["torso", { top: 1.52 }],
+    pants: ["legs", { top: 1.06 }],
+    "pants.shorts": ["legs", { top: 1.06 }],
+    "burlap.trousers": ["legs", { top: 1.06 }],
+    "attire.hide.pants": ["legs", { top: 1.06 }],
+    "attire.hide.skirt": ["legs", { top: 1.06 }],
+    "roadsign.kilt": ["legs", { top: 1.06 }],
+    "wood.armor.pants": ["legs", { top: 1.06 }],
+    "shoes.boots": ["feet", { bottom: 0 }],
+    "attire.hide.boots": ["feet", { bottom: 0 }],
+    "burlap.shoes": ["feet", { bottom: 0 }],
+    "burlap.gloves": ["hands", { cy: 1.03 }],
+    "tactical.gloves": ["hands", { cy: 1.03 }],
+    "roadsign.gloves": ["hands", { cy: 1.03 }],
+    "woodarmor.gloves": ["hands", { cy: 1.03 }],
+    smallbackpack: ["back", { top: 1.45 }],
+    largebackpack: ["back", { top: 1.47 }]
   };
 
-  player.updateMatrixWorld(true);
+  referenceBody.updateMatrixWorld(true);
   wearable.root.updateMatrixWorld(true);
   const garmentBox = new THREE.Box3().setFromObject(wearable.root);
   if (garmentBox.isEmpty()) return false;
 
-  const garmentCenter = garmentBox.getCenter(new THREE.Vector3());
-  const slot = slots[shortName] || { top: 1.06, region: [0.85, 1.05, 0.30] };
+  const center = garmentBox.getCenter(new THREE.Vector3());
+  const [slotName, placementSpec] = specs[shortName] || ["torso", { top: 1.5 }];
+  const partName = slotName === "back" ? "torso" : slotName;
+  const part = referenceBody.getObjectByName(partName);
+  const partCenter = part
+    ? new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3())
+    : new THREE.Vector3(0, 0, 0);
 
-  // Medir la profundidad real del cuerpo en la altura de la prenda.
-  // Se usa el mismo criterio del visor oficial: centro del torso/piernas,
-  // no el bounding box global del personaje.
-  let zMin = Infinity;
-  let zMax = -Infinity;
-  if (slot.region) {
-    const [y0, y1, halfWidth] = slot.region;
+  let dy = 0;
+  if (placementSpec.top !== undefined) dy = placementSpec.top - garmentBox.max.y;
+  else if (placementSpec.bottom !== undefined) dy = placementSpec.bottom - garmentBox.min.y;
+  else if (placementSpec.cy !== undefined) dy = placementSpec.cy - center.y;
+
+  // El torso y las piernas se centran en la profundidad real de su malla,
+  // no en una franja aproximada de todo el personaje.
+  let zCenter = partCenter.z;
+  let depthScale = 1;
+  const windows = {
+    torso: [1.1, 1.45, 0.18],
+    legs: [0.85, 1.05, 0.3]
+  };
+  const windowSpec = windows[slotName];
+  if (part && windowSpec) {
+    const [y0, y1, halfWidth] = windowSpec;
+    let zMin = Infinity, zMax = -Infinity;
     const vertex = new THREE.Vector3();
-    player.traverse(object => {
+    part.updateMatrixWorld(true);
+    part.traverse(object => {
       if (!object.isMesh || !object.geometry?.attributes?.position) return;
       const positions = object.geometry.attributes.position;
       for (let i = 0; i < positions.count; i++) {
         vertex.fromBufferAttribute(positions, i).applyMatrix4(object.matrixWorld);
-        if (vertex.y >= y0 && vertex.y <= y1 && Math.abs(vertex.x) <= halfWidth) {
+        if (vertex.y >= y0 && vertex.y <= y1 && Math.abs(vertex.x) < halfWidth) {
           zMin = Math.min(zMin, vertex.z);
           zMax = Math.max(zMax, vertex.z);
         }
       }
     });
-  }
-  const bodyZ = Number.isFinite(zMin) && Number.isFinite(zMax)
-    ? (zMin + zMax) / 2
-    : 0;
-
-  const placement = new THREE.Group();
-  placement.name = "RustLogix-NativeFit-" + shortName;
-  // Los assets originales ya tienen su escala de juego. Solo se ensancha
-  // ligeramente el grosor para evitar que el cuerpo atraviese la ropa.
-  const depthScale = slot.region ? 1.15 : 1;
-  placement.scale.set(1, 1, depthScale);
-
-  let yOffset = 0;
-  if (slot.top !== undefined) yOffset = slot.top - garmentBox.max.y;
-  else if (slot.bottom !== undefined) yOffset = slot.bottom - garmentBox.min.y;
-  else if (slot.centerY !== undefined) {
-    yOffset = slot.centerY - (garmentBox.min.y + garmentBox.max.y) / 2;
+    if (Number.isFinite(zMin) && Number.isFinite(zMax)) {
+      zCenter = (zMin + zMax) / 2;
+      depthScale = 1.15;
+    }
   }
 
-  placement.position.set(
-    -garmentCenter.x,
-    yOffset,
-    bodyZ + (slot.faceOffset || 0) - garmentCenter.z * depthScale
-  );
-  placement.add(wearable.root);
-  wearable.placement = placement;
+  const holder = new THREE.Group();
+  holder.name = "RustLogix-OfficialFit-" + shortName;
+  holder.scale.z = depthScale;
+  if (slotName === "back") {
+    holder.position.set(-center.x, dy, -0.17 - center.z);
+  } else if (slotName === "hands" && part) {
+    holder.position.set(
+      partCenter.x - center.x,
+      partCenter.y - center.y,
+      partCenter.z - center.z
+    );
+  } else {
+    holder.position.set(-center.x, dy, zCenter - center.z * depthScale);
+  }
+  holder.add(wearable.root);
+  wearable.placement = holder;
   wearable.staticFit = true;
+  referenceSpace.add(holder);
   return true;
 }
 
@@ -223,7 +305,7 @@ async function open({ canvas, status, title, setName, pieces }) {
   status.textContent = "Cargando el personaje original y preparando las prendas…";
 
   try {
-    const [index, playerGltf] = await Promise.all([getIndex(), getPlayer()]);
+    const [index, playerGltf, referenceBody] = await Promise.all([getIndex(), getPlayer(), getReferenceBody()]);
     if (myGeneration !== generation) return false;
 
     const matched = (pieces || []).map(piece => ({ piece, record: findRecord(index, piece) }));
@@ -283,6 +365,9 @@ async function open({ canvas, status, title, setName, pieces }) {
     });
     scene.add(player);
 
+    const referenceSpace = alignReferenceSpace(referenceBody, player);
+    scene.add(referenceSpace);
+
     const playerBones = collectBones(player);
     let mixer = null;
     let referencePose = "T-pose";
@@ -341,11 +426,10 @@ async function open({ canvas, status, title, setName, pieces }) {
       }
       totalMatchedBones += wearable.matchedBones;
       if (!wearable.matchedBones) {
-        if (!fitStaticWearable(wearable, player, entry.piece.shortName)) {
+        if (!fitStaticWearable(wearable, referenceBody, referenceSpace, entry.piece.shortName)) {
           console.warn("No se pudo ajustar la prenda por medidas:", entry.piece.name);
           continue;
         }
-        scene.add(wearable.placement);
       } else {
         scene.add(wearable.root);
         syncWearable(wearable, playerBones);
@@ -369,7 +453,7 @@ async function open({ canvas, status, title, setName, pieces }) {
     resize();
 
     title.textContent = setName + " · " + available.length + " prendas";
-    status.textContent = "Personaje original conservado · pose de referencia: " + referencePose + ". " + available.length + " de " + (pieces || []).length +
+    status.textContent = "Personaje male-frank conservado · montaje con cuerpo de referencia oficial alineado · pose: " + referencePose + ". " + available.length + " de " + (pieces || []).length +
       " prendas colocadas sobre el cuerpo." +
       (missing ? " " + missing + " piezas no tienen modelo disponible." : "") +
       (totalMatchedBones === 0 && available.length ? " Aviso: no se detectaron huesos compartidos; revisaremos esos modelos." : "");
