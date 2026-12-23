@@ -37,6 +37,7 @@ button:disabled{opacity:.45;cursor:wait}
 .outfit-head strong{font-size:12px;letter-spacing:.5px}
 .helper{font-size:11px;color:var(--muted);margin:7px 0}
 .item small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.skinlist{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto;margin:10px 0}.skin-option{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#0b1118;color:#eef3f8;border:1px solid #344454;padding:8px;border-radius:5px}.skin-option.active{border-color:var(--lime);background:#1b261b}.skin-option img{width:42px;height:42px;object-fit:contain;border-radius:4px;background:#18222d}.skin-option span{flex:1}.skin-option small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 .count{color:var(--lime);font-size:11px;white-space:nowrap}
 .result{margin-top:16px;border:1px solid var(--line);border-radius:6px;padding:14px;background:#0b1118;overflow-wrap:anywhere}
 .result pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#c9d5df;font-size:11px;line-height:1.5;max-height:280px;overflow:auto}
@@ -74,7 +75,11 @@ button:disabled{opacity:.45;cursor:wait}
 <h2>2. Validar una skin en el personaje</h2>
 <div class="pill" id="selectedName">NINGUNA PRENDA SELECCIONADA</div>
 <p id="selectedInfo">Selecciona una prenda del catálogo. Después introduce el ID numérico de una skin 3D.</p>
-<label for="skinId">ID DE SKIN</label>
+<label for="skinSearch">BUSCAR SKIN</label>
+<input id="skinSearch" placeholder="Filtrar skins por nombre o ID" disabled>
+<div class="status" id="skinStatus">Primero selecciona una prenda del catálogo.</div>
+<div class="skinlist" id="skinList"><p class="note">Aquí aparecerán las skins 3D de la prenda seleccionada.</p></div>
+<label for="skinId">ID DE SKIN (TAMBIÉN PUEDES INTRODUCIRLO MANUALMENTE)</label>
 <input id="skinId" inputmode="numeric" placeholder="Ej. 20082" value="20082">
 <div class="actions"><button id="addPiece" disabled>AÑADIR PRENDA AL CONJUNTO +</button></div>
 <div class="outfit-head"><strong>PRENDAS DEL CONJUNTO</strong><span class="count" id="pieceCount">0 / 15</span></div>
@@ -108,6 +113,8 @@ button:disabled{opacity:.45;cursor:wait}
   let selected = null;
   let outfit = [];
   let viewerUrl = "";
+  let currentSkins = [];
+  let selectedSkinId = "";
 
   function status(id, message, type="") {
     const el = $(id);
@@ -152,17 +159,79 @@ button:disabled{opacity:.45;cursor:wait}
     status("catalogStatus", filtered.length + " de " + catalog.length + " prendas visibles.", "good");
   }
 
-  function chooseItem(item) {
+  function renderSkins() {
+    const q = $("skinSearch").value.trim().toLowerCase();
+    const list = $("skinList");
+    list.replaceChildren();
+    const filtered = currentSkins.filter(s => {
+      const id = String(s.itemdefid ?? s.skin_id ?? s.id ?? "");
+      const name = String(s.name ?? s.skin ?? "Skin sin nombre");
+      return !q || (name + " " + id).toLowerCase().includes(q);
+    });
+    if (!filtered.length) {
+      const empty = document.createElement("p");
+      empty.className = "note";
+      empty.textContent = currentSkins.length ? "No hay skins que coincidan con la búsqueda." : "No hay skins 3D disponibles para esta prenda.";
+      list.appendChild(empty);
+      return;
+    }
+    filtered.forEach(skin => {
+      const id = String(skin.itemdefid ?? skin.skin_id ?? skin.id ?? "");
+      if (!id) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "skin-option" + (id === selectedSkinId ? " active" : "");
+      const icon = skin.icon ?? skin.icon_url ?? skin.image ?? skin.image_url;
+      if (icon) {
+        const img = document.createElement("img");
+        img.src = icon;
+        img.alt = "";
+        img.loading = "lazy";
+        button.appendChild(img);
+      }
+      const info = document.createElement("span");
+      info.textContent = skin.name ?? skin.skin ?? ("Skin " + id);
+      const small = document.createElement("small");
+      small.textContent = "ID " + id + " · " + (skin.price == null ? "Sin precio" : "Precio: " + skin.price);
+      info.appendChild(small);
+      button.appendChild(info);
+      button.addEventListener("click", () => {
+        selectedSkinId = id;
+        $("skinId").value = id;
+        renderSkins();
+        status("skinStatus", "Skin seleccionada: " + (skin.name ?? id) + " · ID " + id, "good");
+        status("validationStatus", "Skin seleccionada. Pulsa AÑADIR PRENDA AL CONJUNTO.");
+      });
+      list.appendChild(button);
+    });
+  }
+
+  async function chooseItem(item) {
     selected = item;
+    currentSkins = [];
+    selectedSkinId = "";
+    $("skinSearch").disabled = false;
+    $("skinSearch").value = "";
+    $("skinList").replaceChildren();
+    status("skinStatus", "Cargando skins 3D de " + item.name + "…");
     $("selectedName").textContent = item.name.toUpperCase();
-    $("selectedInfo").textContent = item.shortname + " · Slot: " + item.slot_name + " · " + item.skins_in_3d + " skins 3D registradas. Introduce el ID de la skin que quieras comprobar.";
-    $("validate").disabled = outfit.length === 0;
+    $("selectedInfo").textContent = item.shortname + " · Slot: " + item.slot_name + " · " + item.skins_in_3d + " skins 3D registradas. Elige una skin de la lista.";
     $("addPiece").disabled = false;
     $("openViewer").disabled = true;
     viewerUrl = "";
     $("result").hidden = true;
-    status("validationStatus", "Prenda seleccionada. Introduce un ID de skin y valida el conjunto.");
+    status("validationStatus", "Prenda seleccionada. Cargando skins disponibles…");
     renderItems();
+    try {
+      const detail = await api("/items/" + encodeURIComponent(item.shortname));
+      currentSkins = Array.isArray(detail.skins) ? detail.skins : (Array.isArray(detail.results) ? detail.results : []);
+      renderSkins();
+      status("skinStatus", currentSkins.length + " skins disponibles para " + item.name + ".", currentSkins.length ? "good" : "");
+      if (!currentSkins.length) status("validationStatus", "No se encontraron skins 3D. Puedes introducir un ID manualmente.");
+    } catch (error) {
+      status("skinStatus", "No se pudieron cargar las skins: " + error.message, "bad");
+      status("validationStatus", "Puedes introducir manualmente el ID de skin si ya lo conoces.");
+    }
   }
 
   function renderOutfit() {
@@ -203,7 +272,7 @@ button:disabled{opacity:.45;cursor:wait}
 
   $("addPiece").addEventListener("click", () => {
     if (!selected) return;
-    const skin = $("skinId").value.trim() || "0";
+    const skin = $("skinId").value.trim() || selectedSkinId || "0";
     if (!/^\d+$/.test(skin)) {
       status("validationStatus", "Introduce un ID numérico de skin (usa 0 para el aspecto original).", "bad");
       return;
@@ -248,6 +317,7 @@ button:disabled{opacity:.45;cursor:wait}
   }
 
   $("search").addEventListener("input", renderItems);
+  $("skinSearch").addEventListener("input", renderSkins);
   $("group").addEventListener("change", renderItems);
 
   $("validate").addEventListener("click", async () => {
