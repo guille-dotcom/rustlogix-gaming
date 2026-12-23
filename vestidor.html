@@ -42,7 +42,7 @@
 .vestidor-footer{max-width:1250px;margin:24px auto 0;padding-top:18px;border-top:1px solid #ffffff16;color:#777f8b;font-size:9px;letter-spacing:1.3px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(max-width:850px){.vestidor-layout{grid-template-columns:1fr}.vestidor-viewer{height:64vh;min-height:430px}.vestidor-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.vestidor-note{grid-column:1/-1}}
 @media(max-width:600px){.vestidor-main{padding:38px 5vw 55px}.vestidor-viewer{height:58vh;min-height:390px}.vestidor-panel{display:block;padding:16px}.vestidor-hero h1{font-size:58px}.vestidor-footer{font-size:8px}}
-</style>
+\n#rig-report{position:absolute;top:48px;left:14px;z-index:5;width:min(430px,calc(100% - 28px));max-height:48%;overflow:auto;margin:0;padding:12px;background:#05080ef2;border:1px solid #d9ff38;color:#e8f0dc;border-radius:5px;font:10px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 8px 28px #0009}\n</style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
@@ -60,7 +60,7 @@
 <h1>VESTIDOR DE <span>RUST.</span></h1>
 <p>Prueba equipamiento sobre el personaje original de Rust. Puedes girarlo, acercar la cámara y cambiar su animación sin sustituir ni deformar el modelo.</p></section>
 <div class="vestidor-layout">
-<section class="vestidor-viewer"><div id="stage"></div><div class="vestidor-hud">PERSONAJE ORIGINAL DE RUST · ARRASTRA PARA GIRAR</div><div id="status">Conectando con RustLogix...</div></section>
+<section class="vestidor-viewer"><div id="stage"></div><div class="vestidor-hud">PERSONAJE ORIGINAL DE RUST · ARRASTRA PARA GIRAR</div><pre id="rig-report" aria-live="polite">Esperando diagnóstico del modelo...</pre><div id="status">Conectando con RustLogix...</div></section>
 <aside class="vestidor-panel">
 <div class="vestidor-group"><h2>ANIMACIONES <em>DEL PERSONAJE</em></h2><div class="vestidor-buttons"><button data-pose="standing" class="active">De pie</button><button data-pose="crouched">Agachado</button><button data-pose="t-pose">Pose T</button></div></div>
 <div class="vestidor-group vestidor-catalog"><h2>CATÁLOGO <em>DE ROPA</em></h2><input id="skinSearch" class="vestidor-search" type="search" placeholder="Buscar skin por nombre..." autocomplete="off"><select id="skinCategory" class="vestidor-select"><option value="all">Todas las categorías</option><option value="head">Cabeza y máscaras</option><option value="torso">Torso</option><option value="legs">Piernas</option><option value="hands">Guantes</option><option value="feet">Calzado</option><option value="back">Mochilas</option></select><div id="skinCount" class="vestidor-count">Cargando catálogo...</div><div id="skinList" class="vestidor-skin-list"><div class="vestidor-empty">Conectando con el catálogo de skins...</div></div><button class="wide" id="allOff">Quitar prendas equipadas</button></div>
@@ -123,7 +123,7 @@ function inspectPlayerRig(gltf){
   console.log(report);
   console.table(meshes.map(m=>({nombre:m.name||'(sin nombre)',tipo:m.isSkinnedMesh?'SkinnedMesh':'Mesh',vertices:m.geometry?.attributes?.position?.count||0,huesos:m.isSkinnedMesh?(m.skeleton?.bones?.length||0):0})));
   console.groupEnd();
-  status.textContent=report;
+  const panel=document.getElementById("rig-report");if(panel)panel.textContent=report;
 }
 async function loadPlayer(){const gltf=await loadGLB('player',WORKER+PLAYER_ASSET);player=gltf.scene;player.name='RustPlayer';player.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace}});scene.add(player);for(const [name,bone] of collectBones(player))playerBones.set(name,bone);inspectPlayerRig(gltf);player.userData.clips=gltf.animations||[];if(gltf.animations?.length){mixer=new THREE.AnimationMixer(player);const standing=gltf.animations.find(c=>c.name.toLowerCase()==='standing')||gltf.animations[0];activeAction=mixer.clipAction(standing);activeAction.play()}}
 function prepareWearable(root,key){const bones=collectBones(root),skeletons=[];root.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.push(o.skeleton);if(o.isMesh){o.frustumCulled=false;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if('roughness'in m)m.roughness=Math.min(m.roughness??.8,.82);if('metalness'in m)m.metalness=Math.min(m.metalness??.1,.75);m.needsUpdate=true}}}});return{root,bones,skeletons,key}}
