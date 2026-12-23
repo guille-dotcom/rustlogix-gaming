@@ -645,6 +645,7 @@ async function loadLolChampions(){
               if(rune.id!=null&&!spanishById.has(String(rune.id)))spanishById.set(String(rune.id),rune.name);
               const key=normalizeLolItemName(rune.name);
               if(key&&rune.icon)lolRuneCatalog.set(key,rune.icon);
+              if(key)lolRunePathByRune.set(key,{name:group.name,icon:group.icon});
             }
           }
         }
