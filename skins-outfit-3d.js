@@ -100,15 +100,11 @@ function alignReferenceSpace(referenceBody, player) {
   const space = new THREE.Group();
   space.name = "RustLogix-Clothing-Alignment";
 
-  // Los OBJ de referencia del catálogo miran en sentido contrario al frontal
-  // del male-frank. Giramos SOLO el espacio auxiliar de ropa 180° en Y.
-  // El personaje visible no se rota ni se modifica.
+  // La ropa debe conservar exactamente la misma orientación que male-frank.
+  // No se aplica ningún giro adicional al cuerpo de referencia ni al personaje.
   const playerQuaternion = player.getWorldQuaternion(new THREE.Quaternion());
   const playerWorldScale = player.getWorldScale(new THREE.Vector3());
-  const reverseFront = new THREE.Quaternion().setFromAxisAngle(
-    new THREE.Vector3(0, 1, 0), Math.PI
-  );
-  space.quaternion.copy(playerQuaternion).multiply(reverseFront);
+  space.quaternion.copy(playerQuaternion);
   space.scale.set(
     scale * playerWorldScale.x,
     scale * playerWorldScale.y,
