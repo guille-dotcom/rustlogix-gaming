@@ -20,11 +20,42 @@ async function loadBody(){const names=['head','eyes','torso','legs','hands','fee
 const bounds=o=>{o.updateMatrixWorld(true);return new THREE.Box3().setFromObject(o)};
 function trunkZ(p,r){let lo=Infinity,hi=-Infinity;const v=new THREE.Vector3();p.updateMatrixWorld(true);p.traverse(m=>{if(!m.isMesh)return;const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld);if(v.y>=r[0]&&v.y<=r[1]&&Math.abs(v.x)<r[2]){lo=Math.min(lo,v.z);hi=Math.max(hi,v.z)}}});return[lo,hi]}
 function sleeves(torso,model){
- const v=new THREE.Vector3(),bands=[.22,.32,.42,.52,.62,.72,.82,.92];
- const measure=(root)=>{const sums=bands.map(()=>({n:0,y:0,z:0}));root.updateMatrixWorld(true);root.traverse(m=>{if(!m.isMesh)return;const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);const x=Math.abs(v.x),k=bands.findIndex((b,j)=>x>=b-.055&&x<b+.055);if(k>=0){sums[k].n++;sums[k].y+=v.y;sums[k].z+=v.z}}});return sums.map(s=>s.n>3?{y:s.y/s.n,z:s.z/s.n}:null)};
- const body=measure(torso),cloth=measure(model),valid=bands.map((x,i)=>body[i]&&cloth[i]?i:-1).filter(i=>i>=0);if(valid.length<2)return;
- const offset=x=>{const a=Math.abs(x);let lo=valid[0],hi=valid[valid.length-1];for(let j=0;j<valid.length-1;j++){if(a>=bands[valid[j]]&&a<=bands[valid[j+1]]){lo=valid[j];hi=valid[j+1];break}}const A=body[lo],B=body[hi],C=cloth[lo],D=cloth[hi],t=lo===hi?0:Math.max(0,Math.min(1,(a-bands[lo])/(bands[hi]-bands[lo])));return {y:(A.y-C.y)*(1-t)+(B.y-D.y)*t,z:(A.z-C.z)*(1-t)+(B.z-D.z)*t}};
- const inv=new THREE.Matrix4();model.traverse(m=>{if(!m.isMesh)return;m.geometry=m.geometry.clone();const p=m.geometry.attributes.position;inv.copy(m.matrixWorld).invert();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);const x=Math.abs(v.x),t=Math.max(0,Math.min(1,(x-.18)/.18)),s=t*t*(3-2*t),d=offset(x);v.y+=Math.max(-.24,Math.min(.24,d.y))*s;v.z+=Math.max(-.24,Math.min(.24,d.z))*s;v.applyMatrix4(inv);p.setXYZ(i,v.x,v.y,v.z)}p.needsUpdate=true;m.geometry.computeVertexNormals();m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere()});
+ const v=new THREE.Vector3();
+ const mean=(root,a0,a1)=>{
+  let n=0,y=0,z=0;
+  root.updateMatrixWorld(true);
+  root.traverse(m=>{
+   if(!m.isMesh)return;
+   const p=m.geometry.attributes.position;
+   for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);
+    const a=Math.abs(v.x);
+    if(a>=a0&&a<=a1){n++;y+=v.y;z+=v.z}
+   }
+  });
+  return n>8?{y:y/n,z:z/n}:null;
+ };
+ const b=mean(torso,.42,.52),g=mean(model,.42,.52);
+ if(!b||!g)return;
+ const clamp=x=>Math.max(-.2,Math.min(.2,x));
+ const dy=clamp(b.y-g.y),dz=clamp(b.z-g.z),inv=new THREE.Matrix4();
+ model.traverse(m=>{
+  if(!m.isMesh)return;
+  m.geometry=m.geometry.clone();
+  const p=m.geometry.attributes.position;
+  inv.copy(m.matrixWorld).invert();
+  for(let i=0;i<p.count;i++){
+   v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);
+   const t=Math.min(1,Math.max(0,(Math.abs(v.x)-.2)/.3));
+   const s=t*t*(3-2*t);
+   v.y+=dy*s;v.z+=dz*s;
+   v.applyMatrix4(inv);
+   p.setXYZ(i,v.x,v.y,v.z);
+  }
+  p.needsUpdate=true;
+  m.geometry.computeBoundingBox();
+  m.geometry.computeBoundingSphere();
+ });
 }
 let catalog=[],equipped=new Map(),loading=new Set();
 async function makeWear(s){const model=s._gltf.scene.clone(true),sl=slot(s.itemShortName),sp=spec(s.itemShortName),holder=new THREE.Group();if(sl==='back')model.children.forEach(n=>{n.quaternion.identity();n.updateMatrix()});model.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;m.needsUpdate=true})}});holder.add(model);clothes.add(holder);clothes.updateMatrixWorld(true);model.updateMatrixWorld(true);const b=bounds(model),c=b.getCenter(new THREE.Vector3());let dy=sp[1]==='top'?sp[2]-b.max.y:sp[1]==='bottom'?sp[2]-b.min.y:sp[2]-c.y;const pn={torso:'torso',legs:'legs',head:'head',feet:'feet'}[sl],part=pn?parts[pn]:null,pc=part?bounds(part).getCenter(new THREE.Vector3()):null;let zc=pc?pc.z:0,sz=1;if(sl==='back')zc=-.17;if(sl==='hands'){const hc=bounds(parts.hands).getCenter(new THREE.Vector3());holder.position.set(hc.x-c.x,hc.y-c.y,hc.z-c.z)}else{const win={torso:[1.1,1.45,.18],legs:[.85,1.05,.3]}[sl];if(part&&win){const [z0,z1]=trunkZ(part,win);if(Number.isFinite(z0)&&Number.isFinite(z1)){sz=1.15;zc=(z0+z1)/2}}holder.scale.z=sz;holder.position.set(-c.x,dy,zc-c.z*sz)}if(sl==='torso'){parts.torso.scale.set(.96,1,.85);holder.updateMatrixWorld(true);sleeves(parts.torso,model)}if(sl==='legs'){parts.legs.scale.set(.93,1,.8);parts.shorts.scale.set(1.0416,1,.944)}holder.visible=false;return{holder,slot:sl}}
