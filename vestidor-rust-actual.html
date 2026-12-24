@@ -73,6 +73,7 @@ async function makeWear(s){
  }
  if(sl==='head'&&/^(metal\.facemask|mask\.bandana)$/.test(name)){
   holder.scale.set(name==='metal.facemask'?1.025:1.07,name==='metal.facemask'?1.025:1.07,name==='metal.facemask'?1.025:1.06);
+  if(name==='metal.facemask')holder.rotation.x=.10; // Inclina la máscara hacia abajo sin desplazarla.
   holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());
  }
  let dy=sp[1]==='top'?sp[2]-b.max.y:sp[1]==='bottom'?sp[2]-b.min.y:sp[2]-c.y;
@@ -81,7 +82,7 @@ async function makeWear(s){
  if(sl==='back'){
   const torsoBox=bounds(parts.torso);
   // Sitúa la cara interior de la mochila detrás de la espalda; no la hunde en el torso.
-  holder.rotation.y=Math.PI;holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());const back=bounds(parts.torso);holder.position.set(-c.x,dy+.075,back.min.z+.035-b.max.z);
+  holder.rotation.y=Math.PI;holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());const back=bounds(parts.torso);holder.position.set(-c.x,dy+.075,back.min.z+.095-b.max.z);
  }else if(sl==='hands'){
   const hc=bounds(parts.hands).getCenter(new THREE.Vector3());
   holder.rotation.y=0;holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());holder.position.set(hc.x-c.x,hc.y-c.y,hc.z-c.z);
