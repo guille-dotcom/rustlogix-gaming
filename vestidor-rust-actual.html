@@ -37,7 +37,7 @@ function sleeves(torso,model,itemName){
   for(let i=0;i<samples.length-1;i++){const a=samples[i],b=samples[i+1];if(x>=a.x&&x<=b.x){const t=(x-a.x)/(b.x-a.x);return{dy:a.dy+(b.dy-a.dy)*t,dz:a.dz+(b.dz-a.dz)*t}}}
   return{dy:0,dz:0};
  };
- const armExtend=/^(jacket|hoodie|jacket\.snow)$/.test(itemName)?1.95:/^roadsign\.jacket$/.test(itemName)?1.3:itemName==='metal.plate.torso'?1.16:1.055;
+ const armExtend=/^(jacket|hoodie|jacket\.snow)$/.test(itemName)?1.95:/^roadsign\.jacket$/.test(itemName)?1.38:itemName==='metal.plate.torso'?1.16:1.055;
  const inv=new THREE.Matrix4();
  model.traverse(m=>{
   if(!m.isMesh)return;m.geometry=m.geometry.clone();const p=m.geometry.attributes.position;inv.copy(m.matrixWorld).invert();
@@ -61,14 +61,14 @@ async function makeWear(s){
  // Calibración dimensional contra la pieza real del personaje: calzado y guantes dejan de depender solo del centro.
  if(sl==='feet'&&part){
   const fb=bounds(part),target=fb.getSize(new THREE.Vector3()),size=b.getSize(new THREE.Vector3());
-  holder.scale.set(Math.max(.01,target.x*1.04/Math.max(size.x,.001)),Math.max(.01,target.y*.98/Math.max(size.y,.001)),Math.max(.01,target.z*.95/Math.max(size.z,.001)));
+  holder.scale.set(Math.max(.01,target.x*.99/Math.max(size.x,.001)),Math.max(.01,target.y*.98/Math.max(size.y,.001)),Math.max(.01,target.z*.91/Math.max(size.z,.001)));
   holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());
   const fc=fb.getCenter(new THREE.Vector3());
   holder.position.set(fc.x-c.x,fb.min.y-b.min.y,fc.z-c.z);
  }
  if(sl==='hands'){
   const hb=bounds(parts.hands),target=hb.getSize(new THREE.Vector3()),size=b.getSize(new THREE.Vector3());
-  holder.scale.set(Math.max(.01,target.x*1.08/Math.max(size.x,.001)),Math.max(.01,target.y*1.08/Math.max(size.y,.001)),Math.max(.01,target.z*1.08/Math.max(size.z,.001)));
+  holder.scale.set(Math.max(.01,target.x*.91/Math.max(size.x,.001)),Math.max(.01,target.y*.94/Math.max(size.y,.001)),Math.max(.01,target.z*.92/Math.max(size.z,.001)));
   holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());
  }
  if(sl==='head'&&/^(metal\.facemask|mask\.bandana)$/.test(name)){
@@ -81,7 +81,7 @@ async function makeWear(s){
  if(sl==='back'){
   const torsoBox=bounds(parts.torso);
   // Sitúa la cara interior de la mochila detrás de la espalda; no la hunde en el torso.
-  holder.rotation.y=Math.PI;holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());const back=bounds(parts.torso);holder.position.set(-c.x,dy,back.min.z+.008-b.max.z);
+  holder.rotation.y=Math.PI;holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());const back=bounds(parts.torso);holder.position.set(-c.x,dy+.075,back.min.z+.035-b.max.z);
  }else if(sl==='hands'){
   const hc=bounds(parts.hands).getCenter(new THREE.Vector3());
   holder.rotation.y=0;holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());holder.position.set(hc.x-c.x,hc.y-c.y,hc.z-c.z);
@@ -90,17 +90,24 @@ async function makeWear(s){
   if(part&&win){const [z0,z1]=trunkZ(part,win);if(Number.isFinite(z0)&&Number.isFinite(z1)){sz=1.15;zc=(z0+z1)/2}}
   holder.scale.z*=sz;
   holder.position.set(-c.x,dy,zc-c.z*holder.scale.z);
-  if(sl==='head'&&name==='metal.facemask'){holder.position.y+=.06;holder.position.z+=.035;}
+  if(sl==='head'&&name==='metal.facemask'){holder.position.y+=.06;holder.position.z+=.043;}
   if(sl==='head'&&name==='mask.bandana')holder.position.y-=.085;
  }
  if(sl==='torso'){
   parts.torso.scale.set(.96,1,.85);
-  if(/^(jacket|hoodie|jacket\\.snow)$/.test(name)){holder.scale.x*=.96;holder.scale.y*=.98;holder.scale.z*=.97;}
-  if(name==='roadsign.jacket')holder.position.y+=.045;
-  if(name==='metal.plate.torso')holder.position.y+=.035;
-  holder.scale.x*=1.035;
-  holder.updateMatrixWorld(true);
-  sleeves(parts.torso,model,name);
+  if(/^(jacket|hoodie|jacket\\.snow)$/.test(name)){
+   // Ajuste integral contra el volumen real del torso: no estirar solo las mangas.
+   const tb=bounds(parts.torso),mb=bounds(model),ts=tb.getSize(new THREE.Vector3()),ms=mb.getSize(new THREE.Vector3()),tc=tb.getCenter(new THREE.Vector3()),mc=mb.getCenter(new THREE.Vector3());
+   holder.scale.set(ts.x*1.025/Math.max(ms.x,.001),ts.y*1.015/Math.max(ms.y,.001),ts.z*1.08/Math.max(ms.z,.001));
+   holder.updateMatrixWorld(true);mb=bounds(model);mc=mb.getCenter(new THREE.Vector3());
+   holder.position.set(tc.x-mc.x,tc.y-mc.y,tc.z-mc.z);
+  }else{
+   if(name==='roadsign.jacket')holder.position.y+=.045;
+   if(name==='metal.plate.torso')holder.position.y+=.035;
+   holder.scale.x*=1.035;
+   holder.updateMatrixWorld(true);
+   sleeves(parts.torso,model,name);
+  }
  }
  if(sl==='legs'){parts.legs.scale.set(.93,1,.8);parts.shorts.scale.set(1.0416,1,.944)}
  holder.visible=false;
