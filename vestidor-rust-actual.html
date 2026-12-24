@@ -59,30 +59,18 @@ async function makeWear(s){
  let b=bounds(model),c=b.getCenter(new THREE.Vector3());
  const pn={torso:'torso',legs:'legs',head:'head',feet:'feet'}[sl],part=pn?parts[pn]:null;
  // Calibración dimensional contra la pieza real del personaje: calzado y guantes dejan de depender solo del centro.
- if(sl==='feet'&&part){
-  const fb=bounds(part),target=fb.getSize(new THREE.Vector3()),size=b.getSize(new THREE.Vector3());
-  holder.scale.set(Math.max(.01,target.x*.99/Math.max(size.x,.001)),Math.max(.01,target.y*.98/Math.max(size.y,.001)),Math.max(.01,target.z*.91/Math.max(size.z,.001)));
-  holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());
-  const fc=fb.getCenter(new THREE.Vector3());
-  holder.position.set(fc.x-c.x,fb.min.y-b.min.y,fc.z-c.z);
- }
- if(sl==='hands'){
-  const hb=bounds(parts.hands),target=hb.getSize(new THREE.Vector3()),size=b.getSize(new THREE.Vector3());
-  holder.scale.set(Math.max(.01,target.x*.91/Math.max(size.x,.001)),Math.max(.01,target.y*.94/Math.max(size.y,.001)),Math.max(.01,target.z*.92/Math.max(size.z,.001)));
-  holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());
- }
  if(sl==='head'&&/^(metal\.facemask|mask\.bandana)$/.test(name)){
   holder.scale.set(name==='metal.facemask'?1.025:1.07,name==='metal.facemask'?1.025:1.07,name==='metal.facemask'?1.025:1.06);
-  if(name==='metal.facemask')holder.rotation.x=.10; // Inclina la máscara hacia abajo sin desplazarla.
   holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());
  }
  let dy=sp[1]==='top'?sp[2]-b.max.y:sp[1]==='bottom'?sp[2]-b.min.y:sp[2]-c.y;
  const pc=part?bounds(part).getCenter(new THREE.Vector3()):null;
  let zc=pc?pc.z:0,sz=1;
  if(sl==='back'){
-  const torsoBox=bounds(parts.torso);
-  // Sitúa la cara interior de la mochila detrás de la espalda; no la hunde en el torso.
-  holder.rotation.y=Math.PI;holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());const back=bounds(parts.torso);holder.position.set(-c.x,dy+.075,back.min.z+.095-b.max.z);
+  // La mochila usa la orientación raw del visor de referencia y se centra sobre la espalda.
+  model.children.forEach(node=>node.quaternion.identity());
+  model.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());
+  holder.position.set(-c.x,dy,-.17-c.z);
  }else if(sl==='hands'){
   const hc=bounds(parts.hands).getCenter(new THREE.Vector3());
   holder.rotation.y=0;holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());holder.position.set(hc.x-c.x,hc.y-c.y,hc.z-c.z);
