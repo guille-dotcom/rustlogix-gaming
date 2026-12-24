@@ -1,6 +1,16 @@
 {
-  "updatedAt": "2026-12-19T17:37:37.153Z",
+  "updatedAt": "2026-12-24T20:21:14.905Z",
   "items": [
+    {
+      "id": "guide-1798143674100",
+      "category": "construccion",
+      "creator": "LUDOVICI",
+      "title": "TORTUGA NINJA | BASE LUDOVICI 2026",
+      "youtube": "https://www.youtube.com/watch?v=e7_hyqy82pM",
+      "channel": "https://www.youtube.com/@LUDOVICII",
+      "cover": "https://yt3.googleusercontent.com/9OISQpLqF069iCw_WwR6M9ySr0tXMXHjmo6-Rzgy9Q1bmQ0BVbQE4Td7E3o224Nhxc_vEGXqgnw=s160-c-k-c0x00ffffff-no-rj",
+      "description": "TORTUGA NINJA"
+    },
     {
       "id": "guide-1797701856488",
       "category": "electricidad",
