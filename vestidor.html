@@ -65,7 +65,7 @@
 <div class="vestidor-group"><h2>ANIMACIONES <em>DEL PERSONAJE</em></h2><div class="vestidor-buttons"><button data-pose="standing" class="active">De pie</button><button data-pose="crouched">Agachado</button><button data-pose="t-pose">Pose T</button></div></div>
 <div class="vestidor-group vestidor-catalog"><h2>CATÁLOGO <em>DE ROPA</em></h2><input id="skinSearch" class="vestidor-search" type="search" placeholder="Buscar skin por nombre..." autocomplete="off"><select id="skinCategory" class="vestidor-select"><option value="all">Todas las categorías</option><option value="head">Cabeza y máscaras</option><option value="torso">Torso</option><option value="legs">Piernas</option><option value="hands">Guantes</option><option value="feet">Calzado</option><option value="back">Mochilas</option></select><div id="skinCount" class="vestidor-count">Cargando catálogo...</div><div id="skinList" class="vestidor-skin-list"><div class="vestidor-empty">Conectando con el catálogo de skins...</div></div><button class="wide" id="allOff">Quitar prendas equipadas</button></div>
 <div class="vestidor-group"><h2>CONTROL DE <em>CÁMARA</em></h2><div class="vestidor-buttons"><button id="frontView">Vista frontal</button><button id="resetView">Restablecer</button></div></div>
-<p class="vestidor-note">El cuerpo base se mantiene como <strong>male-frank</strong>, el modelo original de Rust. Las prendas se cargan por separado y se ajustan al esqueleto del personaje.</p>
+<p class="vestidor-note">El cuerpo base se mantiene como <strong>male-frank</strong>. Las prendas que incluyen esqueleto compatible se sincronizan con sus huesos; los modelos sin rig se identifican y se muestran como estáticos, sin fingir que siguen las animaciones.</p>
 </aside>
 </div>
 <div id="rig-report-box"><div id="rig-report-toolbar"><strong>DIAGNÓSTICO DEL PERSONAJE</strong><button type="button" id="copy-rig-report">COPIAR DIAGNÓSTICO</button></div><pre id="rig-report" aria-live="polite">Esperando a que cargue male-frank...</pre><div id="rig-copy-feedback" aria-live="polite">El diagnóstico permanecerá aquí. Puedes copiarlo cuando quieras.</div></div>
@@ -258,12 +258,24 @@ async function loadWearable(skin){
   const url=ASSET_BASE+'models/'+skin.modelUrls[0];
   const gltf=await loadGLB(skin.id,url),wearable=prepareWearable(gltf.scene,skin.id);
   wearable.slot=slotFor(skin.itemShortName);wearable.shortName=skin.itemShortName;
+  const matchingBones=[...wearable.bones.keys()].filter(name=>playerBones.has(name));
+  const hasRealSkinning=wearable.skeletons.length>0;
   scene.add(wearable.root);
   wearables[skin.id]=wearable;
-  // Los GLB del catálogo usan el sistema de colocación estática del visor RustSkinArchives,
-  // no el rig de las prendas wearables originales. No copiar huesos por coincidencia de nombres.
-  fitStaticWearable(wearable);
-  console.log('[RustLogix 3D] Ajuste de prenda:',skin.displayName,wearable.fitMode,wearable.slot);
+  if(hasRealSkinning&&matchingBones.length>=8){
+    // Reproduce el método de las prendas de prueba: solo se sincronizan modelos
+    // que ya traen SkinnedMesh y suficientes huesos comunes con male-frank.
+    wearable.fitMode='rigged';
+    syncWearable(wearable);
+    wearable.root.userData.fitMethod='Bone sync con male-frank';
+    console.log('[RustLogix 3D] Prenda articulada:',skin.displayName,matchingBones.length,'huesos compatibles');
+  }else{
+    // Los GLB estáticos del catálogo no tienen pesos de huesos. Se conservan
+    // en el visor como modelos estáticos; no se simula una compatibilidad rigged.
+    fitStaticWearable(wearable);
+    wearable.rigCheck={skinnedMeshes:wearable.skeletons.length,matchingBones:matchingBones.length};
+    console.log('[RustLogix 3D] Prenda estática:',skin.displayName,wearable.rigCheck);
+  }
   return wearable;
 }
 function slotFor(n){if(/gloves/.test(n))return'hands';if(/boots|shoes/.test(n))return'feet';if(/backpack/.test(n))return'back';if(/pants|trousers|kilt|skirt/.test(n))return'legs';if(/helmet|headwrap|facemask|balaclava|bandana|skull\.mask|^hat\./.test(n))return'head';return'torso'}
