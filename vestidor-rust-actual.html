@@ -32,7 +32,7 @@ function sleeves(torso,model,itemName){
  const clamp=x=>Math.max(-.2,Math.min(.2,x));
  const dy=clamp(bodyArm.y-clothArm.y),dz=clamp(bodyArm.z-clothArm.z),inv=new THREE.Matrix4();
  // Extiende ligeramente la tela desde el hombro hasta la muñeca para que no queden brazos descubiertos.
- const armExtend=/^(jacket|hoodie|roadsign\.jacket|jacket\.snow)$/.test(itemName)?1.075:1.035;
+ const armExtend=/^(jacket|hoodie|jacket\.snow)$/.test(itemName)?1.22:/^roadsign\.jacket$/.test(itemName)?1.17:itemName==='metal.plate.torso'?1.14:1.035;
  model.traverse(m=>{
   if(!m.isMesh)return;
   m.geometry=m.geometry.clone();
@@ -42,7 +42,7 @@ function sleeves(torso,model,itemName){
    v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);
    const ax=Math.abs(v.x),t=Math.min(1,Math.max(0,(ax-.2)/.3)),s=t*t*(3-2*t);
    v.y+=dy*s;v.z+=dz*s;
-   if(ax>.28)v.x=Math.sign(v.x)*(.28+(ax-.28)*armExtend);
+   if(ax>.28){const sleeve=itemName==='metal.plate.torso'?ax>.34:ax>.28;if(sleeve)v.x=Math.sign(v.x)*(.28+(ax-.28)*armExtend);}
    v.applyMatrix4(inv);p.setXYZ(i,v.x,v.y,v.z);
   }
   p.needsUpdate=true;m.geometry.computeVertexNormals();m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();
@@ -52,7 +52,7 @@ let catalog=[],equipped=new Map(),loading=new Set();
 async function makeWear(s){
  const model=s._gltf.scene.clone(true),name=s.itemShortName,sl=slot(name),sp=spec(name),holder=new THREE.Group();
  // El visor de referencia solo deshace la orientación de los nodos raíz en los objetos marcados raw.
- if(sl==='back')model.children.forEach(n=>{if(!n.userData._q0)n.userData._q0=n.quaternion.clone();n.quaternion.identity();n.updateMatrix()});
+ // Conserva la orientación original del GLB: el visor de referencia solo la deshace para objetos marcados como raw.
  model.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;const a=Array.isArray(o.material)?o.material:[o.material];a.forEach(m=>{if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;m.needsUpdate=true})}});
  holder.add(model);clothes.add(holder);clothes.updateMatrixWorld(true);model.updateMatrixWorld(true);
  let b=bounds(model),c=b.getCenter(new THREE.Vector3());
@@ -60,16 +60,16 @@ async function makeWear(s){
  // Calibración dimensional contra la pieza real del personaje: calzado y guantes dejan de depender solo del centro.
  if(sl==='feet'&&part){
   const target=bounds(part).getSize(new THREE.Vector3()),size=b.getSize(new THREE.Vector3());
-  holder.scale.set(Math.max(.01,target.x*1.16/Math.max(size.x,.001)),Math.max(.01,target.y*1.18/Math.max(size.y,.001)),Math.max(.01,target.z*1.16/Math.max(size.z,.001)));
+  holder.scale.set(Math.max(.01,target.x*.94/Math.max(size.x,.001)),Math.max(.01,target.y*1.08/Math.max(size.y,.001)),Math.max(.01,target.z*1.08/Math.max(size.z,.001)));
   holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());
  }
  if(sl==='hands'){
   const hb=bounds(parts.hands),target=hb.getSize(new THREE.Vector3()),size=b.getSize(new THREE.Vector3());
-  holder.scale.set(Math.max(.01,target.x*1.12/Math.max(size.x,.001)),Math.max(.01,target.y*1.12/Math.max(size.y,.001)),Math.max(.01,target.z*1.12/Math.max(size.z,.001)));
+  holder.scale.set(Math.max(.01,target.x*1.08/Math.max(size.x,.001)),Math.max(.01,target.y*1.08/Math.max(size.y,.001)),Math.max(.01,target.z*1.08/Math.max(size.z,.001)));
   holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());
  }
  if(sl==='head'&&/^(metal\.facemask|mask\.bandana)$/.test(name)){
-  holder.scale.setScalar(name==='metal.facemask'?1.055:1.02);
+  holder.scale.set(name==='metal.facemask'?1.025:1.04,name==='metal.facemask'?1.025:1.035,name==='metal.facemask'?1.025:1.02);
   holder.updateMatrixWorld(true);b=bounds(model);c=b.getCenter(new THREE.Vector3());
  }
  let dy=sp[1]==='top'?sp[2]-b.max.y:sp[1]==='bottom'?sp[2]-b.min.y:sp[2]-c.y;
@@ -78,16 +78,16 @@ async function makeWear(s){
  if(sl==='back'){
   const torsoBox=bounds(parts.torso);
   // Sitúa la cara interior de la mochila detrás de la espalda; no la hunde en el torso.
-  holder.position.set(-c.x,dy,torsoBox.min.z-.025-b.max.z);
+  holder.position.set(-c.x,dy,-.17-c.z);
  }else if(sl==='hands'){
   const hc=bounds(parts.hands).getCenter(new THREE.Vector3());
-  holder.position.set(hc.x-c.x,hc.y-c.y,hc.z-c.z);
+  holder.position.set(hc.x-c.x,hc.y-c.y,.33-c.z);
  }else{
   const win={torso:[1.1,1.45,.18],legs:[.85,1.05,.3]}[sl];
   if(part&&win){const [z0,z1]=trunkZ(part,win);if(Number.isFinite(z0)&&Number.isFinite(z1)){sz=1.15;zc=(z0+z1)/2}}
   holder.scale.z*=sz;
   holder.position.set(-c.x,dy,zc-c.z*holder.scale.z);
-  if(sl==='head'&&name==='metal.facemask')holder.position.z+=.105;
+  if(sl==='head'&&name==='metal.facemask')holder.position.z+=.025;
   if(sl==='head'&&name==='mask.bandana')holder.position.y-=.085;
  }
  if(sl==='torso'){
