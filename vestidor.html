@@ -65,7 +65,7 @@
 <div class="vestidor-group"><h2>ANIMACIONES <em>DEL PERSONAJE</em></h2><div class="vestidor-buttons"><button data-pose="standing" class="active">De pie</button><button data-pose="crouched">Agachado</button><button data-pose="t-pose">Pose T</button></div></div>
 <div class="vestidor-group vestidor-catalog"><h2>CATÁLOGO <em>DE ROPA</em></h2><input id="skinSearch" class="vestidor-search" type="search" placeholder="Buscar skin por nombre..." autocomplete="off"><select id="skinCategory" class="vestidor-select"><option value="all">Todas las categorías</option><option value="head">Cabeza y máscaras</option><option value="torso">Torso</option><option value="legs">Piernas</option><option value="hands">Guantes</option><option value="feet">Calzado</option><option value="back">Mochilas</option></select><div id="skinCount" class="vestidor-count">Cargando catálogo...</div><div id="skinList" class="vestidor-skin-list"><div class="vestidor-empty">Conectando con el catálogo de skins...</div></div><button class="wide" id="allOff">Quitar prendas equipadas</button></div>
 <div class="vestidor-group"><h2>CONTROL DE <em>CÁMARA</em></h2><div class="vestidor-buttons"><button id="frontView">Vista frontal</button><button id="resetView">Restablecer</button></div></div>
-<p class="vestidor-note">El cuerpo base se mantiene como <strong>male-frank</strong>. Las prendas que incluyen esqueleto compatible se sincronizan con sus huesos; los modelos sin rig se identifican y se muestran como estáticos, sin fingir que siguen las animaciones.</p>
+<p class="vestidor-note">El cuerpo base se mantiene como <strong>male-frank</strong>. Las prendas sin rig se muestran como estáticas. La prueba articulada está preparada solo para “60's Army Jacket”: cuando subas assets/rigged/jacket_snow_rigged.glb, se vinculará al esqueleto real de male-frank.</p>
 </aside>
 </div>
 <div id="rig-report-box"><div id="rig-report-toolbar"><strong>DIAGNÓSTICO DEL PERSONAJE</strong><button type="button" id="copy-rig-report">COPIAR DIAGNÓSTICO</button></div><pre id="rig-report" aria-live="polite">Esperando a que cargue male-frank...</pre><div id="rig-copy-feedback" aria-live="polite">El diagnóstico permanecerá aquí. Puedes copiarlo cuando quieras.</div></div>
@@ -132,7 +132,35 @@ function inspectPlayerRig(gltf){
 }
 async function loadPlayer(){const gltf=await loadGLB('player',WORKER+PLAYER_ASSET);player=gltf.scene;player.name='RustPlayer';player.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace}});scene.add(player);for(const [name,bone] of collectBones(player))playerBones.set(name,bone);inspectPlayerRig(gltf);player.userData.clips=gltf.animations||[];if(gltf.animations?.length){mixer=new THREE.AnimationMixer(player);const standing=gltf.animations.find(c=>c.name.toLowerCase()==='standing')||gltf.animations[0];activeAction=mixer.clipAction(standing);activeAction.play()}}
 function prepareWearable(root,key){const bones=collectBones(root),skeletons=[];root.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.push(o.skeleton);if(o.isMesh){o.frustumCulled=false;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if('roughness'in m)m.roughness=Math.min(m.roughness??.8,.82);if('metalness'in m)m.metalness=Math.min(m.metalness??.1,.75);m.needsUpdate=true}}}});return{root,bones,skeletons,key}}
-function syncWearable(w){if(!player||!w||w.fitMode!=='rigged')return;let matched=0;for(const [name,garmentBone] of w.bones){const bodyBone=playerBones.get(name);if(!bodyBone)continue;garmentBone.position.copy(bodyBone.position);garmentBone.quaternion.copy(bodyBone.quaternion);garmentBone.scale.copy(bodyBone.scale);garmentBone.updateMatrix();matched++}w.root.updateMatrixWorld(true);for(const skeleton of w.skeletons)skeleton.update();w.matchedBones=matched}
+function bindWearableToPlayer(w){
+  if(!player||!w)throw new Error('El personaje male-frank todavía no está cargado.');
+  let totalMeshes=0,matchedBones=0;
+  w.root.updateMatrixWorld(true);player.updateMatrixWorld(true);
+  w.root.traverse(mesh=>{
+    if(!mesh.isSkinnedMesh||!mesh.skeleton)return;
+    totalMeshes++;
+    const source=mesh.skeleton;
+    const mapped=[];
+    for(const bone of source.bones){
+      const target=playerBones.get(bone.name);
+      if(!target)throw new Error('Falta en male-frank el hueso '+bone.name+'. No se puede vincular esta prenda.');
+      mapped.push(target);
+    }
+    const inverses=source.boneInverses.map(matrix=>matrix.clone());
+    const sharedSkeleton=new THREE.Skeleton(mapped,inverses);
+    mesh.bind(sharedSkeleton,mesh.bindMatrix.clone());
+    mesh.userData.rustlogixSharedSkeleton=true;
+    matchedBones=Math.max(matchedBones,mapped.length);
+  });
+  if(!totalMeshes)throw new Error('El GLB de prueba no contiene ninguna malla con huesos (SkinnedMesh).');
+  w.root.updateMatrixWorld(true);
+  w.root.traverse(mesh=>{if(mesh.isSkinnedMesh&&mesh.skeleton)mesh.skeleton.update()});
+  w.fitMode='rigged';
+  w.matchedBones=matchedBones;
+  w.riggedMeshes=totalMeshes;
+  w.root.userData.fitMethod='Esqueleto compartido con male-frank';
+  return w;
+}
 function getWorldBounds(root,filter=()=>true){
   root.updateMatrixWorld(true);
   const box=new THREE.Box3(),v=new THREE.Vector3();
@@ -254,24 +282,44 @@ function fitStaticWearable(w){
   w.fitMode='static';
   w.root.userData.fitMethod='RustSkinArchives mannequin placement adapted to male-frank';
 }
+const RIGGED_TEST_URL='https://raw.githubusercontent.com/guille-dotcom/rustlogix-gaming/main/assets/rigged/jacket_snow_rigged.glb';
+function isRiggedTestSkin(skin){
+  return skin.itemShortName==='jacket.snow' && /60.?s army jacket/i.test(skin.displayName||'');
+}
 async function loadWearable(skin){
+  const testRig=isRiggedTestSkin(skin);
+  let gltf=null,wearable=null;
+  if(testRig){
+    status.textContent='Cargando chaqueta articulada de prueba…';
+    try{
+      gltf=await loadGLB('jacket_snow_rigged',RIGGED_TEST_URL+'?v=1');
+      wearable=prepareWearable(gltf.scene,skin.id);
+      wearable.slot=slotFor(skin.itemShortName);wearable.shortName=skin.itemShortName;
+      bindWearableToPlayer(wearable);
+      scene.add(wearable.root);
+      wearable.root.visible=false;
+      wearable.testRig=true;
+      wearables[skin.id]=wearable;
+      console.log('[RustLogix 3D] Chaqueta de prueba vinculada al esqueleto de male-frank:',wearable.riggedMeshes,'mallas,',wearable.matchedBones,'huesos.');
+      return wearable;
+    }catch(error){
+      if(wearable?.root)scene.remove(wearable.root);
+      console.warn('[RustLogix 3D] No se pudo usar la chaqueta articulada de prueba:',error);
+      throw new Error('La chaqueta articulada todavía no está lista: '+error.message+' Sube el archivo assets/rigged/jacket_snow_rigged.glb al repositorio.');
+    }
+  }
   const url=ASSET_BASE+'models/'+skin.modelUrls[0];
-  const gltf=await loadGLB(skin.id,url),wearable=prepareWearable(gltf.scene,skin.id);
+  gltf=await loadGLB(skin.id,url);wearable=prepareWearable(gltf.scene,skin.id);
   wearable.slot=slotFor(skin.itemShortName);wearable.shortName=skin.itemShortName;
   const matchingBones=[...wearable.bones.keys()].filter(name=>playerBones.has(name));
   const hasRealSkinning=wearable.skeletons.length>0;
   scene.add(wearable.root);
   wearables[skin.id]=wearable;
   if(hasRealSkinning&&matchingBones.length>=8){
-    // Reproduce el método de las prendas de prueba: solo se sincronizan modelos
-    // que ya traen SkinnedMesh y suficientes huesos comunes con male-frank.
     wearable.fitMode='rigged';
-    syncWearable(wearable);
-    wearable.root.userData.fitMethod='Bone sync con male-frank';
-    console.log('[RustLogix 3D] Prenda articulada:',skin.displayName,matchingBones.length,'huesos compatibles');
+    bindWearableToPlayer(wearable);
+    console.log('[RustLogix 3D] Prenda articulada:',skin.displayName,wearable.matchedBones,'huesos compatibles');
   }else{
-    // Los GLB estáticos del catálogo no tienen pesos de huesos. Se conservan
-    // en el visor como modelos estáticos; no se simula una compatibilidad rigged.
     fitStaticWearable(wearable);
     wearable.rigCheck={skinnedMeshes:wearable.skeletons.length,matchingBones:matchingBones.length};
     console.log('[RustLogix 3D] Prenda estática:',skin.displayName,wearable.rigCheck);
@@ -283,7 +331,7 @@ function labelFor(s){return({head:'Cabeza',torso:'Torso',legs:'Piernas',hands:'G
 let clothingCatalog=[],activeBySlot=new Map(),loadingIds=new Set();
 const skinList=document.getElementById('skinList'),skinSearch=document.getElementById('skinSearch'),skinCategory=document.getElementById('skinCategory'),skinCount=document.getElementById('skinCount');
 function renderCatalog(){const q=skinSearch.value.trim().toLowerCase(),cat=skinCategory.value;const filtered=clothingCatalog.filter(s=>(cat==='all'||slotFor(s.itemShortName)===cat)&&(!q||(s.displayName+' '+s.itemShortName).toLowerCase().includes(q)));skinCount.textContent=filtered.length+' SKINS · '+clothingCatalog.length+' EN EL CATÁLOGO';skinList.innerHTML='';for(const skin of filtered.slice(0,100)){const slot=slotFor(skin.itemShortName),on=activeBySlot.get(slot)===skin.id,loading=loadingIds.has(skin.id),row=document.createElement('div'),info=document.createElement('span'),meta=document.createElement('small'),btn=document.createElement('button');row.className='vestidor-skin-row';info.textContent=skin.displayName;meta.textContent=labelFor(slot)+' · '+skin.itemShortName;info.appendChild(meta);btn.textContent=loading?'CARGANDO…':on?'QUITAR':'EQUIPAR';btn.className=on?'equipped':'';btn.disabled=loading;btn.onclick=()=>toggleSkin(skin);row.append(info,btn);skinList.appendChild(row)}if(filtered.length>100){const more=document.createElement('div');more.className='vestidor-empty';more.textContent='Mostrando 100 resultados; usa el buscador para localizar las demás.';skinList.appendChild(more)}if(!filtered.length)skinList.innerHTML='<div class="vestidor-empty">No hay resultados.</div>'}
-async function toggleSkin(skin){const slot=slotFor(skin.itemShortName);if(activeBySlot.get(slot)===skin.id){wearables[skin.id].root.visible=false;activeBySlot.delete(slot);renderCatalog();return}loadingIds.add(skin.id);renderCatalog();try{let w=wearables[skin.id];if(!w)w=await loadWearable(skin);for(const x of Object.values(wearables))if(x.slot===slot)x.root.visible=false;w.root.visible=true;activeBySlot.set(slot,skin.id);status.textContent=w.fitMode==='rigged'?skin.displayName+' equipada · rig compatible: '+w.matchedBones+' huesos sincronizados.':skin.displayName+' equipada · modelo estático: no incluye rig compatible con male-frank.'}catch(e){console.error(e);status.textContent='No se pudo cargar '+skin.displayName+': '+e.message;if(wearables[skin.id]){wearables[skin.id].root.visible=false;delete wearables[skin.id]}}finally{loadingIds.delete(skin.id);renderCatalog()}}
+async function toggleSkin(skin){const slot=slotFor(skin.itemShortName);if(activeBySlot.get(slot)===skin.id){wearables[skin.id].root.visible=false;activeBySlot.delete(slot);renderCatalog();return}loadingIds.add(skin.id);renderCatalog();try{let w=wearables[skin.id];if(!w)w=await loadWearable(skin);for(const x of Object.values(wearables))if(x.slot===slot)x.root.visible=false;w.root.visible=true;activeBySlot.set(slot,skin.id);status.textContent=w.fitMode==='rigged'?skin.displayName+' equipada · '+(w.testRig?'prueba articulada':'rig compatible')+': '+w.matchedBones+' huesos en '+w.riggedMeshes+' mallas.':skin.displayName+' equipada · modelo estático: no incluye rig compatible con male-frank.'}catch(e){console.error(e);status.textContent='No se pudo cargar '+skin.displayName+': '+e.message;if(wearables[skin.id]){wearables[skin.id].root.visible=false;delete wearables[skin.id]}}finally{loadingIds.delete(skin.id);renderCatalog()}}
 async function loadClothingCatalog(){try{const r=await fetch(SKINS_INDEX,{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);const data=await r.json();clothingCatalog=data.filter(s=>CLOTHING_TYPES.has(s.itemShortName)&&s.modelUrls?.length).sort((a,b)=>a.displayName.localeCompare(b.displayName));renderCatalog();status.textContent='Catálogo cargado: '+clothingCatalog.length+' skins de ropa.'}catch(e){console.error(e);skinCount.textContent='Error al cargar';skinList.innerHTML='<div class="vestidor-empty">No se pudo conectar con el catálogo. Recarga la página.</div>';status.textContent='Error del catálogo: '+e.message}}
 skinSearch.addEventListener('input',renderCatalog);skinCategory.addEventListener('change',renderCatalog);
 document.getElementById('allOff').onclick=()=>{for(const w of Object.values(wearables))w.root.visible=false;activeBySlot.clear();renderCatalog();status.textContent='Todo el equipamiento retirado.'};
