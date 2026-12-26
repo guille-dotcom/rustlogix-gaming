@@ -611,9 +611,9 @@ async function renderOutfit(){
   say((results.length&&results.every(x=>x.includes("aplicado correctamente"))&&!missing.length?"¡CONJUNTO APLICADO!":"RESULTADO DEL CONJUNTO")+
    "\n\nEsqueleto del personaje: "+rig.bones.length+" huesos.\n"+
    "Nombres de huesos: "+rig.bones.map(b=>b.name).join(", ")+"\n"+   "Ejes de brazos (calibración): "+armCalibration+"\n"+
-   "Pose activa: base del modelo, sin animación.\\n"+
+   "Pose activa: base del modelo, sin animación.\n"+
    "Clip de pie detectado (no reproducido): "+(standing?standing.name:"ninguno")+"\\n"+
-   "Diagnóstico de clips: "+characterAnimationGroups.map(g=>{const targets=(g.targetedAnimations||[]).map(t=>{const target=t.target;const anim=t.animation;return (target?.name||target?.id||"objetivo")+"."+((anim?.targetProperty)||"?")}).slice(0,28);return g.name+" ["+Number(g.from).toFixed(2)+"–"+Number(g.to).toFixed(2)+", objetivos="+(targets.join(", ")||"sin objetivos detectables")+(g.targetedAnimations?.length>28?", …":"")+"]"}).join(" | ")+"\\n"+
+   "Diagnóstico de clips: "+characterAnimationGroups.map(g=>{const targets=(g.targetedAnimations||[]).map(t=>{const target=t.target;const anim=t.animation;return (target?.name||target?.id||"objetivo")+"."+((anim?.targetProperty)||"?")}).slice(0,28);return g.name+" ["+Number(g.from).toFixed(2)+"–"+Number(g.to).toFixed(2)+", objetivos="+(targets.join(", ")||"sin objetivos detectables")+(g.targetedAnimations?.length>28?", …":"")+"]"}).join(" | ")+"\n"+
    "Nodos raíz (calibración): "+(rootDiagnostics||"ninguno")+"\n"+   "Eje corporal (calibración): "+bodyCalibration+"\n"+   "Orientación de mallas (calibración): "+(meshOrientation||"sin mallas coincidentes")+"\n"+
    "Animaciones disponibles en el modelo: "+((player.animationGroups||[]).map(g=>g.name).join(", ")||"ninguna")+".\n"+
    "Mallas del personaje: "+playerMeshDiagnostics(player).join(" | ")+"\n"+
