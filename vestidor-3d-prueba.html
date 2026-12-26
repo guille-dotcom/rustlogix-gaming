@@ -92,6 +92,17 @@ function pathsIn(value,out,depth=0){
  if(Array.isArray(value)){value.forEach(v=>pathsIn(v,out,depth+1));return}
  if(typeof value==="object")Object.values(value).forEach(v=>pathsIn(v,out,depth+1));
 }
+function findCoverage(value,depth=0,seen=new Set()){
+ if(value==null||depth>8||typeof value!=="object"||seen.has(value))return null;
+ seen.add(value);
+ for(const [key,v] of Object.entries(value)){
+  if(key.toLowerCase()==="coverage"&&v&&typeof v==="object")return v;
+ }
+ for(const v of Object.values(value)){
+  if(v&&typeof v==="object"){const found=findCoverage(v,depth+1,seen);if(found)return found}
+ }
+ return null;
+}
 function makeCatalogItems(catalog){
  const root=catalog.skins||catalog.wearableSkins||{};
  const found=Object.fromEntries(Object.keys(CATEGORY_RULES).map(k=>[k,[]]));
@@ -103,7 +114,7 @@ function makeCatalogItems(catalog){
   for(const [category,rule] of Object.entries(CATEGORY_RULES)){
    if(!rule.test.test(desc)||rule.exclude.test(desc))continue;
    const score=(rule.prefer.test(desc)?100:0)+(key.toLowerCase().includes("-")?2:0);
-   found[category].push({id:key,path,score,description:desc});
+   found[category].push({id:key,path,score,description:desc,coverage:findCoverage(entry)});
   }
  }
  for(const key of Object.keys(found)){
@@ -238,8 +249,10 @@ async function renderOutfit(){
     rig.prepare(true);
     garment.addAllToScene();
     const meshInfo=garmentMeshDiagnostics(garment,garmentRig);
+    const selectedCatalogItem=catalogItems[item.category]?.find(x=>x.path===item.path);
+    const coverageInfo=selectedCatalogItem?.coverage? " Cobertura del catálogo: "+JSON.stringify(selectedCatalogItem.coverage):" Cobertura del catálogo: no declarada.";
     results.push(item.name+": aplicado correctamente. Bind pose: "+bindCheck.mismatches+" huesos con diferencias; máximo "+bindCheck.maxDelta.toFixed(4)+" ("+(bindCheck.worstBone||"sin diferencias")+")."+
-     (meshInfo.length?" Mallas: "+meshInfo.join(" | "):" Sin mallas con pesos detectables."));
+     coverageInfo+(meshInfo.length?" Mallas: "+meshInfo.join(" | "):" Sin mallas con pesos detectables."));
    }catch(err){results.push(item.name+": error al cargar ("+(err?.message||String(err))+").")}
   }
   const missing=Object.keys(CATEGORY_RULES).filter(k=>!selects[k].value);
