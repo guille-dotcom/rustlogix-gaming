@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RustLogix · Prueba de visor 3D</title>
+<style>
+:root{color-scheme:dark;--bg:#080c11;--panel:#111923;--line:#293746;--red:#e0443e;--muted:#9aa8b5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef3f7;font-family:Arial,sans-serif}
+main{max-width:1200px;margin:auto;padding:24px}header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.kicker{font-size:10px;letter-spacing:2px;color:var(--red);font-weight:bold}h1{margin:9px 0;font-size:clamp(26px,4vw,42px)}p{color:var(--muted);line-height:1.5;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px;margin-top:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:16px;min-width:0}
+#renderCanvas{width:100%;height: min(72vh,760px);min-height:500px;display:block;outline:none;background:#101720}
+button{background:var(--red);color:white;border:0;border-radius:4px;padding:11px 14px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}.status{font-size:12px;color:#b9c5d0;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{font-size:11px;color:#82909e}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}#renderCanvas{height:65vh;min-height:420px}main{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="kicker">RUSTLOGIX · EXPERIMENTO AISLADO</div><h1>Prueba de vestidor 3D</h1><p>Prueba técnica: carga un personaje de RustHelp, importa una prenda y comprueba si sus esqueletos son compatibles. No modifica el vestidor original.</p></header>
+<div class="layout">
+<section class="panel">
+<h2>Diagnóstico</h2>
+<div id="status" class="status">Iniciando motor 3D…</div>
+<div class="actions"><button id="reload" disabled>REPETIR PRUEBA</button></div>
+<p class="note">Si el personaje aparece, puedes arrastrar para girarlo y usar la rueda del ratón para acercar o alejar. La prenda de prueba es Rudolph Slippers.</p>
+</section>
+<section class="panel" style="padding:8px"><canvas id="renderCanvas"></canvas></section>
+</div>
+<p class="note">Modelos alojados en el CDN de RustHelp. Esta prueba no copia ni modifica esos archivos.</p>
+</main>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+<script>
+(() => {
+const BASE = "https://cdn.rusthelp.com/skins-v4/rust-25129251-20260906-r2/";
+const PLAYER = BASE + "players/male-frank.glb";
+const GARMENT = BASE + "wearables/attire.hide.boots/1230633097/male.glb";
+const canvas = document.getElementById("renderCanvas");
+const status = document.getElementById("status");
+const reload = document.getElementById("reload");
+let engine, scene;
+function say(message){status.textContent=message}
+function boneNames(skeleton){return skeleton.bones.map(b=>b.name)}
+async function run(){
+ reload.disabled=true;
+ say("Preparando escena 3D…");
+ try{
+  if(scene) scene.dispose();
+  if(!engine){engine=new BABYLON.Engine(canvas,true);window.addEventListener("resize",()=>engine.resize())}
+  scene=new BABYLON.Scene(engine);
+  scene.clearColor=new BABYLON.Color4(.035,.045,.06,1);
+  const camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,Math.PI/2.15,2.8,new BABYLON.Vector3(0,0.9,0),scene);
+  camera.attachControl(canvas,true);camera.lowerRadiusLimit=1.2;camera.upperRadiusLimit=6;camera.wheelPrecision=45;
+  const light=new BABYLON.HemisphericLight("hemi",new BABYLON.Vector3(0,1,0),scene);light.intensity=1.15;
+  const key=new BABYLON.DirectionalLight("key",new BABYLON.Vector3(-.5,-1,.5),scene);key.position=new BABYLON.Vector3(2,4,-2);key.intensity=1.2;
+  say("Descargando personaje masculino…");
+  const player=await BABYLON.SceneLoader.LoadAssetContainerAsync("",PLAYER,scene,"", ".glb");
+  player.addAllToScene();
+  const playerSkeletons=player.skeletons;
+  if(playerSkeletons.length!==1) throw new Error("El personaje no tiene exactamente un esqueleto. Encontrados: "+playerSkeletons.length);
+  const playerRig=playerSkeletons[0];
+  const playerNames=boneNames(playerRig);
+  say("Personaje cargado. Huesos detectados: "+playerRig.bones.length+". Descargando una prenda…");
+  const garment=await BABYLON.SceneLoader.LoadAssetContainerAsync("",GARMENT,scene,"", ".glb");
+  const garmentSkeletons=garment.skeletons;
+  if(!garmentSkeletons.length) throw new Error("La prenda no contiene esqueleto.");
+  const garmentRig=garmentSkeletons[0];
+  const garmentNames=boneNames(garmentRig);
+  const sameCount=garmentRig.bones.length===playerRig.bones.length;
+  const sameNames=sameCount && garmentNames.every((name,i)=>name===playerNames[i]);
+  const details="Personaje: "+playerRig.bones.length+" huesos\nPrenda: "+garmentRig.bones.length+" huesos\nMismo número: "+(sameCount?"Sí":"No")+"\nMismos nombres y orden: "+(sameNames?"Sí":"No");
+  if(!sameCount || !sameNames){
+   say("PERSONAJE CARGADO, PERO LA PRENDA NO COINCIDE CON SU ESQUELETO.\n\n"+details+"\n\nNo se ha forzado la unión para evitar deformaciones.");
+  }else{
+   garment.addAllToScene();
+   for(const mesh of garment.meshes){if(mesh.skeleton) mesh.skeleton=playerRig}
+   garmentRig.dispose();
+   say("¡PRUEBA SUPERADA! Personaje y prenda comparten el mismo orden de huesos.\n\n"+details+"\n\nLa prenda se ha vinculado al esqueleto del personaje.");
+  }
+  const all=scene.meshes.filter(m=>m.getTotalVertices && m.getTotalVertices()>0);
+  if(all.length){const bounds=all.reduce((acc,m)=>{const b=m.getBoundingInfo().boundingBox;acc.min= BABYLON.Vector3.Minimize(acc.min,b.minimumWorld);acc.max=BABYLON.Vector3.Maximize(acc.max,b.maximumWorld);return acc},{min:new BABYLON.Vector3(Infinity,Infinity,Infinity),max:new BABYLON.Vector3(-Infinity,-Infinity,-Infinity)});camera.setTarget(bounds.min.add(bounds.max).scale(.5))}
+  engine.runRenderLoop(()=>{if(scene)scene.render()});
+ }catch(error){say("LA PRUEBA NO SE COMPLETÓ.\n"+(error?.message||String(error))+"\n\nPuede deberse a que el CDN bloquee la carga, a un cambio de ruta o a una incompatibilidad del modelo.");}
+ finally{reload.disabled=false}
+}
+reload.addEventListener("click",run);
+run();
+})();
+</script>
+</body>
+</html>
