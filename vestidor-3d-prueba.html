@@ -152,8 +152,6 @@ function configureMotionSelectors(groups,standing){
 }
 async function applyProceduralArmsPose(){
  if(!armPoseNodes||!armPoseBase){motionHint.textContent="No se pudo preparar el esqueleto para el diagnóstico.";return false}
- // Diagnóstico sin alterar la postura: comprobar si standing anima los nodos
- // transform de los brazos o si apunta a otros objetos del esqueleto.
  for(const group of characterAnimationGroups)group.stop();
  const names=["l_clavicle","l_upperarm","l_forearm","l_hand","r_clavicle","r_upperarm","r_forearm","r_hand"];
  const snapshot=()=>{
@@ -167,29 +165,52 @@ async function applyProceduralArmsPose(){
   return out;
  };
  const before=snapshot();
+ let sampleFrame="no disponible",identityMatches=0,identityMismatches=[];
  if(currentStandingAnimation){
-  currentStandingAnimation.start(true);
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  currentStandingAnimation.pause();
+  const group=currentStandingAnimation;
+  const from=Number(group.from),to=Number(group.to);
+  const mid=Number.isFinite(from)&&Number.isFinite(to)?(from+to)/2:from;
+  group.start(false);
+  if(Number.isFinite(mid))group.goToFrame(mid);
+  group.pause();
+  sampleFrame=Number.isFinite(mid)?mid.toFixed(2):"sin rango";
+  for(const item of group.targetedAnimations||[]){
+   const target=item.target;
+   const mapped=armPoseNodes[target?.name];
+   if(mapped){
+    if(mapped===target)identityMatches++;
+    else identityMismatches.push(target.name+" (el clip apunta a otro nodo)");
+   }
+  }
  }
  const after=snapshot();
  const changes=names.filter(name=>before[name]!==after[name]);
  const targets=(currentStandingAnimation?.targetedAnimations||[]).map(item=>{
   const target=item.target,animation=item.animation;
-  const targetName=target?.name||target?.id||"(sin nombre)";
-  const targetType=target?.getClassName?.()||target?.constructor?.name||typeof target;
-  return targetName+" ["+targetType+"."+((animation?.targetProperty)||"?")+"]";
+  const keys=animation?.getKeys?.()||[];
+  const first=keys[0]?.frame,last=keys[keys.length-1]?.frame;
+  return (target?.name||target?.id||"(sin nombre)")+" ["+((animation?.targetProperty)||"?")+"] "+(keys.length?"frames "+first+"–"+last:"sin claves");
  });
- const armTargets=targets.filter(line=>/l_clavicle|l_upperarm|l_forearm|l_hand|r_clavicle|r_upperarm|r_forearm|r_hand|rotation|transform/i.test(line));
+ const armTargets=targets.filter(line=>/l_clavicle|l_upperarm|l_forearm|l_hand|r_clavicle|r_upperarm|r_forearm|r_hand/i.test(line));
  activeCharacterAnimation=null;animationPaused=false;
  poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
  poseSelect.value="arms";motionSelect.value="";
- motionHint.textContent="DIAGNÓSTICO DE BRAZOS — sin aplicar cambios.\n"+
-  "Clip standing: "+(currentStandingAnimation?.name||"no encontrado")+".\n"+
-  "Nodos que cambiaron al evaluar standing: "+(changes.join(", ")||"ninguno")+".\n"+
-  "Objetivos del clip relacionados con brazos/rotación: "+(armTargets.join(" | ")||"ninguno detectado")+".\n"+
-  "Objetivos totales del clip: "+targets.length+".\n"+
-  "Rotaciones antes: "+names.map(n=>n+"="+before[n]).join(" ; ")+"\n"+
+ motionHint.textContent="DIAGNÓSTICO DE BRAZOS — evaluación manual del clip.
+"+
+  "Clip standing: "+(currentStandingAnimation?.name||"no encontrado")+".
+"+
+  "Fotograma evaluado: "+sampleFrame+".
+"+
+  "Nodos de brazos que cambiaron: "+(changes.join(", ")||"ninguno")+".
+"+
+  "Objetivos del clip que coinciden con los nodos del esqueleto: "+identityMatches+".
+"+
+  "Objetivos con nombre coincidente pero distinto nodo: "+(identityMismatches.join(", ")||"ninguno")+".
+"+
+  "Pistas de brazos: "+(armTargets.join(" | ")||"ninguna")+".
+"+
+  "Rotaciones antes: "+names.map(n=>n+"="+before[n]).join(" ; ")+"
+"+
   "Rotaciones después: "+names.map(n=>n+"="+after[n]).join(" ; ");
  return true;
 }
