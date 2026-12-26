@@ -203,9 +203,14 @@ function applyProceduralArmsPose(){
   setWorldDirection(upper,fore,oldUpper,elbow.subtract(shoulder));
   const oldFore=direction(prefix+"_forearm",prefix+"_hand");
   setWorldDirection(fore,hand,oldFore,wrist.subtract(elbow));
-  return prefix+": hombro="+[shoulder.x,shoulder.y,shoulder.z].map(v=>v.toFixed(2)).join("/")+
-   " codoObjetivo="+[elbow.x,elbow.y,elbow.z].map(v=>v.toFixed(2)).join("/")+
-   " muñecaObjetivo="+[wrist.x,wrist.y,wrist.z].map(v=>v.toFixed(2)).join("/");
+  const actualElbow=pos(prefix+"_forearm");
+  const actualWrist=pos(prefix+"_hand");
+  const fmt=v=>[v.x,v.y,v.z].map(n=>n.toFixed(2)).join("/");
+  return prefix+": hombro="+fmt(shoulder)+
+   " codoObjetivo="+fmt(elbow)+
+   " codoReal="+fmt(actualElbow)+
+   " muñecaObjetivo="+fmt(wrist)+
+   " muñecaReal="+fmt(actualWrist);
  };
  try{
   const results=[
