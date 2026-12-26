@@ -240,8 +240,8 @@ function applyProceduralArmsPose(){
  };
  try{
   const results=[
-   solveArm("l",1,-.105,.045),
-   solveArm("r",-1,.105,.075)
+   solveArm("l",1,-.105,-.12),
+   solveArm("r",-1,.105,-.12)
   ];
   for(const rig of scene.skeletons||[])rig.prepare(true);
   activeCharacterAnimation=null;animationPaused=false;
