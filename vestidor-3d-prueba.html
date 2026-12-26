@@ -208,8 +208,7 @@ function applyProceduralArmsPose(){
   const targetDistance=Math.max(min,Math.min(max,d));
   const wrist=shoulder.add(sw.normalize().scale(targetDistance));
   const axis=wrist.subtract(shoulder).normalize();
-  const verticalBend=prefix==="l"?.35:-.35;
-  const outward=side.scale(sideSign).add(forward.scale(sideSign*.55)).add(up.scale(verticalBend));
+  const outward=side.scale(sideSign).add(forward.scale(sideSign*.85)).subtract(up.scale(.15));
   const perpendicular=outward.subtract(axis.scale(BABYLON.Vector3.Dot(outward,axis))).normalize();
   const along=(l1*l1-l2*l2+targetDistance*targetDistance)/(2*targetDistance);
   const height=Math.sqrt(Math.max(0,l1*l1-along*along));
