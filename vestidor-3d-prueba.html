@@ -20,13 +20,13 @@ button:disabled{opacity:.5;cursor:wait}.status{font-size:12px;color:#b9c5d0;line
 </head>
 <body>
 <main>
-<header><div class="kicker">RUSTLOGIX · EXPERIMENTO AISLADO</div><h1>Prueba de vestidor 3D</h1><p>Prueba técnica: carga un personaje de RustHelp y combina pantalones, zapatillas y una chaqueta para comprobar su compatibilidad. No modifica el vestidor original.</p></header>
+<header><div class="kicker">RUSTLOGIX · EXPERIMENTO AISLADO</div><h1>Prueba de vestidor 3D</h1><p>Prueba técnica: combina pantalones, zapatillas, chaqueta, casco, guantes, pechera y mochila para comprobar la compatibilidad del conjunto. No modifica el vestidor original.</p></header>
 <div class="layout">
 <section class="panel">
 <h2>Diagnóstico</h2>
 <div id="status" class="status">Iniciando motor 3D…</div>
 <div class="actions"><button id="reload" disabled>REPETIR PRUEBA</button></div>
-<p class="note">Si el personaje aparece, puedes arrastrar para girarlo y usar la rueda del ratón para acercar o alejar. Prendas de prueba: Tribesman Hide Pants, Rudolph Slippers y una chaqueta del catálogo.</p>
+<p class="note">Si el personaje aparece, puedes arrastrar para girarlo y usar la rueda del ratón para acercar o alejar. Prendas de prueba: pantalones, zapatillas, chaqueta, casco, guantes, pechera y mochila seleccionados del catálogo.</p>
 </section>
 <section class="panel" style="padding:8px"><canvas id="renderCanvas"></canvas></section>
 </div>
@@ -44,9 +44,9 @@ const GARMENTS = [
 ];
 const CATALOG_URL = "https://rustlogix-api.gnavapalma1.workers.dev/api/skin-viewer-catalog";
 
-async function findJacketFromCatalog(){
+async function findCatalogGarment(label, patterns, excluded=[]){
  const response = await fetch(CATALOG_URL, { cache: "no-store" });
- if(!response.ok) throw new Error("No se pudo consultar el catálogo de prendas (" + response.status + ").");
+ if(!response.ok) throw new Error("No se pudo consultar el catálogo (" + response.status + ").");
  const catalog = await response.json();
  const skins = catalog.skins || catalog.wearableSkins || {};
  const candidates = [];
@@ -67,16 +67,25 @@ async function findJacketFromCatalog(){
 
  for(const [key, entry] of Object.entries(skins)){
   const description = (key + " " + JSON.stringify(entry)).toLowerCase();
-  const isJacket = description.includes("hoodie") || description.includes("jacket") || description.includes("attire.jacket");
-  if(!isJacket) continue;
+  if(excluded.some(term => description.includes(term))) continue;
+  const score = patterns.reduce((total, pattern, index) => total + (pattern.test(description) ? (patterns.length-index)*10 : 0), 0);
+  if(!score) continue;
   const paths = [];
   collectMalePaths(entry, paths);
-  for(const path of paths) candidates.push({key, path, score: description.includes("hoodie") ? 2 : 1});
+  for(const path of paths) candidates.push({key, path, score});
  }
  candidates.sort((a,b)=>b.score-a.score);
- if(!candidates.length) throw new Error("El catálogo no devolvió una ruta masculina para hoodie/chaqueta.");
- const chosen = candidates[0];
- return {name: chosen.key, path: chosen.path};
+ if(!candidates.length) throw new Error("No se encontró una prenda masculina para: " + label + ".");
+ return {name: label + " · " + candidates[0].key, path: candidates[0].path};
+}
+
+async function findExtraGarments(){
+ const jacket = await findCatalogGarment("Chaqueta", [/hoodie/, /jacket/, /attire\\.jacket/]);
+ const helmet = await findCatalogGarment("Casco", [/metal\\.facemask/, /riot\\.helmet/, /coffeecan\\.helmet/, /bucket\\.helmet/, /attire\\.helmet/], ["hoodie"]);
+ const gloves = await findCatalogGarment("Guantes", [/burlap\\.gloves/, /tactical\\.gloves/, /leather\\.gloves/, /gloves/], ["metal.facemask"]);
+ const chest = await findCatalogGarment("Pechera", [/metal\\.plate\\.torso/, /roadsign\\.jacket/, /attire\\.vest/, /chestplate/], ["hoodie"]);
+ const backpack = await findCatalogGarment("Mochila", [/smallbackpack/, /largebackpack/, /backpack/], ["hoodie"]);
+ return [jacket, helmet, gloves, chest, backpack];
 }
 const canvas = document.getElementById("renderCanvas");
 const status = document.getElementById("status");
@@ -114,9 +123,9 @@ async function run(){
    standingAnimation.start(true);
   }
   const results = [];
-  say("Buscando una chaqueta compatible en el catálogo…");
-  const jacket = await findJacketFromCatalog();
-  const garmentsToLoad = [...GARMENTS, jacket];
+  say("Buscando casco, guantes, pechera y mochila en el catálogo…");
+  const extraGarments = await findExtraGarments();
+  const garmentsToLoad = [...GARMENTS, ...extraGarments];
   for (const item of garmentsToLoad) {
    say("Personaje cargado. Descargando " + item.name + "…");
    const garment = await BABYLON.SceneLoader.LoadAssetContainerAsync(
@@ -157,11 +166,10 @@ async function run(){
 
   say(
    (results.every(line => line.includes("compatible y colocado correctamente"))
-    ? "¡PRUEBA SUPERADA! Las tres prendas se han vinculado al personaje.\\n\\n"
+    ? "¡PRUEBA SUPERADA! Todas las prendas se han vinculado al personaje.\\n\\n"
     : "RESULTADO DE COMPATIBILIDAD\\n\\n")
    + "Esqueleto del personaje: " + playerRig.bones.length + " huesos.\\n"
    + (standingAnimation ? "Pose aplicada: " + standingAnimation.name : "Animaciones disponibles: " + (animationNames.join(", ") || "ninguna")) + "\\n"
-   + "Chaqueta seleccionada del catálogo: " + jacket.name + "\\n"
    + results.join("\\n")
   );
   const all=scene.meshes.filter(m=>m.getTotalVertices && m.getTotalVertices()>0);
