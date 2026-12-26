@@ -155,6 +155,7 @@ function startProceduralWalk(){
  stopProceduralWalk();
  for(const group of characterAnimationGroups)group.stop();
  scene.render();
+ const nodeForDiagnostic=name=>armPoseNodes[name]||null;
  const names=["pelvis","l_hip","l_knee","l_foot","l_toe","r_hip","r_knee","r_foot","r_toe"];
  const fmt=v=>[v.x,v.y,v.z].map(n=>Number(n).toFixed(3)).join("/");
  const lines=[];
@@ -171,7 +172,6 @@ function startProceduralWalk(){
   const childVector=child?fmt(child.getAbsolutePosition().subtract(pos)):"-";
   lines.push(name+" pos="+fmt(pos)+"\n  X="+fmt(x)+" Y="+fmt(y)+" Z="+fmt(z)+"\n  localRot="+fmt(localQ.toEulerAngles())+" hijoVector="+childVector);
  }
- const nodeForDiagnostic=name=>armPoseNodes[name]||null;
  motionHint.textContent="DIAGNÓSTICO DE EJES — copia este resultado y envíamelo:\n"+lines.join("\n");
  poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
  motionSelect.value="walk";
