@@ -231,6 +231,7 @@ async function renderOutfit(){
   poseButton.disabled=!standing;
   poseButton.textContent="PAUSAR ANIMACIÓN";
   const chosen=getSelection(),results=[];
+  const hiddenPlayerRegions=new Set();
   for(const item of chosen){
    say("Personaje cargado. Aplicando "+item.name+"…");
    try{
@@ -258,16 +259,27 @@ async function renderOutfit(){
     garment.addAllToScene();
     const meshInfo=garmentMeshDiagnostics(garment,garmentRig);
     const selectedCatalogItem=catalogItems[item.category]?.find(x=>x.path===item.path);
+    const declaredRegions=selectedCatalogItem?.coverage?.hiddenPlayerRegions||[];
+    declaredRegions.forEach(region=>hiddenPlayerRegions.add(String(region).toLowerCase()));
     const coverageInfo=selectedCatalogItem?.coverage? " Cobertura del catálogo: "+JSON.stringify(selectedCatalogItem.coverage):" Cobertura del catálogo: no declarada.";
     results.push(item.name+": aplicado correctamente. Bind pose: "+bindCheck.mismatches+" huesos con diferencias; máximo "+bindCheck.maxDelta.toFixed(4)+" ("+(bindCheck.worstBone||"sin diferencias")+")."+
      coverageInfo+(meshInfo.length?" Mallas: "+meshInfo.join(" | "):" Sin mallas con pesos detectables."));
    }catch(err){results.push(item.name+": error al cargar ("+(err?.message||String(err))+").")}
+  }
+  // Ocultar las mallas corporales que las prendas seleccionadas declaran cubrir.
+  // Los nombres de malla del personaje usan regiones como torso/, legs/, hands/ y feet/.
+  const hiddenMeshes=[];
+  for(const mesh of player.meshes){
+   const meshName=String(mesh.name||"").toLowerCase();
+   const region=[...hiddenPlayerRegions].find(name=>meshName.startsWith(name+"/")||meshName.startsWith(name+"_")||meshName===name);
+   if(region){mesh.setEnabled(false);hiddenMeshes.push(mesh.name+" ("+region+")")}
   }
   const missing=Object.keys(CATEGORY_RULES).filter(k=>!selects[k].value);
   say((results.length&&results.every(x=>x.includes("aplicado correctamente"))&&!missing.length?"¡CONJUNTO APLICADO!":"RESULTADO DEL CONJUNTO")+
    "\n\nEsqueleto del personaje: "+rig.bones.length+" huesos.\n"+
    "Pose: "+(standing?standing.name:"pose predeterminada")+"\n"+
    "Mallas del personaje: "+playerMeshDiagnostics(player).join(" | ")+"\n"+
+   "Regiones ocultadas por las prendas: "+(hiddenMeshes.join(", ")||"ninguna")+"\n"+
    (results.join("\n")||"No hay prendas seleccionadas.")+
    (missing.length?"\n\nCategorías sin selección: "+missing.map(k=>CATEGORY_RULES[k].label).join(", "):""));
   const meshes=scene.meshes.filter(m=>m.getTotalVertices&&m.getTotalVertices()>0);
