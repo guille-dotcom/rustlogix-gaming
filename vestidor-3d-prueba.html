@@ -67,6 +67,16 @@ async function run(){
   if(playerSkeletons.length!==1) throw new Error("El personaje no tiene exactamente un esqueleto. Encontrados: "+playerSkeletons.length);
   const playerRig=playerSkeletons[0];
   const playerNames=boneNames(playerRig);
+
+  // Si el modelo incluye animaciones, priorizar una pose de pie/idle.
+  const animationNames = (player.animationGroups || []).map(group => group.name);
+  const standingAnimation = (player.animationGroups || []).find(group =>
+   /idle|stand|standing|relax|player.?default/i.test(group.name)
+  );
+  if (standingAnimation) {
+   for (const group of player.animationGroups) group.stop();
+   standingAnimation.start(true);
+  }
   const results = [];
   for (const item of GARMENTS) {
    say("Personaje cargado. Descargando " + item.name + "…");
@@ -108,9 +118,10 @@ async function run(){
 
   say(
    (results.every(line => line.includes("compatible y colocado correctamente"))
-    ? "¡PRUEBA SUPERADA! Las dos prendas se han vinculado al personaje.\\n\\n"
+    ? "¡PRUEBA SUPERADA! Las prendas se han vinculado al personaje.\\n\\n"
     : "RESULTADO DE COMPATIBILIDAD\\n\\n")
    + "Esqueleto del personaje: " + playerRig.bones.length + " huesos.\\n"
+   + (standingAnimation ? "Pose aplicada: " + standingAnimation.name : "Animaciones disponibles: " + (animationNames.join(", ") || "ninguna")) + "\\n"
    + results.join("\\n")
   );
   const all=scene.meshes.filter(m=>m.getTotalVertices && m.getTotalVertices()>0);
