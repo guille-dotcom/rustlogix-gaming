@@ -3,183 +3,208 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RustLogix · Prueba de visor 3D</title>
+<title>RustLogix · Vestidor 3D</title>
 <style>
 :root{color-scheme:dark;--bg:#080c11;--panel:#111923;--line:#293746;--red:#e0443e;--muted:#9aa8b5}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef3f7;font-family:Arial,sans-serif}
-main{max-width:1200px;margin:auto;padding:24px}header{padding-bottom:16px;border-bottom:1px solid var(--line)}
-.kicker{font-size:10px;letter-spacing:2px;color:var(--red);font-weight:bold}h1{margin:9px 0;font-size:clamp(26px,4vw,42px)}p{color:var(--muted);line-height:1.5;font-size:13px}
-.layout{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:16px;margin-top:18px}
+main{max-width:1440px;margin:auto;padding:24px}header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.kicker{font-size:10px;letter-spacing:2px;color:var(--red);font-weight:bold}h1{margin:9px 0;font-size:clamp(26px,4vw,42px)}h2{font-size:17px;margin:0 0 14px}p{color:var(--muted);line-height:1.5;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:16px;margin-top:18px;align-items:start}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:16px;min-width:0}
-#renderCanvas{width:100%;height: min(72vh,760px);min-height:500px;display:block;outline:none;background:#101720}
-button{background:var(--red);color:white;border:0;border-radius:4px;padding:11px 14px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5;cursor:wait}.status{font-size:12px;color:#b9c5d0;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.note{font-size:11px;color:#82909e}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-@media(max-width:760px){.layout{grid-template-columns:1fr}#renderCanvas{height:65vh;min-height:420px}main{padding:14px}}
+#renderCanvas{width:100%;height:min(78vh,820px);min-height:520px;display:block;outline:none;background:#101720;border-radius:4px}
+.controls{display:grid;gap:12px}.field label{display:block;font-size:11px;color:#aab8c5;margin:0 0 6px}
+select{width:100%;background:#0b121a;color:#eef3f7;border:1px solid #344454;border-radius:4px;padding:11px 9px;font-size:12px;outline:none}
+select:focus{border-color:var(--red)}button{background:var(--red);color:white;border:0;border-radius:4px;padding:11px 14px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}.secondary{background:#273544}.status{font-size:12px;color:#b9c5d0;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px}
+.note{font-size:11px;color:#82909e}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.count{font-size:11px;color:#7f91a2;margin-top:8px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}#renderCanvas{height:68vh;min-height:440px}main{padding:14px}}
 </style>
 </head>
 <body>
 <main>
-<header><div class="kicker">RUSTLOGIX · EXPERIMENTO AISLADO</div><h1>Prueba de vestidor 3D</h1><p>Prueba técnica: combina pantalones, zapatillas, chaqueta, casco, guantes, pechera y mochila para comprobar la compatibilidad del conjunto. No modifica el vestidor original.</p></header>
+<header><div class="kicker">RUSTLOGIX · VESTIDOR EXPERIMENTAL</div><h1>Vestidor 3D</h1><p>Selecciona prendas del catálogo y observa cómo se actualiza el personaje. Esta versión es una prueba independiente: no modifica el vestidor original ni Skin Lab.</p></header>
 <div class="layout">
 <section class="panel">
-<h2>Diagnóstico</h2>
+<h2>Personaliza tu personaje</h2>
+<div class="controls" id="controls">
+ <div class="field"><label for="pants">PANTALONES</label><select id="pants" disabled><option>Cargando catálogo…</option></select></div>
+ <div class="field"><label for="boots">CALZADO</label><select id="boots" disabled><option>Cargando catálogo…</option></select></div>
+ <div class="field"><label for="jacket">CHAQUETA / SUDADERA</label><select id="jacket" disabled><option>Cargando catálogo…</option></select></div>
+ <div class="field"><label for="helmet">CASCO</label><select id="helmet" disabled><option>Cargando catálogo…</option></select></div>
+ <div class="field"><label for="gloves">GUANTES</label><select id="gloves" disabled><option>Cargando catálogo…</option></select></div>
+ <div class="field"><label for="chest">PECHERA</label><select id="chest" disabled><option>Cargando catálogo…</option></select></div>
+ <div class="field"><label for="backpack">MOCHILA</label><select id="backpack" disabled><option>Cargando catálogo…</option></select></div>
+</div>
+<div class="count" id="catalogCount">Preparando catálogo…</div>
+<div class="actions"><button id="apply" disabled>APLICAR CONJUNTO</button><button id="reset" class="secondary" disabled>RESTABLECER</button></div>
 <div id="status" class="status">Iniciando motor 3D…</div>
-<div class="actions"><button id="reload" disabled>REPETIR PRUEBA</button></div>
-<p class="note">Si el personaje aparece, puedes arrastrar para girarlo y usar la rueda del ratón para acercar o alejar. Prendas de prueba: pantalones, zapatillas, chaqueta, casco, guantes, pechera y mochila seleccionados del catálogo.</p>
+<p class="note">Arrastra el personaje para girarlo y utiliza la rueda del ratón para acercar o alejar. La selección de prendas se obtiene del catálogo público cargado por el proxy de RustLogix.</p>
 </section>
 <section class="panel" style="padding:8px"><canvas id="renderCanvas"></canvas></section>
 </div>
-<p class="note">Los modelos se solicitan mediante el proxy de RustLogix desde el CDN de RustHelp. Esta prueba no modifica los archivos originales.</p>
+<p class="note">Experimento aislado de RustLogix. Los modelos se cargan desde el CDN de RustHelp a través del Worker de RustLogix.</p>
 </main>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 <script>
 (() => {
-const BASE = "https://rustlogix-api.gnavapalma1.workers.dev/api/skin-viewer-asset/";
-const PLAYER = BASE + "players/male-frank.glb";
-const GARMENTS = [
-  { name: "Tribesman Hide Pants", path: "wearables/attire.hide.pants/1269154354/male.glb" },
-  { name: "Rudolph Slippers", path: "wearables/attire.hide.boots/1230633097/male.glb" }
-];
-const CATALOG_URL = "https://rustlogix-api.gnavapalma1.workers.dev/api/skin-viewer-catalog";
-
-async function findCatalogGarment(label, patterns, excluded=[]){
- const response = await fetch(CATALOG_URL, { cache: "no-store" });
- if(!response.ok) throw new Error("No se pudo consultar el catálogo (" + response.status + ").");
- const catalog = await response.json();
- const skins = catalog.skins || catalog.wearableSkins || {};
- const candidates = [];
-
- function collectMalePaths(value, output, depth=0){
-  if(depth > 7 || value == null) return;
-  if(typeof value === "string"){
-   const start = value.indexOf("wearables/");
-   if(start >= 0){
-    const path = value.slice(start).split(/[?#]/)[0];
-    if(path.endsWith("/male.glb")) output.push(path);
-   }
-   return;
+"use strict";
+const API = "https://rustlogix-api.gnavapalma1.workers.dev/api/";
+const ASSET = API + "skin-viewer-asset/";
+const PLAYER = ASSET + "players/male-frank.glb";
+const CATALOG_URL = API + "skin-viewer-catalog";
+const CATEGORY_RULES = {
+ pants: {label:"Pantalones", test:/attire\.[a-z0-9_.-]*pants|pants/i, prefer:/hide\.pants|pants/i, exclude:/underwear|shorts/i},
+ boots: {label:"Calzado", test:/attire\.[a-z0-9_.-]*(boots|shoes)|boots|shoes|footwear/i, prefer:/hide\.boots|boots|shoes/i, exclude:/gloves|pants/i},
+ jacket: {label:"Chaqueta", test:/hoodie|jacket|attire\.jacket/i, prefer:/hoodie|jacket/i, exclude:/roadsign\.jacket|chestplate|backpack/i},
+ helmet: {label:"Casco", test:/metal\.facemask|riot\.helmet|coffeecan\.helmet|bucket\.helmet|attire\.[a-z0-9_.-]*helmet|helmet|mask/i, prefer:/metal\.facemask|riot\.helmet|coffeecan\.helmet|bucket\.helmet|helmet/i, exclude:/halloween|horse/i},
+ gloves: {label:"Guantes", test:/burlap\.gloves|tactical\.gloves|leather\.gloves|roadsign\.gloves|gloves/i, prefer:/gloves/i, exclude:/handmade|bandage/i},
+ chest: {label:"Pechera", test:/metal\.plate\.torso|roadsign\.jacket|attire\.vest|chestplate|attire\.shirt/i, prefer:/metal\.plate\.torso|roadsign\.jacket|chestplate|vest/i, exclude:/hoodie|backpack/i},
+ backpack: {label:"Mochila", test:/smallbackpack|largebackpack|backpack/i, prefer:/backpack/i, exclude:/hoodie/i}
+};
+const DEFAULT_MATCH = {
+ pants:/tribesman-hide-pants|attire\.hide\.pants/,
+ boots:/rudolph-slippers|attire\.hide\.boots/,
+ jacket:/savage-jacket|hoodie|jacket/,
+ helmet:/hockey-mask|metal\.facemask|riot\.helmet|coffeecan\.helmet/,
+ gloves:/tailgunner-gloves|gloves/,
+ chest:/warface-chestplate|metal\.plate\.torso|chestplate/,
+ backpack:/cargo-heli-small-backpack|smallbackpack|backpack/
+};
+const canvas=document.getElementById("renderCanvas");
+const status=document.getElementById("status");
+const applyButton=document.getElementById("apply");
+const resetButton=document.getElementById("reset");
+const catalogCount=document.getElementById("catalogCount");
+const selects=Object.fromEntries(Object.keys(CATEGORY_RULES).map(k=>[k,document.getElementById(k)]));
+let engine=null,scene=null,catalogItems={},catalogReady=false,applying=false;
+let renderLoopStarted=false;
+function say(s){status.textContent=s}
+function pathsIn(value,out,depth=0){
+ if(depth>8||value==null)return;
+ if(typeof value==="string"){
+  const i=value.indexOf("wearables/");
+  if(i>=0){const p=value.slice(i).split(/[?#]/)[0];if(p.endsWith("/male.glb"))out.push(p)}
+  return;
+ }
+ if(Array.isArray(value)){value.forEach(v=>pathsIn(v,out,depth+1));return}
+ if(typeof value==="object")Object.values(value).forEach(v=>pathsIn(v,out,depth+1));
+}
+function makeCatalogItems(catalog){
+ const root=catalog.skins||catalog.wearableSkins||{};
+ const found=Object.fromEntries(Object.keys(CATEGORY_RULES).map(k=>[k,[]]));
+ for(const [key,entry] of Object.entries(root)){
+  const desc=(key+" "+JSON.stringify(entry)).toLowerCase();
+  const paths=[];pathsIn(entry,paths);
+  const path=[...new Set(paths)][0];
+  if(!path)continue;
+  for(const [category,rule] of Object.entries(CATEGORY_RULES)){
+   if(!rule.test.test(desc)||rule.exclude.test(desc))continue;
+   const score=(rule.prefer.test(desc)?100:0)+(key.toLowerCase().includes("-")?2:0);
+   found[category].push({id:key,path,score,description:desc});
   }
-  if(Array.isArray(value)){ for(const child of value) collectMalePaths(child, output, depth+1); return; }
-  if(typeof value === "object"){ for(const child of Object.values(value)) collectMalePaths(child, output, depth+1); }
  }
-
- for(const [key, entry] of Object.entries(skins)){
-  const description = (key + " " + JSON.stringify(entry)).toLowerCase();
-  if(excluded.some(term => description.includes(term))) continue;
-  const score = patterns.reduce((total, pattern, index) => total + (pattern.test(description) ? (patterns.length-index)*10 : 0), 0);
-  if(!score) continue;
-  const paths = [];
-  collectMalePaths(entry, paths);
-  for(const path of paths) candidates.push({key, path, score});
+ for(const key of Object.keys(found)){
+  const seen=new Set();
+  found[key]=found[key].filter(item=>{if(seen.has(item.path))return false;seen.add(item.path);return true}).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
  }
- candidates.sort((a,b)=>b.score-a.score);
- if(!candidates.length) throw new Error("No se encontró una prenda masculina para: " + label + ".");
- return {name: label + " · " + candidates[0].key, path: candidates[0].path};
+ return found;
 }
-
-async function findExtraGarments(){
- const jacket = await findCatalogGarment("Chaqueta", [/hoodie/, /jacket/, /attire\.jacket/]);
- const helmet = await findCatalogGarment("Casco", [/metal\.facemask/, /riot\.helmet/, /coffeecan\.helmet/, /bucket\.helmet/, /attire\.helmet/], ["hoodie"]);
- const gloves = await findCatalogGarment("Guantes", [/burlap\.gloves/, /tactical\.gloves/, /leather\.gloves/, /gloves/], ["metal.facemask"]);
- const chest = await findCatalogGarment("Pechera", [/metal\.plate\.torso/, /roadsign\.jacket/, /attire\.vest/, /chestplate/], ["hoodie"]);
- const backpack = await findCatalogGarment("Mochila", [/smallbackpack/, /largebackpack/, /backpack/], ["hoodie"]);
- return [jacket, helmet, gloves, chest, backpack];
+function fillSelect(category,items){
+ const select=selects[category],rule=CATEGORY_RULES[category];
+ select.innerHTML="";
+ const empty=document.createElement("option");empty.value="";empty.textContent="— Sin seleccionar —";select.appendChild(empty);
+ items.forEach(item=>{const option=document.createElement("option");option.value=item.path;option.textContent=item.id;select.appendChild(option)});
+ const preferred=items.find(item=>DEFAULT_MATCH[category].test.test(item.id+" "+item.description));
+ select.value=preferred?preferred.path:(items[0]?.path||"");
+ select.disabled=items.length===0;
+ if(!items.length){empty.textContent="No hay prendas disponibles";}
 }
-const canvas = document.getElementById("renderCanvas");
-const status = document.getElementById("status");
-const reload = document.getElementById("reload");
-let engine, scene;
-function say(message){status.textContent=message}
+async function loadCatalog(){
+ say("Consultando catálogo de prendas…");
+ const response=await fetch(CATALOG_URL,{cache:"no-store"});
+ if(!response.ok)throw new Error("No se pudo consultar el catálogo ("+response.status+").");
+ const catalog=await response.json();
+ catalogItems=makeCatalogItems(catalog);
+ for(const category of Object.keys(CATEGORY_RULES))fillSelect(category,catalogItems[category]);
+ const total=Object.values(catalogItems).reduce((n,a)=>n+a.length,0);
+ catalogCount.textContent="Catálogo cargado · "+total+" opciones compatibles encontradas en las 7 categorías.";
+ catalogReady=true;applyButton.disabled=false;resetButton.disabled=false;
+}
+function getSelection(){
+ return Object.keys(CATEGORY_RULES).map(category=>{
+  const path=selects[category].value;
+  if(!path)return null;
+  const item=catalogItems[category].find(x=>x.path===path);
+  return {category,name:CATEGORY_RULES[category].label+" · "+(item?.id||path),path};
+ }).filter(Boolean);
+}
 function boneNames(skeleton){return skeleton.bones.map(b=>b.name)}
-async function run(){
- reload.disabled=true;
- say("Preparando escena 3D…");
+async function renderOutfit(){
+ if(applying)return;
+ applying=true;applyButton.disabled=true;resetButton.disabled=true;
  try{
-  if(scene) scene.dispose();
+  say("Preparando personaje y conjunto…");
+  if(scene){if(engine)engine.stopRenderLoop();scene.dispose();scene=null}
   if(!engine){engine=new BABYLON.Engine(canvas,true);window.addEventListener("resize",()=>engine.resize())}
   scene=new BABYLON.Scene(engine);
   scene.clearColor=new BABYLON.Color4(.035,.045,.06,1);
-  const camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,Math.PI/2.15,2.8,new BABYLON.Vector3(0,0.9,0),scene);
+  const camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,Math.PI/2.15,2.8,new BABYLON.Vector3(0,.9,0),scene);
   camera.attachControl(canvas,true);camera.lowerRadiusLimit=1.2;camera.upperRadiusLimit=6;camera.wheelPrecision=45;
-  const light=new BABYLON.HemisphericLight("hemi",new BABYLON.Vector3(0,1,0),scene);light.intensity=1.15;
-  const key=new BABYLON.DirectionalLight("key",new BABYLON.Vector3(-.5,-1,.5),scene);key.position=new BABYLON.Vector3(2,4,-2);key.intensity=1.2;
+  const hemi=new BABYLON.HemisphericLight("hemi",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.15;
+  const keyLight=new BABYLON.DirectionalLight("key",new BABYLON.Vector3(-.5,-1,.5),scene);keyLight.position=new BABYLON.Vector3(2,4,-2);keyLight.intensity=1.2;
   say("Descargando personaje masculino…");
-  const player=await BABYLON.SceneLoader.LoadAssetContainerAsync("",PLAYER,scene,"", ".glb");
+  const player=await BABYLON.SceneLoader.LoadAssetContainerAsync("",PLAYER,scene,"",".glb");
   player.addAllToScene();
-  const playerSkeletons=player.skeletons;
-  if(playerSkeletons.length!==1) throw new Error("El personaje no tiene exactamente un esqueleto. Encontrados: "+playerSkeletons.length);
-  const playerRig=playerSkeletons[0];
-  const playerNames=boneNames(playerRig);
-
-  // Si el modelo incluye animaciones, priorizar una pose de pie/idle.
-  const animationNames = (player.animationGroups || []).map(group => group.name);
-  const standingAnimation = (player.animationGroups || []).find(group =>
-   /idle|stand|standing|relax|player.?default/i.test(group.name)
-  );
-  if (standingAnimation) {
-   for (const group of player.animationGroups) group.stop();
-   standingAnimation.start(true);
+  if(player.skeletons.length!==1)throw new Error("El personaje no tiene exactamente un esqueleto.");
+  const rig=player.skeletons[0],names=boneNames(rig);
+  const standing=(player.animationGroups||[]).find(g=>/idle|stand|standing|relax|player.?default/i.test(g.name));
+  if(standing){for(const group of player.animationGroups)group.stop();standing.start(true)}
+  const chosen=getSelection(),results=[];
+  for(const item of chosen){
+   say("Personaje cargado. Aplicando "+item.name+"…");
+   try{
+    const garment=await BABYLON.SceneLoader.LoadAssetContainerAsync("",ASSET+item.path,scene,"",".glb");
+    if(!garment.skeletons.length){results.push(item.name+": no contiene esqueleto.");garment.dispose();continue}
+    const garmentRig=garment.skeletons[0],garmentNames=boneNames(garmentRig);
+    const compatible=garmentRig.bones.length===rig.bones.length&&garmentNames.every((n,i)=>n===names[i]);
+    if(!compatible){results.push(item.name+": no compatible ("+garmentRig.bones.length+" huesos).");garment.dispose();continue}
+    garment.addAllToScene();
+    for(const mesh of garment.meshes){if(mesh.skeleton)mesh.skeleton=rig}
+    garmentRig.dispose();
+    results.push(item.name+": aplicado correctamente.");
+   }catch(err){results.push(item.name+": error al cargar ("+(err?.message||String(err))+").")}
   }
-  const results = [];
-  say("Buscando casco, guantes, pechera y mochila en el catálogo…");
-  const extraGarments = await findExtraGarments();
-  const garmentsToLoad = [...GARMENTS, ...extraGarments];
-  for (const item of garmentsToLoad) {
-   say("Personaje cargado. Descargando " + item.name + "…");
-   const garment = await BABYLON.SceneLoader.LoadAssetContainerAsync(
-    "",
-    BASE + item.path,
-    scene,
-    "",
-    ".glb"
-   );
-   const garmentSkeletons = garment.skeletons;
-   if (!garmentSkeletons.length) {
-    results.push(item.name + ": no contiene esqueleto.");
-    garment.dispose();
-    continue;
-   }
-   const garmentRig = garmentSkeletons[0];
-   const garmentNames = boneNames(garmentRig);
-   const sameCount = garmentRig.bones.length === playerRig.bones.length;
-   const sameNames = sameCount && garmentNames.every(
-    (name, i) => name === playerNames[i]
-   );
-   if (!sameCount || !sameNames) {
-    results.push(
-     item.name + ": NO compatible (" +
-     garmentRig.bones.length + " huesos; personaje " +
-     playerRig.bones.length + ")."
-    );
-    garment.dispose();
-    continue;
-   }
-   garment.addAllToScene();
-   for (const mesh of garment.meshes) {
-    if (mesh.skeleton) mesh.skeleton = playerRig;
-   }
-   garmentRig.dispose();
-   results.push(item.name + ": compatible y colocado correctamente.");
+  const missing=Object.keys(CATEGORY_RULES).filter(k=>!selects[k].value);
+  say((results.length&&results.every(x=>x.includes("aplicado correctamente"))&&!missing.length?"¡CONJUNTO APLICADO!":"RESULTADO DEL CONJUNTO")+
+   "\n\nEsqueleto del personaje: "+rig.bones.length+" huesos.\n"+
+   "Pose: "+(standing?standing.name:"pose predeterminada")+"\n"+
+   (results.join("\n")||"No hay prendas seleccionadas.")+
+   (missing.length?"\n\nCategorías sin selección: "+missing.map(k=>CATEGORY_RULES[k].label).join(", "):""));
+  const meshes=scene.meshes.filter(m=>m.getTotalVertices&&m.getTotalVertices()>0);
+  if(meshes.length){
+   const bounds=meshes.reduce((a,m)=>{const b=m.getBoundingInfo().boundingBox;a.min=BABYLON.Vector3.Minimize(a.min,b.minimumWorld);a.max=BABYLON.Vector3.Maximize(a.max,b.maximumWorld);return a},{min:new BABYLON.Vector3(Infinity,Infinity,Infinity),max:new BABYLON.Vector3(-Infinity,-Infinity,-Infinity)});
+   camera.setTarget(bounds.min.add(bounds.max).scale(.5));
   }
-
-  say(
-   (results.every(line => line.includes("compatible y colocado correctamente"))
-    ? "¡PRUEBA SUPERADA! Todas las prendas se han vinculado al personaje.\\n\\n"
-    : "RESULTADO DE COMPATIBILIDAD\\n\\n")
-   + "Esqueleto del personaje: " + playerRig.bones.length + " huesos.\\n"
-   + (standingAnimation ? "Pose aplicada: " + standingAnimation.name : "Animaciones disponibles: " + (animationNames.join(", ") || "ninguna")) + "\\n"
-   + results.join("\\n")
-  );
-  const all=scene.meshes.filter(m=>m.getTotalVertices && m.getTotalVertices()>0);
-  if(all.length){const bounds=all.reduce((acc,m)=>{const b=m.getBoundingInfo().boundingBox;acc.min= BABYLON.Vector3.Minimize(acc.min,b.minimumWorld);acc.max=BABYLON.Vector3.Maximize(acc.max,b.maximumWorld);return acc},{min:new BABYLON.Vector3(Infinity,Infinity,Infinity),max:new BABYLON.Vector3(-Infinity,-Infinity,-Infinity)});camera.setTarget(bounds.min.add(bounds.max).scale(.5))}
   engine.runRenderLoop(()=>{if(scene)scene.render()});
- }catch(error){say("LA PRUEBA NO SE COMPLETÓ.\n"+(error?.message||String(error))+"\n\nPuede deberse a que el CDN bloquee la carga, a un cambio de ruta o a una incompatibilidad del modelo.");}
- finally{reload.disabled=false}
+ }catch(error){say("NO SE PUDO APLICAR EL CONJUNTO.\n"+(error?.message||String(error))+"\n\nComprueba la conexión e inténtalo otra vez.")}
+ finally{applying=false;applyButton.disabled=!catalogReady;resetButton.disabled=!catalogReady}
 }
-reload.addEventListener("click",run);
-run();
+function resetSelection(){
+ for(const category of Object.keys(CATEGORY_RULES)){
+  const items=catalogItems[category];
+  const preferred=items.find(item=>DEFAULT_MATCH[category].test.test(item.id+" "+item.description));
+  selects[category].value=preferred?preferred.path:(items[0]?.path||"");
+ }
+ renderOutfit();
+}
+applyButton.addEventListener("click",renderOutfit);
+resetButton.addEventListener("click",resetSelection);
+for(const select of Object.values(selects))select.addEventListener("change",()=>{applyButton.textContent="APLICAR CAMBIOS";});
+(async()=>{
+ try{await loadCatalog();await renderOutfit()}
+ catch(error){say("No se pudo iniciar el vestidor.\n"+(error?.message||String(error)));catalogCount.textContent="No se pudo cargar el catálogo."}
+})();
 })();
 </script>
 </body>
