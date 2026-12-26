@@ -169,10 +169,19 @@ async function renderOutfit(){
     const garmentRig=garment.skeletons[0],garmentNames=boneNames(garmentRig);
     const compatible=garmentRig.bones.length===rig.bones.length&&garmentNames.every((n,i)=>n===names[i]);
     if(!compatible){results.push(item.name+": no compatible ("+garmentRig.bones.length+" huesos).");garment.dispose();continue}
+    // Mantener el esqueleto y la paleta de bind pose propios de la prenda.
+    // Solo enlazamos sus huesos a los nodos animados del personaje.
+    // Reemplazar mesh.skeleton por el rig del jugador descarta la bind palette
+    // de la ropa y puede estirar o romper las mangas en hombros y codos.
+    let linksValid=true;
+    for(let i=0;i<garmentRig.bones.length;i++){
+     const playerNode=rig.bones[i].getTransformNode();
+     if(!playerNode){linksValid=false;break}
+     garmentRig.bones[i].linkTransformNode(playerNode);
+    }
+    if(!linksValid){results.push(item.name+": no se pudieron enlazar todos los huesos.");garment.dispose();continue}
     garment.addAllToScene();
-    for(const mesh of garment.meshes){if(mesh.skeleton)mesh.skeleton=rig}
-    garmentRig.dispose();
-    results.push(item.name+": aplicado correctamente.");
+    results.push(item.name+": aplicado correctamente (bind pose propia conservada).");
    }catch(err){results.push(item.name+": error al cargar ("+(err?.message||String(err))+").")}
   }
   const missing=Object.keys(CATEGORY_RULES).filter(k=>!selects[k].value);
