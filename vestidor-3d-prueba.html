@@ -520,6 +520,7 @@ async function renderOutfit(){
   if(player.skeletons.length!==1)throw new Error("El personaje no tiene exactamente un esqueleto.");
   const rig=player.skeletons[0],names=boneNames(rig);
   const rootDiagnostics=(player.rootNodes||[]).map(node=>{node.computeWorldMatrix(true);const fmt=v=>[v.x,v.y,v.z].map(n=>Number(n).toFixed(2)).join("/");return node.name+" pos="+fmt(node.position||BABYLON.Vector3.Zero())+" rot="+fmt(node.rotation||BABYLON.Vector3.Zero())+" scale="+fmt(node.scaling||BABYLON.Vector3.One())+" worldPos="+fmt(node.getAbsolutePosition())+" worldRot="+fmt(node.absoluteRotationQuaternion?.toEulerAngles?.()||BABYLON.Vector3.Zero())}).join(" | ");
+  const bodyCalibration=["pelvis","spine1","spine2","spine3","spine4","neck","head","l_hip","l_knee","l_foot","r_hip","r_knee","r_foot"].map(name=>{const bone=rig.bones.find(b=>b.name===name),node=bone?.getTransformNode();if(!node)return name+": sin nodo";node.computeWorldMatrix(true);const p=node.getAbsolutePosition();return name+"="+[p.x,p.y,p.z].map(n=>Number(n).toFixed(2)).join("/")}).join(" | ");
   characterAnimationGroups=player.animationGroups||[];
   const standing=characterAnimationGroups.find(g=>/idle|stand|standing|relax|player.?default/i.test(g.name));
   currentStandingAnimation=standing||null;activeCharacterAnimation=standing||null;animationPaused=false;
@@ -609,7 +610,7 @@ async function renderOutfit(){
    "\n\nEsqueleto del personaje: "+rig.bones.length+" huesos.\n"+
    "Nombres de huesos: "+rig.bones.map(b=>b.name).join(", ")+"\n"+   "Ejes de brazos (calibración): "+armCalibration+"\n"+
    "Pose: "+(standing?standing.name:"pose predeterminada")+"\n"+
-   "Nodos raíz (calibración): "+(rootDiagnostics||"ninguno")+"\n"+
+   "Nodos raíz (calibración): "+(rootDiagnostics||"ninguno")+"\n"+   "Eje corporal (calibración): "+bodyCalibration+"\n"+
    "Animaciones disponibles en el modelo: "+((player.animationGroups||[]).map(g=>g.name).join(", ")||"ninguna")+".\n"+
    "Mallas del personaje: "+playerMeshDiagnostics(player).join(" | ")+"\n"+
    "Regiones ocultadas por las prendas: "+(hiddenMeshes.join(", ")||"ninguna")+"\n"+
