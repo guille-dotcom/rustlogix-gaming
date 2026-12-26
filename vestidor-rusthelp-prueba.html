@@ -3,27 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RustLogix · Prueba RustHelp</title>
+<title>RustLogix · Vestidor 3D</title>
 <style>
-:root{color-scheme:dark;--bg:#090d12;--panel:#121a23;--line:#273442;--lime:#d9ff38;--muted:#a8b4c0}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef3f8;font-family:Arial,sans-serif}
-main{max-width:1400px;margin:auto;padding:24px 18px 50px}
-header{padding:12px 0 18px;border-bottom:1px solid var(--line)}
-small{color:var(--lime);font-weight:bold;letter-spacing:2px}
-h1{font-size:clamp(27px,4vw,42px);margin:10px 0}
-p{color:var(--muted);line-height:1.6;font-size:14px}
-.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
-a{color:var(--lime)}.link{display:inline-block;padding:11px 14px;background:var(--lime);color:#111;text-decoration:none;font-weight:bold;border-radius:5px;font-size:12px}
-.framebox{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#080b10}
-iframe{display:block;width:100%;height:calc(100vh - 220px);min-height:620px;border:0;background:#080b10}
-.notice{padding:12px 15px;background:var(--panel);border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+:root{color-scheme:dark;--bg:#080b10;--panel:#101720;--panel2:#151f2a;--line:#263442;--red:#e0443e;--text:#f2f5f8;--muted:#9aa8b5}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#202a35 0,transparent 55%),var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
+main{width:min(1500px,100%);margin:auto;padding:28px 22px 36px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:0 0 20px;border-bottom:1px solid var(--line)}
+.brand{font-size:12px;font-weight:800;letter-spacing:2.5px;color:#fff}
+.brand span{color:var(--red)}
+.tag{font-size:10px;letter-spacing:1.8px;color:#ff8b84;border:1px solid #713a3a;border-radius:3px;padding:7px 9px}
+.intro{display:flex;align-items:end;justify-content:space-between;gap:20px;padding:25px 0 20px}
+.eyebrow{font-size:10px;letter-spacing:2px;color:var(--red);font-weight:800}
+h1{font-size:clamp(28px,4vw,43px);line-height:1.05;margin:9px 0 8px;letter-spacing:-1.2px}
+.desc{margin:0;color:var(--muted);font-size:14px;line-height:1.5}
+.open{white-space:nowrap;background:var(--red);color:white;text-decoration:none;padding:12px 15px;border-radius:4px;font-size:11px;font-weight:800;letter-spacing:.7px}
+.open:hover{background:#f0524c}
+.shell{border:1px solid #303d4a;border-radius:7px;overflow:hidden;background:#080b10;box-shadow:0 18px 60px #0008}
+.shellbar{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:linear-gradient(180deg,#18222d,#111923);border-bottom:1px solid var(--line)}
+.shelltitle{font-size:10px;font-weight:800;letter-spacing:1.5px}
+.status{font-size:10px;color:#91a0ad}
+.viewport{height:calc(100vh - 205px);min-height:650px;max-height:1050px;overflow:hidden;position:relative;background:#0b0e13}
+iframe{display:block;width:100%;height:calc(100% + 86px);min-height:736px;border:0;background:#0b0e13;transform:translateY(-86px)}
+.foot{display:flex;justify-content:space-between;gap:15px;padding:12px 2px 0;color:#758391;font-size:10px;line-height:1.5}
+@media(max-width:700px){main{padding:18px 10px 24px}.intro{align-items:flex-start;flex-direction:column}.open{width:100%;text-align:center}.viewport{height:calc(100vh - 205px);min-height:620px}.foot{flex-direction:column;gap:5px}.tag{display:none}}
 </style>
 </head>
 <body>
 <main>
-<header><small>RUSTLOGIX · PRUEBA DE INTEGRACIÓN</small><h1>RustHelp Outfit Builder</h1><p>Estamos probando si RustHelp permite mostrar su vestidor 3D dentro de RustLogix. Esta página es independiente y no modifica el vestidor original ni el Skin Lab experimental.</p></header>
-<div class="bar"><p>Si el visor aparece abajo y puedes interactuar con él, la prueba de iframe funciona.</p><a class="link" href="https://rusthelp.com/es-ES/tools/outfit-builder" target="_blank" rel="noopener noreferrer">ABRIR RUSTHELP EN OTRA PESTAÑA ↗</a></div>
-<div class="framebox"><div class="notice">PRUEBA EN CURSO · Si aparece un mensaje de conexión rechazada o un espacio vacío, el servidor puede estar bloqueando la inserción externa.</div><iframe src="https://rusthelp.com/es-ES/tools/outfit-builder" title="RustHelp Outfit Builder" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  <div class="top"><div class="brand">RUST<span>LOGIX</span></div><div class="tag">HERRAMIENTA · VESTIDOR 3D</div></div>
+  <section class="intro">
+    <div><div class="eyebrow">PERSONALIZA TU SUPERVIVIENTE</div><h1>Vestidor 3D</h1><p class="desc">Combina prendas y equipamiento de Rust y visualiza tu conjunto en 3D.</p></div>
+    <a class="open" href="https://rusthelp.com/es-ES/tools/outfit-builder" target="_blank" rel="noopener noreferrer">ABRIR EN PANTALLA COMPLETA ↗</a>
+  </section>
+  <section class="shell">
+    <div class="shellbar"><div class="shelltitle">RUSTLOGIX <span style="color:#e0443e">/</span> OUTFIT STUDIO</div><div class="status">VISOR 3D EXTERNO INTEGRADO</div></div>
+    <div class="viewport"><iframe src="https://rusthelp.com/es-ES/tools/outfit-builder" title="Vestidor 3D de Rust" allow="fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  </section>
+  <div class="foot"><span>Herramienta 3D integrada para RustLogix.</span><span>El catálogo y el visor se sirven desde RustHelp.</span></div>
 </main>
 </body>
 </html>
