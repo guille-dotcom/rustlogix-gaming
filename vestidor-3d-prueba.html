@@ -432,12 +432,28 @@ async function renderOutfit(){
     garmentRig.prepare(true);
     rig.prepare(true);
     garment.addAllToScene();
+    // Las skins de guantes pueden incluir una copia de la malla de manos.
+    // Compartir el material original del jugador evita que esa copia pierda
+    // el aspecto aplicado al cuerpo.
+    let gloveHandsMaterialPatched=false;
+    if(item.category==="gloves"){
+     const playerHands=player.meshes.find(m=>String(m.name||"").toLowerCase().startsWith("hands/"));
+     if(playerHands?.material){
+      for(const mesh of garment.meshes){
+       if(String(mesh.name||"").toLowerCase().includes("playermodelhands_male")){
+        mesh.material=playerHands.material;
+        gloveHandsMaterialPatched=true;
+       }
+      }
+     }
+    }
     const meshInfo=garmentMeshDiagnostics(garment,garmentRig);
     const selectedCatalogItem=catalogItems[item.category]?.find(x=>x.path===item.path);
     const declaredRegions=selectedCatalogItem?.coverage?.hiddenPlayerRegions||[];
     declaredRegions.forEach(region=>hiddenPlayerRegions.add(String(region).toLowerCase()));
     const coverageInfo=selectedCatalogItem?.coverage? " Cobertura del catálogo: "+JSON.stringify(selectedCatalogItem.coverage):" Cobertura del catálogo: no declarada.";
     results.push(item.name+": aplicado correctamente. Bind pose: "+bindCheck.mismatches+" huesos con diferencias; máximo "+bindCheck.maxDelta.toFixed(4)+" ("+(bindCheck.worstBone||"sin diferencias")+")."+
+     (gloveHandsMaterialPatched?" Material de manos sincronizado con el personaje.":"")+
      coverageInfo+(meshInfo.length?" Mallas: "+meshInfo.join(" | "):" Sin mallas con pesos detectables."));
    }catch(err){results.push(item.name+": error al cargar ("+(err?.message||String(err))+").")}
   }
