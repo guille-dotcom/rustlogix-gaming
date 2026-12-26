@@ -167,10 +167,82 @@ function renderCategoryTabs(){
   categoryTabs.appendChild(button);
  }
 }
+const workshopImageCache=new Map();
+let imageObserver=null;
+function workshopIdFromPath(path){
+ const match=String(path||"").match(/\\/(\\d{5,20})\\/male\\.glb$/);
+ return match?match[1]:"";
+}
+function placeholderFor(category){
+ const fallback=document.createElement("div");
+ fallback.className="skin-placeholder";
+ fallback.textContent=category==="helmet"?"◈":category==="boots"?"⌁":category==="pants"?"▥":category==="gloves"?"✣":category==="backpack"?"▣":category==="chest"?"⬡":"RL";
+ return fallback;
+}
+async function loadWorkshopThumbnail(workshopId){
+ if(!workshopId)return "";
+ if(!workshopImageCache.has(workshopId)){
+  const task=fetch(API+"skin-viewer-image/"+workshopId)
+   .then(response=>response.ok?response.json():null)
+   .then(data=>data?.preview_url||"")
+   .catch(()=> "");
+  workshopImageCache.set(workshopId,task);
+ }
+ return workshopImageCache.get(workshopId);
+}
+function observeThumbnail(placeholder,workshopId,itemName){
+ const load=async()=>{
+  if(placeholder.dataset.loaded==="true")return;
+  placeholder.dataset.loaded="true";
+  const url=await loadWorkshopThumbnail(workshopId);
+  if(!placeholder.isConnected)return;
+  if(!url){
+   placeholder.textContent="SIN FOTO";
+   placeholder.style.fontSize="10px";
+   placeholder.style.letterSpacing="1px";
+   return;
+  }
+  const img=document.createElement("img");
+  img.className="skin-thumb";
+  img.alt=itemName;
+  img.loading="lazy";
+  img.decoding="async";
+  img.src=url;
+  img.onerror=()=>{
+   const fallback=placeholderFor(activeCategory);
+   if(img.isConnected)img.replaceWith(fallback);
+  };
+  placeholder.replaceWith(img);
+ };
+ if(!("IntersectionObserver" in window)){load();return}
+ if(!imageObserver){
+  imageObserver=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(entry.isIntersecting){
+     const node=entry.target;
+     imageObserver.unobserve(node);
+     loadWorkshopThumbnail(node.dataset.workshopId).then(url=>{
+      if(!node.isConnected)return;
+      if(!url){node.textContent="SIN FOTO";node.style.fontSize="10px";return}
+      const img=document.createElement("img");
+      img.className="skin-thumb";img.alt=node.dataset.itemName;img.loading="lazy";img.decoding="async";img.src=url;
+      img.onerror=()=>{if(img.isConnected){const fallback=placeholderFor(node.dataset.category);img.replaceWith(fallback)}};
+      node.replaceWith(img);
+     });
+    }
+   }
+  },{root:skinGrid,rootMargin:"250px 0px"});
+ }
+ placeholder.dataset.workshopId=workshopId;
+ placeholder.dataset.itemName=itemName;
+ placeholder.dataset.category=activeCategory;
+ imageObserver.observe(placeholder);
+}
 function renderSkinCards(){
  const items=catalogItems[activeCategory]||[];
  const query=skinSearch.value.trim().toLowerCase();
  const visible=items.filter(item=>item.id.toLowerCase().includes(query)||item.description.includes(query));
+ if(imageObserver)imageObserver.disconnect();
  skinGrid.innerHTML="";
  if(!visible.length){
   const empty=document.createElement("div");empty.className="catalog-empty";
@@ -181,15 +253,15 @@ function renderSkinCards(){
   const card=document.createElement("button");card.type="button";
   card.className="skin-card"+(selects[activeCategory].value===item.path?" selected":"");
   card.title="Seleccionar "+item.id;
-  const imageUrl=item.imageUrl||"";
-  if(imageUrl){
-   const img=document.createElement("img");img.className="skin-thumb";img.loading="lazy";img.alt=item.id;img.src=imageUrl;
-   img.onerror=()=>{const fallback=document.createElement("div");fallback.className="skin-placeholder";fallback.textContent="3D";img.replaceWith(fallback)};
+  const workshopId=workshopIdFromPath(item.path);
+  if(item.imageUrl){
+   const img=document.createElement("img");img.className="skin-thumb";img.loading="lazy";img.alt=item.id;img.src=item.imageUrl;
+   img.onerror=()=>{const fallback=placeholderFor(activeCategory);if(img.isConnected)img.replaceWith(fallback)};
    card.appendChild(img);
   }else{
-   const fallback=document.createElement("div");fallback.className="skin-placeholder";
-   fallback.textContent=activeCategory==="helmet"?"◈":activeCategory==="boots"?"⌁":activeCategory==="pants"?"▥":activeCategory==="gloves"?"✣":activeCategory==="backpack"?"▣":activeCategory==="chest"?"⬡":"RL";
-   card.appendChild(fallback);
+   const placeholder=placeholderFor(activeCategory);
+   if(workshopId)observeThumbnail(placeholder,workshopId,item.id);
+   card.appendChild(placeholder);
   }
   const name=document.createElement("div");name.className="skin-name";name.textContent=item.id;card.appendChild(name);
   const hint=document.createElement("div");hint.className="skin-hint";hint.textContent=selects[activeCategory].value===item.path?"SELECCIONADA":"PULSA PARA PROBAR";card.appendChild(hint);
