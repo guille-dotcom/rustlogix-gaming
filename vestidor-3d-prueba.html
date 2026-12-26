@@ -142,6 +142,18 @@ function getSelection(){
  }).filter(Boolean);
 }
 function boneNames(skeleton){return skeleton.bones.map(b=>b.name)}
+function compareBindPose(playerRig, garmentRig){
+ let maxDelta=0, worstBone="", mismatches=0;
+ for(let i=0;i<Math.min(playerRig.bones.length,garmentRig.bones.length);i++){
+  const a=playerRig.bones[i].getBindMatrix().asArray();
+  const b=garmentRig.bones[i].getBindMatrix().asArray();
+  let delta=0;
+  for(let j=0;j<Math.min(a.length,b.length);j++)delta=Math.max(delta,Math.abs(a[j]-b[j]));
+  if(delta>maxDelta){maxDelta=delta;worstBone=playerRig.bones[i].name}
+  if(delta>0.001)mismatches++;
+ }
+ return {maxDelta,worstBone,mismatches};
+}
 async function renderOutfit(){
  if(applying)return;
  applying=true;applyButton.disabled=true;resetButton.disabled=true;
@@ -172,6 +184,7 @@ async function renderOutfit(){
     const garment=await BABYLON.SceneLoader.LoadAssetContainerAsync("",ASSET+item.path,scene,"",".glb");
     if(!garment.skeletons.length){results.push(item.name+": no contiene esqueleto.");garment.dispose();continue}
     const garmentRig=garment.skeletons[0],garmentNames=boneNames(garmentRig);
+    const bindCheck=compareBindPose(rig,garmentRig);
     const compatible=garmentRig.bones.length===rig.bones.length&&garmentNames.every((n,i)=>n===names[i]);
     if(!compatible){results.push(item.name+": no compatible ("+garmentRig.bones.length+" huesos).");garment.dispose();continue}
     // Mantener el esqueleto y la paleta de bind pose propios de la prenda.
@@ -186,7 +199,7 @@ async function renderOutfit(){
     }
     if(!linksValid){results.push(item.name+": no se pudieron enlazar todos los huesos.");garment.dispose();continue}
     garment.addAllToScene();
-    results.push(item.name+": aplicado correctamente (bind pose propia conservada).");
+    results.push(item.name+": aplicado correctamente. Bind pose: "+bindCheck.mismatches+" huesos con diferencias; máximo "+bindCheck.maxDelta.toFixed(4)+" ("+(bindCheck.worstBone||"sin diferencias")+").");
    }catch(err){results.push(item.name+": error al cargar ("+(err?.message||String(err))+").")}
   }
   const missing=Object.keys(CATEGORY_RULES).filter(k=>!selects[k].value);
