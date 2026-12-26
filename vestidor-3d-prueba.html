@@ -150,6 +150,10 @@ function configureMotionSelectors(groups,standing){
   :"El modelo no contiene clips de animación. Las opciones que no estén incluidas no se pueden activar todavía.";
 }
 function selectCharacterMotion(type,value){
+ if(type==="animation"&&!value){
+  if(currentStandingAnimation){for(const item of characterAnimationGroups)item.stop();activeCharacterAnimation=currentStandingAnimation;currentStandingAnimation.start(true);animationPaused=false;poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN"}
+  return;
+ }
  const regexes={
   standing:/idle|stand|standing|relax|player.?default/i,
   crouch:/crouch|crouched|duck|squat/i,
