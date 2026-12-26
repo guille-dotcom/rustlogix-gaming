@@ -54,7 +54,7 @@ button:disabled{opacity:.5;cursor:wait}.secondary{background:#273544}.status{fon
  <select id="backpack" disabled></select>
 </div>
 <div class="count" id="catalogCount">Preparando catálogo…</div>
-<div class="actions"><button id="apply" disabled>APLICAR CONJUNTO</button><button id="reset" class="secondary" disabled>RESTABLECER</button><button id="pose" class="secondary" disabled>PAUSAR ANIMACIÓN</button></div>
+<div class="actions"><button id="apply" disabled>APLICAR CONJUNTO</button><button id="remove" class="secondary" disabled>QUITAR PRENDA</button><button id="reset" class="secondary" disabled>RESTABLECER</button><button id="pose" class="secondary" disabled>PAUSAR ANIMACIÓN</button></div>
 <div id="status" class="status">Iniciando motor 3D…</div>
 <p class="note">Arrastra el personaje para girarlo y utiliza la rueda del ratón para acercar o alejar. La selección de prendas se obtiene del catálogo público cargado por el proxy de RustLogix.</p>
 </section>
@@ -97,6 +97,7 @@ const canvas=document.getElementById("renderCanvas");
 const status=document.getElementById("status");
 const applyButton=document.getElementById("apply");
 const resetButton=document.getElementById("reset");
+const removeButton=document.getElementById("remove");
 const poseButton=document.getElementById("pose");
 const catalogCount=document.getElementById("catalogCount");
 const categoryTabs=document.getElementById("categoryTabs");
@@ -465,6 +466,14 @@ function resetSelection(){
  renderOutfit();
 }
 applyButton.addEventListener("click",renderOutfit);
+removeButton.addEventListener("click",()=>{
+  if(!selects[activeCategory]?.value)return;
+  selects[activeCategory].value="";
+  applyButton.textContent="APLICAR CAMBIOS";
+  renderCategoryTabs();
+  renderSkinCards();
+  renderOutfit();
+});
 resetButton.addEventListener("click",resetSelection);
 poseButton.addEventListener("click",()=>{
  if(!currentStandingAnimation)return;
