@@ -162,23 +162,10 @@ function startProceduralWalk(){
  for(const [key,node] of Object.entries(limbs)){
   if(node)walkBase[key]=node.rotationQuaternion?node.rotationQuaternion.clone():BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
  }
- const walkAxes={};
- for(const [key,node] of Object.entries(limbs)){
-  if(!node)continue;
-  node.computeWorldMatrix(true);
-  const parentRotation=node.parent?.getWorldMatrix?.()
-   ? BABYLON.Quaternion.FromRotationMatrix(node.parent.getWorldMatrix())
-   : BABYLON.Quaternion.Identity();
-  const inverseParent=parentRotation.conjugate().normalize();
-  // El paso debe flexionar las articulaciones hacia delante/atrás en el eje
-  // horizontal del personaje, no retorcer la cintura ni los hombros.
-  walkAxes[key]=BABYLON.Vector3.TransformNormal(BABYLON.Axis.X,
-   BABYLON.Matrix.FromQuaternion(inverseParent)).normalize();
- }
  const applySwing=(key,node,angle)=>{
-  if(!node||!walkBase[key]||!walkAxes[key])return;
+  if(!node||!walkBase[key])return;
   node.rotationQuaternion=walkBase[key].multiply(
-   BABYLON.Quaternion.RotationAxis(walkAxes[key],angle)
+   BABYLON.Quaternion.RotationAxis(BABYLON.Axis.X,angle)
   );
  };
  const startedAt=performance.now();
@@ -193,7 +180,7 @@ function startProceduralWalk(){
  activeCharacterAnimation=currentStandingAnimation;animationPaused=false;
  poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN";
  poseSelect.value="standing";motionSelect.value="walk";
- motionHint.textContent="CAMINAR — flexión de piernas y balanceo natural de brazos, sin torsión de cintura ni hombros.";
+ motionHint.textContent="CAMINAR — movimiento procedural de prueba.";
  return true;
 }
 function applyProceduralArmsPose(){
