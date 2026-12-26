@@ -15,7 +15,7 @@ main{max-width:1440px;margin:auto;padding:24px}header{padding-bottom:16px;border
 .controls{display:grid;gap:12px}.field label{display:block;font-size:11px;color:#aab8c5;margin:0 0 6px}
 select{width:100%;background:#0b121a;color:#eef3f7;border:1px solid #344454;border-radius:4px;padding:11px 9px;font-size:12px;outline:none}
 .catalog-toolbar{display:grid;gap:10px;margin-bottom:12px}
-.category-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.category-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.category-group-title{grid-column:1/-1;margin:10px 0 0;padding:7px 2px 4px;border-bottom:1px solid var(--line);font-size:9px;font-weight:900;letter-spacing:1.5px;color:#e0443e}.category-group-title:first-child{margin-top:0}
 .category-tab{background:#172330;border:1px solid #344454;color:#b8c5d1;text-align:left;font-size:10px;padding:10px 8px}
 .category-tab.active{background:#3a2024;border-color:var(--red);color:#fff}
 #skinSearch{width:100%;background:#0b121a;color:#eef3f7;border:1px solid #344454;border-radius:4px;padding:11px;font-size:12px;outline:none}
@@ -300,8 +300,17 @@ function makeCatalogItems(catalog){
   const paths=[];pathsIn(entry,paths);
   const uniquePaths=[...new Set(paths)];
   if(!uniquePaths.length)continue;
-  // Cada modelo wearable se asigna a una sola categoría para evitar duplicados.
-  const category=Object.entries(CATEGORY_RULES).find(([name,rule])=>name!=="other"&&rule.test.test(desc)&&!rule.exclude.test(desc))?.[0]||"other";
+  // Reglas específicas por zona corporal: prevalecen sobre las coincidencias genéricas.
+  let category="";
+  if(/christmas[._ -]*hide|hide[._ -]*christmas/i.test(desc)){
+   category="hoodie";
+  }else if(/wood(?:en)?[._ -]*(?:leg|legs|pants|kilt)|(?:leg|legs|pants|kilt)[._ -]*wood(?:en)?|wooden[._ -]*(?:armor|armour)[._ -]*(?:leg|legs|pants)|(?:leg|legs|pants)[._ -]*(?:armor|armour)[._ -]*wooden/i.test(desc)){
+   category="legArmor";
+  }else if(/wood(?:en)?[._ -]*(?:torso|chest|body)|(?:torso|chest|body)[._ -]*wood(?:en)?|wooden[._ -]*(?:armor|armour)[._ -]*(?:torso|chest|body)|(?:torso|chest|body)[._ -]*(?:armor|armour)[._ -]*wooden/i.test(desc)){
+   category="chest";
+  }else{
+   category=Object.entries(CATEGORY_RULES).find(([name,rule])=>name!=="other"&&rule.test.test(desc)&&!rule.exclude.test(desc))?.[0]||"other";
+  }
   const rule=CATEGORY_RULES[category];
   const score=(rule.prefer.test(desc)?100:0)+(key.toLowerCase().includes("-")?2:0);
   for(let i=0;i<uniquePaths.length;i++){
@@ -326,14 +335,29 @@ function findImageUrl(value,depth=0,seen=new Set()){
  }
  return "";
 }
+const BODY_CATEGORY_GROUPS = [
+ {label:"CABEZA Y CARA",categories:["helmet","headwear","facewear"]},
+ {label:"TORSO",categories:["hoodie","jacket","chest","shirt","vest","hazmat","costume"]},
+ {label:"PIERNAS",categories:["pants","legArmor","skirt","underwear"]},
+ {label:"MANOS Y PIES",categories:["gloves","boots"]},
+ {label:"CUELLO Y ESPALDA",categories:["neckwear","backpack"]},
+ {label:"OTROS",categories:["other"]}
+];
 function renderCategoryTabs(){
  categoryTabs.innerHTML="";
- for(const [key,rule] of Object.entries(CATEGORY_RULES)){
-  const button=document.createElement("button");
-  button.type="button";button.className="category-tab"+(key===activeCategory?" active":"");
-  button.textContent=rule.label.toUpperCase()+" · "+(catalogItems[key]?.length||0);
-  button.addEventListener("click",()=>{activeCategory=key;renderCategoryTabs();renderSkinCards()});
-  categoryTabs.appendChild(button);
+ for(const group of BODY_CATEGORY_GROUPS){
+  const heading=document.createElement("div");
+  heading.className="category-group-title";
+  heading.textContent=group.label;
+  categoryTabs.appendChild(heading);
+  for(const key of group.categories){
+   const rule=CATEGORY_RULES[key];
+   const button=document.createElement("button");
+   button.type="button";button.className="category-tab"+(key===activeCategory?" active":"");
+   button.textContent=rule.label.toUpperCase()+" · "+(catalogItems[key]?.length||0);
+   button.addEventListener("click",()=>{activeCategory=key;renderCategoryTabs();renderSkinCards()});
+   categoryTabs.appendChild(button);
+  }
  }
 }
 const workshopImageCache=new Map();
