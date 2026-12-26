@@ -195,23 +195,17 @@ async function applyProceduralArmsPose(){
  activeCharacterAnimation=null;animationPaused=false;
  poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
  poseSelect.value="arms";motionSelect.value="";
- motionHint.textContent="DIAGNÓSTICO DE BRAZOS — evaluación manual del clip.
-"+
-  "Clip standing: "+(currentStandingAnimation?.name||"no encontrado")+".
-"+
-  "Fotograma evaluado: "+sampleFrame+".
-"+
-  "Nodos de brazos que cambiaron: "+(changes.join(", ")||"ninguno")+".
-"+
-  "Objetivos del clip que coinciden con los nodos del esqueleto: "+identityMatches+".
-"+
-  "Objetivos con nombre coincidente pero distinto nodo: "+(identityMismatches.join(", ")||"ninguno")+".
-"+
-  "Pistas de brazos: "+(armTargets.join(" | ")||"ninguna")+".
-"+
-  "Rotaciones antes: "+names.map(n=>n+"="+before[n]).join(" ; ")+"
-"+
-  "Rotaciones después: "+names.map(n=>n+"="+after[n]).join(" ; ");
+ motionHint.textContent=[
+  "DIAGNÓSTICO DE BRAZOS — evaluación manual del clip.",
+  "Clip standing: "+(currentStandingAnimation?.name||"no encontrado")+".",
+  "Fotograma evaluado: "+sampleFrame+".",
+  "Nodos de brazos que cambiaron: "+(changes.join(", ")||"ninguno")+".",
+  "Objetivos del clip que coinciden con los nodos del esqueleto: "+identityMatches+".",
+  "Objetivos con nombre coincidente pero distinto nodo: "+(identityMismatches.join(", ")||"ninguno")+".",
+  "Pistas de brazos: "+(armTargets.join(" | ")||"ninguna")+".",
+  "Rotaciones antes: "+names.map(n=>n+"="+before[n]).join(" ; "),
+  "Rotaciones después: "+names.map(n=>n+"="+after[n]).join(" ; ")
+ ].join(String.fromCharCode(10));
  return true;
 }
 function selectCharacterMotion(type,value){
