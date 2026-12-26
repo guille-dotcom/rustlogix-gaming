@@ -107,11 +107,9 @@ async function run(){
   }
 
   say(
-   results.every(line => line.includes("compatible y colocado correctamente"))
+   (results.every(line => line.includes("compatible y colocado correctamente"))
     ? "¡PRUEBA SUPERADA! Las dos prendas se han vinculado al personaje.\\n\\n"
-    : "RESULTADO DE COMPATIBILIDAD\\n\\n"
-    + results.join("\\n")
-    + "\\n\\n",
+    : "RESULTADO DE COMPATIBILIDAD\\n\\n")
    + "Esqueleto del personaje: " + playerRig.bones.length + " huesos.\\n"
    + results.join("\\n")
   );
