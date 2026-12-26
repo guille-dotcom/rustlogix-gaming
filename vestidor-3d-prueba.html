@@ -153,41 +153,64 @@ function stopProceduralWalk(){
 function startProceduralWalk(){
  if(!scene||!armPoseNodes){motionHint.textContent="No se pudo preparar el esqueleto para caminar.";return false}
  stopProceduralWalk();
+ // Detener todos los clips: ningún clip de pie debe sobrescribir el ciclo procedural.
  for(const group of characterAnimationGroups)group.stop();
- if(currentStandingAnimation){currentStandingAnimation.start(true);scene.render();currentStandingAnimation.stop()}
  const nodeFor=name=>armPoseNodes[name]||null;
  const limbs={
   leftHip:nodeFor("l_hip"),rightHip:nodeFor("r_hip"),
   leftKnee:nodeFor("l_knee"),rightKnee:nodeFor("r_knee"),
-  leftArm:nodeFor("l_upperarm"),rightArm:nodeFor("r_upperarm")
+  leftFoot:nodeFor("l_foot"),rightFoot:nodeFor("r_foot"),
+  leftArm:nodeFor("l_upperarm"),rightArm:nodeFor("r_upperarm"),
+  pelvis:nodeFor("pelvis")
  };
  if(!limbs.leftHip||!limbs.rightHip||!limbs.leftKnee||!limbs.rightKnee){
   motionHint.textContent="No se encontraron los huesos necesarios para caminar.";return false
  }
  const rotationOf=node=>node.rotationQuaternion?node.rotationQuaternion.clone():BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
+ const lateral=limbs.rightHip.getAbsolutePosition().subtract(limbs.leftHip.getAbsolutePosition()).normalize();
+ if(lateral.lengthSquared()<0.5){
+  motionHint.textContent="No se pudo calcular el eje lateral de las caderas.";return false
+ }
+ const localAxis=node=>{
+  node.computeWorldMatrix(true);
+  const worldQ=node.absoluteRotationQuaternion||BABYLON.Quaternion.FromRotationMatrix(node.getWorldMatrix());
+  return BABYLON.Vector3.TransformNormal(lateral,BABYLON.Matrix.FromQuaternion(worldQ.conjugate())).normalize();
+ };
  walkBase={};
- for(const [key,node] of Object.entries(limbs))if(node)walkBase[key]=rotationOf(node);
- const applySwing=(key,node,angle)=>{
-  if(!node||!walkBase[key])return;
-  node.rotationQuaternion=walkBase[key].multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.X,angle));
+ const axes={};
+ for(const [key,node] of Object.entries(limbs)){
+  if(!node)continue;
+  walkBase[key]=rotationOf(node);
+  axes[key]=localAxis(node);
+ }
+ const apply=(key,angle)=>{
+  const node=limbs[key],base=walkBase[key],axis=axes[key];
+  if(!node||!base||!axis)return;
+  node.rotationQuaternion=base.multiply(BABYLON.Quaternion.RotationAxis(axis,angle));
   node.computeWorldMatrix(true);
  };
  const startedAt=performance.now();
  walkObserver=scene.onBeforeRenderObservable.add(()=>{
   if(animationPaused)return;
-  const phase=(performance.now()-startedAt)*0.001*Math.PI*2*0.95;
-  const swing=Math.sin(phase),opposite=Math.sin(phase+Math.PI);
-  applySwing("leftHip",limbs.leftHip,swing*0.42);
-  applySwing("rightHip",limbs.rightHip,opposite*0.42);
-  applySwing("leftKnee",limbs.leftKnee,Math.max(0,-swing)*0.82);
-  applySwing("rightKnee",limbs.rightKnee,Math.max(0,-opposite)*0.82);
-  applySwing("leftArm",limbs.leftArm,-swing*0.28);
-  applySwing("rightArm",limbs.rightArm,-opposite*0.28);
+  const phase=(performance.now()-startedAt)*0.001*Math.PI*2*0.72;
+  const left=Math.sin(phase),right=-left;
+  // Alternancia de zancada: cadera adelante/atrás, rodilla flexiona en el retorno.
+  apply("leftHip",left*0.48);
+  apply("rightHip",right*0.48);
+  apply("leftKnee",Math.max(0,-left)*0.92);
+  apply("rightKnee",Math.max(0,-right)*0.92);
+  // Punta del pie acompaña el levantamiento y el apoyo.
+  apply("leftFoot",Math.max(0,-left)*0.22-Math.max(0,left)*0.12);
+  apply("rightFoot",Math.max(0,-right)*0.22-Math.max(0,right)*0.12);
+  // Balanceo contrario de brazos para equilibrar la marcha.
+  apply("leftArm",-left*0.24);
+  apply("rightArm",-right*0.24);
  });
- activeCharacterAnimation=null;animationPaused=false;
- poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
+ activeCharacterAnimation={pause:()=>{animationPaused=true},start:()=>{animationPaused=false}};
+ animationPaused=false;
+ poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN";
  poseSelect.value="standing";motionSelect.value="walk";
- motionHint.textContent="CAMINAR — movimiento procedural activo.";
+ motionHint.textContent="CAMINAR — pasos alternados con eje lateral de articulaciones.";
  return true;
 }
 function applyProceduralArmsPose(){
