@@ -184,10 +184,15 @@ function applyProceduralArmsPose(){
  };
  const lShoulder=armPoseNodes.l_upperarm.getAbsolutePosition();
  const rShoulder=armPoseNodes.r_upperarm.getAbsolutePosition();
- const lElbow=new BABYLON.Vector3(lShoulder.x+.09,lShoulder.y-.17,-.20);
- const rElbow=new BABYLON.Vector3(rShoulder.x-.09,rShoulder.y-.17,-.20);
- const lWrist=new BABYLON.Vector3(.105,1.27,-.25);
- const rWrist=new BABYLON.Vector3(-.105,1.27,-.25);
+ // Los codos permanecen hacia el exterior; los antebrazos vuelven hacia
+ // el centro del pecho, cruzándose delante del torso.
+ const centerX=(lShoulder.x+rShoulder.x)/2;
+ const chestY=(lShoulder.y+rShoulder.y)/2;
+ const frontZ=Math.min(lShoulder.z,rShoulder.z)-.17;
+ const lElbow=new BABYLON.Vector3(centerX-.30,chestY-.18,lShoulder.z-.01);
+ const rElbow=new BABYLON.Vector3(centerX+.30,chestY-.18,rShoulder.z-.01);
+ const lWrist=new BABYLON.Vector3(centerX+.055,chestY-.13,frontZ-.015);
+ const rWrist=new BABYLON.Vector3(centerX-.055,chestY-.10,frontZ+.015);
  if(!rotateSegmentToward("l_upperarm","l_forearm",lElbow.subtract(lShoulder))||
     !rotateSegmentToward("r_upperarm","r_forearm",rElbow.subtract(rShoulder))){
   motionHint.textContent="No se pudieron orientar los brazos con el esqueleto actual.";return false;
