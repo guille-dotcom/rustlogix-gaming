@@ -115,7 +115,7 @@ function fillSelect(category,items){
  select.innerHTML="";
  const empty=document.createElement("option");empty.value="";empty.textContent="— Sin seleccionar —";select.appendChild(empty);
  items.forEach(item=>{const option=document.createElement("option");option.value=item.path;option.textContent=item.id;select.appendChild(option)});
- const preferred=items.find(item=>DEFAULT_MATCH[category].test.test(item.id+" "+item.description));
+ const preferred=items.find(item=>DEFAULT_MATCH[category].test(item.id+" "+item.description));
  select.value=preferred?preferred.path:(items[0]?.path||"");
  select.disabled=items.length===0;
  if(!items.length){empty.textContent="No hay prendas disponibles";}
@@ -193,7 +193,7 @@ async function renderOutfit(){
 function resetSelection(){
  for(const category of Object.keys(CATEGORY_RULES)){
   const items=catalogItems[category];
-  const preferred=items.find(item=>DEFAULT_MATCH[category].test.test(item.id+" "+item.description));
+  const preferred=items.find(item=>DEFAULT_MATCH[category].test(item.id+" "+item.description));
   selects[category].value=preferred?preferred.path:(items[0]?.path||"");
  }
  renderOutfit();
