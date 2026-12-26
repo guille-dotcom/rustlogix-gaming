@@ -273,8 +273,9 @@ function renderSkinCards(){
   card.addEventListener("click",()=>{
    selects[activeCategory].value=item.path;
    // Chaqueta y pechera comparten el espacio de torso en Rust.
-   if(activeCategory==="jacket")selects.chest.value="";
-   if(activeCategory==="chest")selects.jacket.value="";
+   if(activeCategory==="jacket"){selects.chest.value="";selects.shirt.value="";}
+   if(activeCategory==="chest"){selects.jacket.value="";selects.shirt.value="";}
+   if(activeCategory==="hoodie")selects.shirt.value="";
    renderCategoryTabs();
    renderSkinCards();
    applyButton.textContent="APLICAR CAMBIOS";
@@ -289,8 +290,9 @@ function fillSelect(category,items){
  select.innerHTML="";
  const empty=document.createElement("option");empty.value="";empty.textContent="— Sin seleccionar —";select.appendChild(empty);
  items.forEach(item=>{const option=document.createElement("option");option.value=item.path;option.textContent=item.id;select.appendChild(option)});
- const preferred=items.find(item=>DEFAULT_MATCH[category].test(item.id+" "+item.description));
- select.value=preferred?preferred.path:(items[0]?.path||"");
+ const preferred=category==="shirt"?null:items.find(item=>DEFAULT_MATCH[category].test(item.id+" "+item.description));
+ // Las camisetas se equipan solo cuando el usuario las elige manualmente.
+ select.value=preferred?preferred.path:(category==="shirt"?"":(items[0]?.path||""));
  select.disabled=items.length===0;
  if(!items.length){empty.textContent="No hay prendas disponibles";}
 }
@@ -457,8 +459,8 @@ async function renderOutfit(){
 function resetSelection(){
  for(const category of Object.keys(CATEGORY_RULES)){
   const items=catalogItems[category];
-  const preferred=items.find(item=>DEFAULT_MATCH[category].test(item.id+" "+item.description));
-  selects[category].value=preferred?preferred.path:(items[0]?.path||"");
+  const preferred=category==="shirt"?null:items.find(item=>DEFAULT_MATCH[category].test(item.id+" "+item.description));
+  selects[category].value=preferred?preferred.path:(category==="shirt"?"":(items[0]?.path||""));
  }
  renderOutfit();
 }
