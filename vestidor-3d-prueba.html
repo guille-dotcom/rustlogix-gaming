@@ -155,24 +155,40 @@ function applyProceduralArmsPose(){
  for(const group of characterAnimationGroups)group.stop();
  const worldRotation=node=>{
   node.computeWorldMatrix(true);
+  if(typeof node.getAbsoluteRotationQuaternion==="function")return node.getAbsoluteRotationQuaternion().clone();
   const m=node.getWorldMatrix();
   const scale=new BABYLON.Vector3(),rotation=new BABYLON.Quaternion(),translation=new BABYLON.Vector3();
   m.decompose(scale,rotation,translation);
   return rotation;
  };
+ const quaternionFromTo=(from,to)=>{
+  const a=from.normalize(),b=to.normalize();
+  const dot=BABYLON.Vector3.Dot(a,b);
+  if(dot<-0.999999){
+   let axis=BABYLON.Vector3.Cross(a,BABYLON.Axis.X);
+   if(axis.lengthSquared()<1e-8)axis=BABYLON.Vector3.Cross(a,BABYLON.Axis.Y);
+   axis.normalize();
+   return BABYLON.Quaternion.RotationAxis(axis,Math.PI);
+  }
+  const cross=BABYLON.Vector3.Cross(a,b);
+  return new BABYLON.Quaternion(cross.x,cross.y,cross.z,1+dot).normalize();
+ };
+ const refreshRig=()=>{
+  for(const node of Object.values(armPoseNodes))node.computeWorldMatrix(true);
+  for(const node of scene.transformNodes||[])node.computeWorldMatrix(true);
+  for(const mesh of scene.meshes||[])mesh.computeWorldMatrix(true);
+ };
  const setWorldDirection=(node,child,currentDirection,targetDirection)=>{
   const parent=node.parent;
   const oldWorld=worldRotation(node);
-  const delta=BABYLON.Quaternion.FromUnitVectorsToRef
-   ? BABYLON.Quaternion.FromUnitVectorsToRef(currentDirection.normalize(),targetDirection.normalize(),new BABYLON.Quaternion())
-   : BABYLON.Quaternion.FromUnitVectors(currentDirection.normalize(),targetDirection.normalize());
-  const newWorld=delta.multiply(oldWorld);
-  const parentWorld=parent?worldRotation(parent):BABYLON.Quaternion.Identity();
-  const local=BABYLON.Quaternion.Inverse(parentWorld).multiply(newWorld);
-  node.rotationQuaternion=local;
-  node.rotation.set(0,0,0);
-  node.computeWorldMatrix(true);
-  scene.meshes.forEach(m=>m.computeWorldMatrix(true));
+  const delta=quaternionFromTo(currentDirection,targetDirection);
+  const newWorld=delta.multiply(oldWorld).normalize();
+  if(typeof node.setAbsoluteRotationQuaternion==="function")node.setAbsoluteRotationQuaternion(newWorld);
+  else{
+   const parentWorld=parent?worldRotation(parent):BABYLON.Quaternion.Identity();
+   node.rotationQuaternion=BABYLON.Quaternion.Inverse(parentWorld).multiply(newWorld).normalize();
+  }
+  refreshRig();
  };
  const pos=name=>{const n=armPoseNodes[name];n.computeWorldMatrix(true);return n.getAbsolutePosition().clone()};
  const direction=(a,b)=>pos(b).subtract(pos(a));
