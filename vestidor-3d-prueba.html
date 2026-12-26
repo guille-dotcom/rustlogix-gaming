@@ -109,7 +109,7 @@ let activeCategory="pants";
 const selects=Object.fromEntries(Object.keys(CATEGORY_RULES).map(k=>[k,document.getElementById(k)]));
 let engine=null,scene=null,catalogItems={},catalogReady=false,applying=false;
 let currentStandingAnimation=null,activeCharacterAnimation=null,animationPaused=false,characterAnimationGroups=[];
-let armPoseNodes=null,armPoseBase=null;
+let armPoseNodes=null,armPoseBase=null,walkObserver=null;
 let renderLoopStarted=false;
 function say(s){status.textContent=s}
 function configureMotionSelectors(groups,standing){
@@ -136,19 +136,47 @@ function configureMotionSelectors(groups,standing){
   const group=findGroup(regex);
   const option=document.createElement("option");option.value=value;
   option.textContent=group?label:label+" · no disponible";
-  option.disabled=!group;motionSelect.appendChild(option);
+  option.disabled=!group&&value!=="walk";motionSelect.appendChild(option);
  }
  poseSelect.value=standing?"standing":(poseSelect.options[0]?.value||"");
  motionSelect.value="";
  const available=groups.map(g=>g.name);
  const missing=[];
  if(!findGroup(/crouch|crouched|duck|squat/i))missing.push("agachado");
- // La posición T se restaura desde la pose base original del esqueleto.
- if(!findGroup(/walk|walking/i))missing.push("caminar");
  if(!findGroup(/run|running|sprint/i))missing.push("correr");
- motionHint.textContent=available.length
-  ?"Animaciones detectadas: "+available.join(", ")+". "+(missing.length?"El modelo no incluye: "+missing.join(", ")+".":"Todas las opciones están disponibles.")
-  :"El modelo no contiene clips de animación. Las opciones que no estén incluidas no se pueden activar todavía.";
+ motionHint.textContent=(available.length?"Animaciones detectadas: "+available.join(", ")+". ":"")+
+  "Caminar se generará mediante movimiento procedural.";
+}
+function stopProceduralWalk(){
+ if(walkObserver&&scene){scene.onBeforeRenderObservable.remove(walkObserver);walkObserver=null}
+}
+function startProceduralWalk(){
+ if(!scene||!armPoseNodes){motionHint.textContent="No se pudo preparar el esqueleto para caminar.";return false}
+ stopProceduralWalk();
+ for(const group of characterAnimationGroups)group.stop();
+ if(currentStandingAnimation)currentStandingAnimation.start(true);
+ const nodeFor=name=>armPoseNodes[name]||null;
+ const limbs={leftHip:nodeFor("l_hip"),rightHip:nodeFor("r_hip"),leftKnee:nodeFor("l_knee"),rightKnee:nodeFor("r_knee"),leftArm:nodeFor("l_upperarm"),rightArm:nodeFor("r_upperarm")};
+ if(!limbs.leftHip||!limbs.rightHip||!limbs.leftKnee||!limbs.rightKnee){if(currentStandingAnimation)currentStandingAnimation.stop();motionHint.textContent="No se encontraron los huesos necesarios para caminar.";return false}
+ const applySwing=(node,angle)=>{
+  if(!node)return;
+  const base=node.rotationQuaternion?node.rotationQuaternion.clone():BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
+  node.rotationQuaternion=base.multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.X,angle));
+ };
+ const startedAt=performance.now();
+ walkObserver=scene.onBeforeRenderObservable.add(()=>{
+  if(animationPaused)return;
+  const phase=(performance.now()-startedAt)*0.001*Math.PI*2*1.15;
+  const swing=Math.sin(phase)*0.48,opposite=Math.sin(phase+Math.PI)*0.48;
+  applySwing(limbs.leftHip,swing);applySwing(limbs.rightHip,opposite);
+  applySwing(limbs.leftKnee,Math.max(0,-swing)*0.95);applySwing(limbs.rightKnee,Math.max(0,-opposite)*0.95);
+  applySwing(limbs.leftArm,-swing*0.62);applySwing(limbs.rightArm,-opposite*0.62);
+ });
+ activeCharacterAnimation=currentStandingAnimation;animationPaused=false;
+ poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN";
+ poseSelect.value="standing";motionSelect.value="walk";
+ motionHint.textContent="CAMINAR — movimiento procedural en el sitio.";
+ return true;
 }
 function applyProceduralArmsPose(){
  if(!armPoseNodes||!armPoseBase){motionHint.textContent="No se pudo preparar el esqueleto.";return false}
@@ -169,6 +197,8 @@ function applyProceduralArmsPose(){
  return true;
 }
 function selectCharacterMotion(type,value){
+ if(type==="animation"&&value==="walk"){startProceduralWalk();return}
+ stopProceduralWalk();
  if(type==="pose"&&value==="tpose"){
   const tPoseGroup=characterAnimationGroups.find(g=>/t.?pose/i.test(g.name));
   if(!tPoseGroup){motionHint.textContent="El modelo no incluye un clip de posición T.";return}
