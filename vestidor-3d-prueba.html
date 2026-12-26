@@ -291,9 +291,9 @@ function fillSelect(category,items){
  select.innerHTML="";
  const empty=document.createElement("option");empty.value="";empty.textContent="— Sin seleccionar —";select.appendChild(empty);
  items.forEach(item=>{const option=document.createElement("option");option.value=item.path;option.textContent=item.id;select.appendChild(option)});
- const preferred=category==="shirt"?null:items.find(item=>DEFAULT_MATCH[category].test(item.id+" "+item.description));
- // Las camisetas se equipan solo cuando el usuario las elige manualmente.
- select.value=preferred?preferred.path:(category==="shirt"?"":(items[0]?.path||""));
+ // El vestidor siempre comienza sin prendas equipadas.
+ // El usuario elige manualmente cada skin desde el catálogo.
+ select.value="";
  select.disabled=items.length===0;
  if(!items.length){empty.textContent="No hay prendas disponibles";}
 }
@@ -483,11 +483,11 @@ async function renderOutfit(){
  finally{applying=false;applyButton.disabled=!catalogReady;resetButton.disabled=!catalogReady}
 }
 function resetSelection(){
- for(const category of Object.keys(CATEGORY_RULES)){
-  const items=catalogItems[category];
-  const preferred=category==="shirt"?null:items.find(item=>DEFAULT_MATCH[category].test(item.id+" "+item.description));
-  selects[category].value=preferred?preferred.path:(category==="shirt"?"":(items[0]?.path||""));
- }
+ // Restablecer significa volver al personaje base, completamente sin ropa.
+ for(const category of Object.keys(CATEGORY_RULES))selects[category].value="";
+ renderCategoryTabs();
+ renderSkinCards();
+ applyButton.textContent="APLICAR CAMBIOS";
  renderOutfit();
 }
 applyButton.addEventListener("click",renderOutfit);
