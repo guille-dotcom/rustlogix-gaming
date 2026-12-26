@@ -217,6 +217,18 @@ function applyProceduralArmsPose(){
   aimChildAtWorldDirection(upper,fore,elbow.subtract(shoulder));
   const actualElbowAfterUpper=pos(prefix+"_forearm");
   aimChildAtWorldDirection(fore,hand,wrist.subtract(actualElbowAfterUpper));
+  // Diferenciar el apoyo de las manos sin desplazar los brazos:
+  // girar cada mano sobre su eje longitudinal, en sentidos opuestos.
+  const fingerRoots=hand.getChildren().filter(child=>child.position&&child.position.lengthSquared()>1e-8);
+  let fingerAxis=BABYLON.Vector3.Zero();
+  for(const finger of fingerRoots)fingerAxis.addInPlace(finger.position.normalize());
+  if(fingerAxis.lengthSquared()<1e-8)fingerAxis.copyFrom(BABYLON.Axis.X);
+  fingerAxis.normalize();
+  const handBase=armPoseBase[prefix+"_hand"]||BABYLON.Quaternion.Identity();
+  const handTwist=prefix==="l"?.62:-.62;
+  hand.rotationQuaternion=handBase.multiply(BABYLON.Quaternion.RotationAxis(fingerAxis,handTwist));
+  hand.rotation.set(0,0,0);
+  refreshRig();
   const actualElbow=pos(prefix+"_forearm");
   const actualWrist=pos(prefix+"_hand");
   const fmt=v=>[v.x,v.y,v.z].map(n=>n.toFixed(2)).join("/");
