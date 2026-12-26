@@ -182,7 +182,9 @@ function startProceduralWalk(){
   apply("leftHip",left*0.30);apply("rightHip",right*0.30);
   apply("leftKnee",Math.max(0,-left)*0.45);apply("rightKnee",Math.max(0,-right)*0.45);
   apply("leftFoot",Math.max(0,-left)*0.10-Math.max(0,left)*0.06);
-  apply("rightFoot",Math.max(0,-right)*0.10-Math.max(0,right)*0.06);
+  // La orientación base del pie derecho es distinta en este esqueleto;
+  // por ahora se deja estable para evitar que se desvíe durante la zancada.
+  apply("rightFoot",0);
   apply("leftArm",-left*0.32);apply("rightArm",-right*0.32);
  });
  activeCharacterAnimation={pause:()=>{animationPaused=true},start:()=>{animationPaused=false}};
