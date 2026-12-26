@@ -170,7 +170,7 @@ function renderCategoryTabs(){
 const workshopImageCache=new Map();
 let imageObserver=null;
 function workshopIdFromPath(path){
- const match=String(path||"").match(/\\/(\\d{5,20})\\/male\\.glb$/);
+ const match=String(path||"").match(/\/(\d{5,20})\/male\.glb$/);
  return match?match[1]:"";
 }
 function placeholderFor(category){
