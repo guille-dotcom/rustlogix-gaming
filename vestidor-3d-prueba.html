@@ -48,7 +48,7 @@ button:disabled{opacity:.5;cursor:wait}.secondary{background:#273544}.status{fon
 </div>
 <div id="skinGrid" class="skin-grid"><div class="catalog-empty">Cargando skins…</div></div>
 <div class="hidden-selects" id="controls">
- <select id="pants" disabled></select><select id="boots" disabled></select>
+ <select id="pants" disabled></select><select id="legArmor" disabled></select><select id="boots" disabled></select>
  <select id="jacket" disabled></select><select id="hoodie" disabled></select><select id="shirt" disabled></select><select id="helmet" disabled></select>
  <select id="gloves" disabled></select><select id="chest" disabled></select>
  <select id="backpack" disabled></select>
@@ -72,7 +72,8 @@ const ASSET = API + "skin-viewer-asset/";
 const PLAYER = ASSET + "players/male-frank.glb";
 const CATALOG_URL = API + "skin-viewer-catalog";
 const CATEGORY_RULES = {
- pants: {label:"Pantalones", test:/attire\.[a-z0-9_.-]*pants|pants|trousers/i, prefer:/attire\.hide\.pants|hide-pants|pants/i, exclude:/shorts/i},
+ pants: {label:"Pantalones", test:/attire\.[a-z0-9_.-]*pants|pants|trousers/i, prefer:/attire\.hide\.pants|hide-pants|pants/i, exclude:/shorts|metal[._ -]*kilt|roadsign[._ -]*kilt|wood.*(?:armor|armour|pants|kilt)|(?:armor|armour)[._ -]*pants/i},
+  legArmor: {label:"Faldas y armaduras", test:/metal[._ -]*kilt|roadsign[._ -]*kilt|wood.*(?:armor|armour|pants|kilt)|(?:armor|armour)[._ -]*pants/i, prefer:/metal[._ -]*kilt|roadsign[._ -]*kilt|wood.*(?:armor|armour|pants|kilt)/i, exclude:/helmet|gloves|boots|shoes/i},
  boots: {label:"Calzado", test:/attire\.[a-z0-9_.-]*(boots|shoes)|boots|shoes|footwear/i, prefer:/hide\.boots|boots|shoes/i, exclude:/gloves|pants/i},
  jacket: {label:"Chaquetas", test:/jacket|attire\.jacket/i, prefer:/jacket/i, exclude:/hoodie|sweatshirt|sweater|roadsign\.jacket|chestplate|backpack/i},
  hoodie: {label:"Sudaderas", test:/hoodie|sweatshirt|sweater/i, prefer:/hoodie|sweatshirt|sweater/i, exclude:/backpack|pants/i},
