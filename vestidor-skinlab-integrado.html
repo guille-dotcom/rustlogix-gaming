@@ -361,7 +361,18 @@ button:disabled{opacity:.45;cursor:wait}
   });
 
   $("openViewer").addEventListener("click", () => {
-    if (viewerUrl) window.open(viewerUrl, "_blank", "noopener,noreferrer");
+    if (!viewerUrl) return;
+    const frame = $("viewerFrame");
+    const empty = $("viewerEmpty");
+    const external = $("externalViewer");
+    external.href = viewerUrl;
+    external.style.display = "inline-flex";
+    empty.textContent = "Intentando cargar el visor oficial… Si permanece en blanco o aparece un error del navegador, Rust Wiki puede estar bloqueando la inserción en otras páginas.";
+    frame.style.display = "block";
+    frame.src = viewerUrl;
+    empty.style.display = "block";
+    frame.addEventListener("load", () => { empty.style.display = "none"; }, {once:true});
+    $("viewerWrap").scrollIntoView({behavior:"smooth",block:"start"});
   });
 
   loadCatalog();
