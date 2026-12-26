@@ -151,81 +151,46 @@ function configureMotionSelectors(groups,standing){
   :"El modelo no contiene clips de animación. Las opciones que no estén incluidas no se pueden activar todavía.";
 }
 async function applyProceduralArmsPose(){
- if(!armPoseNodes||!armPoseBase){motionHint.textContent="No se pudo preparar el esqueleto para la pose de brazos cruzados.";return false}
+ if(!armPoseNodes||!armPoseBase){motionHint.textContent="No se pudo preparar el esqueleto para el diagnóstico.";return false}
+ // Diagnóstico sin alterar la postura: comprobar si standing anima los nodos
+ // transform de los brazos o si apunta a otros objetos del esqueleto.
  for(const group of characterAnimationGroups)group.stop();
- // Primero dejar que Babylon evalúe realmente el clip de pie en el render.
- // Capturar los huesos antes de este paso devuelve la T-pose del GLB.
+ const names=["l_clavicle","l_upperarm","l_forearm","l_hand","r_clavicle","r_upperarm","r_forearm","r_hand"];
+ const snapshot=()=>{
+  const out={};
+  for(const name of names){
+   const node=armPoseNodes[name];
+   if(!node){out[name]="sin nodo";continue}
+   const q=node.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
+   out[name]=[q.x,q.y,q.z,q.w].map(v=>Number(v).toFixed(4)).join("/");
+  }
+  return out;
+ };
+ const before=snapshot();
  if(currentStandingAnimation){
   currentStandingAnimation.start(true);
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   currentStandingAnimation.pause();
-  for(const [name,node] of Object.entries(armPoseNodes)){
-   armPoseBase[name]=node.rotationQuaternion
-    ?node.rotationQuaternion.clone()
-    :BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
-  }
- }else{
-  for(const [name,node] of Object.entries(armPoseNodes)){
-   const base=armPoseBase[name];
-   if(base){node.rotationQuaternion=base.clone();node.rotation=BABYLON.Vector3.Zero()}
-  }
  }
- scene?.meshes?.forEach(mesh=>mesh.computeWorldMatrix(true));
- const rotateSegmentToward=(parentName,childName,targetDirection)=>{
-  const node=armPoseNodes[parentName],child=armPoseNodes[childName];
-  if(!node||!child||!node.parent)return false;
-  node.computeWorldMatrix(true);child.computeWorldMatrix(true);
-  // Convertir ambas direcciones al espacio local del padre. Así evitamos
-  // mezclar ejes globales con las rotaciones particulares del esqueleto.
-  const parentWorld=node.parent.getWorldMatrix();
-  const inverseParent=BABYLON.Matrix.Invert(parentWorld);
-  const origin=node.getAbsolutePosition(),end=child.getAbsolutePosition();
-  const currentWorld=end.subtract(origin);
-  if(currentWorld.lengthSquared()<1e-8||targetDirection.lengthSquared()<1e-8)return false;
-  const currentLocal=BABYLON.Vector3.TransformNormal(currentWorld,inverseParent);
-  const targetLocal=BABYLON.Vector3.TransformNormal(targetDirection,inverseParent);
-  if(currentLocal.lengthSquared()<1e-8||targetLocal.lengthSquared()<1e-8)return false;
-  currentLocal.normalize();targetLocal.normalize();
-  const dot=BABYLON.Scalar.Clamp(BABYLON.Vector3.Dot(currentLocal,targetLocal),-1,1);
-  if(dot>.99999)return true;
-  let axis=BABYLON.Vector3.Cross(currentLocal,targetLocal);
-  if(axis.lengthSquared()<1e-8){
-   axis=BABYLON.Vector3.Cross(currentLocal,new BABYLON.Vector3(0,0,1));
-   if(axis.lengthSquared()<1e-8)axis=BABYLON.Vector3.Cross(currentLocal,new BABYLON.Vector3(0,1,0));
-  }
-  axis.normalize();
-  const localDelta=BABYLON.Quaternion.RotationAxis(axis,Math.acos(dot));
-  const base=armPoseBase[parentName]||BABYLON.Quaternion.Identity();
-  node.rotationQuaternion=localDelta.multiply(base).normalize();
-  node.rotation=BABYLON.Vector3.Zero();
-  node.computeWorldMatrix(true);child.computeWorldMatrix(true);
-  return true;
- };
- const lShoulder=armPoseNodes.l_upperarm.getAbsolutePosition();
- const rShoulder=armPoseNodes.r_upperarm.getAbsolutePosition();
- // Los codos permanecen hacia el exterior; los antebrazos vuelven hacia
- // el centro del pecho, cruzándose delante del torso.
- const centerX=(lShoulder.x+rShoulder.x)/2;
- const chestY=(lShoulder.y+rShoulder.y)/2;
- const frontZ=Math.min(lShoulder.z,rShoulder.z)-.17;
- const lElbow=new BABYLON.Vector3(centerX-.30,chestY-.18,lShoulder.z-.01);
- const rElbow=new BABYLON.Vector3(centerX+.30,chestY-.18,rShoulder.z-.01);
- const lWrist=new BABYLON.Vector3(centerX+.055,chestY-.13,frontZ-.015);
- const rWrist=new BABYLON.Vector3(centerX-.055,chestY-.10,frontZ+.015);
- if(!rotateSegmentToward("l_upperarm","l_forearm",lElbow.subtract(lShoulder))||
-    !rotateSegmentToward("r_upperarm","r_forearm",rElbow.subtract(rShoulder))){
-  motionHint.textContent="No se pudieron orientar los brazos con el esqueleto actual.";return false;
- }
- const lElbowNow=armPoseNodes.l_forearm.getAbsolutePosition();
- const rElbowNow=armPoseNodes.r_forearm.getAbsolutePosition();
- if(!rotateSegmentToward("l_forearm","l_hand",lWrist.subtract(lElbowNow))||
-    !rotateSegmentToward("r_forearm","r_hand",rWrist.subtract(rElbowNow))){
-  motionHint.textContent="No se pudieron orientar los antebrazos con el esqueleto actual.";return false;
- }
+ const after=snapshot();
+ const changes=names.filter(name=>before[name]!==after[name]);
+ const targets=(currentStandingAnimation?.targetedAnimations||[]).map(item=>{
+  const target=item.target,animation=item.animation;
+  const targetName=target?.name||target?.id||"(sin nombre)";
+  const targetType=target?.getClassName?.()||target?.constructor?.name||typeof target;
+  return targetName+" ["+targetType+"."+((animation?.targetProperty)||"?")+"]";
+ });
+ const armTargets=targets.filter(line=>/l_clavicle|l_upperarm|l_forearm|l_hand|r_clavicle|r_upperarm|r_forearm|r_hand|rotation|transform/i.test(line));
  activeCharacterAnimation=null;animationPaused=false;
  poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
  poseSelect.value="arms";motionSelect.value="";
- motionHint.textContent="Brazos cruzados ajustados a partir de la orientación real de los huesos. Revisa la postura desde el frente.";
+ motionHint.textContent="DIAGNÓSTICO DE BRAZOS — sin aplicar cambios.\n"+
+  "Clip standing: "+(currentStandingAnimation?.name||"no encontrado")+".\n"+
+  "Nodos que cambiaron al evaluar standing: "+(changes.join(", ")||"ninguno")+".\n"+
+  "Objetivos del clip relacionados con brazos/rotación: "+(armTargets.join(" | ")||"ninguno detectado")+".\n"+
+  "Objetivos totales del clip: "+targets.length+".\n"+
+  "Rotaciones antes: "+names.map(n=>n+"="+before[n]).join(" ; ")+"\n"+
+  "Rotaciones después: "+names.map(n=>n+"="+after[n]).join(" ; ");
  return true;
 }
 function selectCharacterMotion(type,value){
