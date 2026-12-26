@@ -110,6 +110,7 @@ const selects=Object.fromEntries(Object.keys(CATEGORY_RULES).map(k=>[k,document.
 let engine=null,scene=null,catalogItems={},catalogReady=false,applying=false;
 let currentStandingAnimation=null,activeCharacterAnimation=null,animationPaused=false,characterAnimationGroups=[];
 let armPoseNodes=null,armPoseBase=null,walkObserver=null,walkBase={};
+let playerContainer=null,playerRig=null,playerBoneNames=[],playerCamera=null,activeGarments=[],hiddenPlayerMeshes=[];
 let renderLoopStarted=false;
 function say(s){status.textContent=s}
 function configureMotionSelectors(groups,standing){
@@ -535,39 +536,51 @@ function garmentMeshDiagnostics(container,rig){
 async function renderOutfit(){
  if(applying)return;
  applying=true;applyButton.disabled=true;resetButton.disabled=true;
+ const firstLoad=!scene||!playerContainer;
+ let player,rig,names,camera;
  try{
-  say("Preparando personaje y conjunto…");
-  if(scene){if(engine)engine.stopRenderLoop();scene.dispose();scene=null}
-  if(!engine){engine=new BABYLON.Engine(canvas,true);window.addEventListener("resize",()=>engine.resize())}
-  scene=new BABYLON.Scene(engine);
-  scene.clearColor=new BABYLON.Color4(.035,.045,.06,1);
-  const camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,Math.PI/2,2.8,new BABYLON.Vector3(0,.9,0),scene);
-  camera.upVector=new BABYLON.Vector3(0,1,0);
-  camera.attachControl(canvas,true);camera.lowerRadiusLimit=1.2;camera.upperRadiusLimit=6;camera.wheelPrecision=45;
-  const hemi=new BABYLON.HemisphericLight("hemi",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.15;
-  const keyLight=new BABYLON.DirectionalLight("key",new BABYLON.Vector3(-.5,-1,.5),scene);keyLight.position=new BABYLON.Vector3(2,4,-2);keyLight.intensity=1.2;
-  say("Descargando personaje masculino…");
-  const player=await BABYLON.SceneLoader.LoadAssetContainerAsync("",PLAYER,scene,"",".glb");
-  player.addAllToScene();
-  if(player.skeletons.length!==1)throw new Error("El personaje no tiene exactamente un esqueleto.");
-  const rig=player.skeletons[0],names=boneNames(rig);
-  const rootDiagnostics=(player.rootNodes||[]).map(node=>{node.computeWorldMatrix(true);const fmt=v=>[v.x,v.y,v.z].map(n=>Number(n).toFixed(2)).join("/");return node.name+" pos="+fmt(node.position||BABYLON.Vector3.Zero())+" rot="+fmt(node.rotation||BABYLON.Vector3.Zero())+" scale="+fmt(node.scaling||BABYLON.Vector3.One())+" worldPos="+fmt(node.getAbsolutePosition())+" worldRot="+fmt(node.absoluteRotationQuaternion?.toEulerAngles?.()||BABYLON.Vector3.Zero())}).join(" | ");
-  const bodyCalibration=["pelvis","spine1","spine2","spine3","spine4","neck","head","l_hip","l_knee","l_foot","r_hip","r_knee","r_foot"].map(name=>{const bone=rig.bones.find(b=>b.name===name),node=bone?.getTransformNode();if(!node)return name+": sin nodo";node.computeWorldMatrix(true);const p=node.getAbsolutePosition();return name+"="+[p.x,p.y,p.z].map(n=>Number(n).toFixed(2)).join("/")}).join(" | ");
-  const meshOrientation=(player.meshes||[]).filter(m=>/PlayerModelTorso_Male_LOD0|PlayerModelLegs_Male_LOD0|PlayerModelHands_Male_LOD0|PlayerModelFeet_Male_LOD0|head\/Head_Frank_LOD0/.test(m.name)).map(m=>{m.computeWorldMatrix(true);const fmt=v=>[v.x,v.y,v.z].map(n=>Number(n).toFixed(2)).join("/");const q=m.absoluteRotationQuaternion||BABYLON.Quaternion.FromRotationMatrix(m.getWorldMatrix());const b=m.getBoundingInfo().boundingBox;const sk=m.skeleton?.name||"sin esqueleto";return m.name+" parent="+(m.parent?.name||"ninguno")+" skeleton="+sk+" pos="+fmt(m.getAbsolutePosition())+" rot="+fmt(q.toEulerAngles())+" scale="+fmt(m.absoluteScaling||m.scaling)+" ejeY="+fmt(m.getDirection(BABYLON.Axis.Y))+" bounds="+fmt(b.minimumWorld)+".."+fmt(b.maximumWorld)}).join(" | ");
-  characterAnimationGroups=player.animationGroups||[];
-  const standing=characterAnimationGroups.find(g=>/idle|stand|standing|relax|player.?default/i.test(g.name));
-  currentStandingAnimation=standing||null;activeCharacterAnimation=null;animationPaused=false;
-  for(const group of characterAnimationGroups)group.stop();
-  armPoseNodes={};armPoseBase={};
-  for(const bone of rig.bones){
-   const node=bone.getTransformNode();
-   if(node){armPoseNodes[bone.name]=node;armPoseBase[bone.name]=node.rotationQuaternion?node.rotationQuaternion.clone():BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero())}
+  say(firstLoad?"Preparando personaje y conjunto…":"Aplicando cambios sin reiniciar la cámara…");
+  if(firstLoad){
+   if(!engine){engine=new BABYLON.Engine(canvas,true);window.addEventListener("resize",()=>engine.resize())}
+   scene=new BABYLON.Scene(engine);
+   scene.clearColor=new BABYLON.Color4(.035,.045,.06,1);
+   camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,Math.PI/2,2.8,new BABYLON.Vector3(0,.9,0),scene);
+   camera.upVector=new BABYLON.Vector3(0,1,0);
+   camera.attachControl(canvas,true);camera.lowerRadiusLimit=1.2;camera.upperRadiusLimit=6;camera.wheelPrecision=45;
+   const hemi=new BABYLON.HemisphericLight("hemi",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.15;
+   const keyLight=new BABYLON.DirectionalLight("key",new BABYLON.Vector3(-.5,-1,.5),scene);keyLight.position=new BABYLON.Vector3(2,4,-2);keyLight.intensity=1.2;
+   say("Descargando personaje masculino…");
+   player=await BABYLON.SceneLoader.LoadAssetContainerAsync("",PLAYER,scene,"",".glb");
+   player.addAllToScene();
+   if(player.skeletons.length!==1)throw new Error("El personaje no tiene exactamente un esqueleto.");
+   rig=player.skeletons[0];names=boneNames(rig);
+   playerContainer=player;playerRig=rig;playerBoneNames=names;playerCamera=camera;
+   const rootDiagnostics=(player.rootNodes||[]).map(node=>{node.computeWorldMatrix(true);const fmt=v=>[v.x,v.y,v.z].map(n=>Number(n).toFixed(2)).join("/");return node.name+" pos="+fmt(node.position||BABYLON.Vector3.Zero())+" rot="+fmt(node.rotation||BABYLON.Vector3.Zero())+" scale="+fmt(node.scaling||BABYLON.Vector3.One())+" worldPos="+fmt(node.getAbsolutePosition())+" worldRot="+fmt(node.absoluteRotationQuaternion?.toEulerAngles?.()||BABYLON.Vector3.Zero())}).join(" | ");
+   const bodyCalibration=["pelvis","spine1","spine2","spine3","spine4","neck","head","l_hip","l_knee","l_foot","r_hip","r_knee","r_foot"].map(name=>{const bone=rig.bones.find(b=>b.name===name),node=bone?.getTransformNode();if(!node)return name+": sin nodo";node.computeWorldMatrix(true);const p=node.getAbsolutePosition();return name+"="+[p.x,p.y,p.z].map(n=>Number(n).toFixed(2)).join("/")}).join(" | ");
+   const meshOrientation=(player.meshes||[]).filter(m=>/PlayerModelTorso_Male_LOD0|PlayerModelLegs_Male_LOD0|PlayerModelHands_Male_LOD0|PlayerModelFeet_Male_LOD0|head\/Head_Frank_LOD0/.test(m.name)).map(m=>{m.computeWorldMatrix(true);const fmt=v=>[v.x,v.y,v.z].map(n=>Number(n).toFixed(2)).join("/");const q=m.absoluteRotationQuaternion||BABYLON.Quaternion.FromRotationMatrix(m.getWorldMatrix());const b=m.getBoundingInfo().boundingBox;const sk=m.skeleton?.name||"sin esqueleto";return m.name+" parent="+(m.parent?.name||"ninguno")+" skeleton="+sk+" pos="+fmt(m.getAbsolutePosition())+" rot="+fmt(q.toEulerAngles())+" scale="+fmt(m.absoluteScaling||m.scaling)+" ejeY="+fmt(m.getDirection(BABYLON.Axis.Y))+" bounds="+fmt(b.minimumWorld)+".."+fmt(b.maximumWorld)}).join(" | ");
+   characterAnimationGroups=player.animationGroups||[];
+   const standing=characterAnimationGroups.find(g=>/idle|stand|standing|relax|player.?default/i.test(g.name));
+   currentStandingAnimation=standing||null;activeCharacterAnimation=null;animationPaused=false;
+   for(const group of characterAnimationGroups)group.stop();
+   armPoseNodes={};armPoseBase={};
+   for(const bone of rig.bones){
+    const node=bone.getTransformNode();
+    if(node){armPoseNodes[bone.name]=node;armPoseBase[bone.name]=node.rotationQuaternion?node.rotationQuaternion.clone():BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero())}
+   }
+   configureMotionSelectors(characterAnimationGroups,standing);
+   poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
+   player._rustlogixDiagnostics={rootDiagnostics,bodyCalibration,meshOrientation};
+  }else{
+   player=playerContainer;rig=playerRig;names=playerBoneNames;camera=playerCamera;
+   // Quitar solo las prendas anteriores y volver a mostrar las mallas del cuerpo.
+   for(const garment of activeGarments)garment.dispose();
+   activeGarments=[];
+   for(const mesh of hiddenPlayerMeshes)mesh.setEnabled(true);
+   hiddenPlayerMeshes=[];
   }
-  // Diagnóstico: no iniciar automáticamente el clip "standing".
-  // Primero comprobamos la pose base del esqueleto sin animación.
-  configureMotionSelectors(characterAnimationGroups,standing);
-  poseButton.disabled=true;
-  poseButton.textContent="PAUSAR ANIMACIÓN";
+  // Mantener el renderizado activo durante la carga de las prendas.
+  if(!renderLoopStarted){engine.runRenderLoop(()=>{if(scene)scene.render()});renderLoopStarted=true}
+  const {rootDiagnostics,bodyCalibration,meshOrientation}=player._rustlogixDiagnostics||{};
   const chosen=getSelection(),results=[];
   const hiddenPlayerRegions=new Set();
   for(const item of chosen){
@@ -579,10 +592,6 @@ async function renderOutfit(){
     const bindCheck=compareBindPose(rig,garmentRig);
     const compatible=garmentRig.bones.length===rig.bones.length&&garmentNames.every((n,i)=>n===names[i]);
     if(!compatible){results.push(item.name+": no compatible ("+garmentRig.bones.length+" huesos).");garment.dispose();continue}
-    // Mantener el esqueleto y la paleta de bind pose propios de la prenda.
-    // Solo enlazamos sus huesos a los nodos animados del personaje.
-    // Reemplazar mesh.skeleton por el rig del jugador descarta la bind palette
-    // de la ropa y puede estirar o romper las mangas en hombros y codos.
     let linksValid=true;
     for(let i=0;i<garmentRig.bones.length;i++){
      const playerNode=rig.bones[i].getTransformNode();
@@ -590,22 +599,15 @@ async function renderOutfit(){
      garmentRig.bones[i].linkTransformNode(playerNode);
     }
     if(!linksValid){results.push(item.name+": no se pudieron enlazar todos los huesos.");garment.dispose();continue}
-    // Recalcular la paleta de matrices después de enlazar los huesos del wearable
-    // con los nodos del jugador, antes de que la malla se dibuje por primera vez.
-    garmentRig.prepare(true);
-    rig.prepare(true);
-    garment.addAllToScene();
-    // Las skins de guantes pueden incluir una copia de la malla de manos.
-    // Compartir el material original del jugador evita que esa copia pierda
-    // el aspecto aplicado al cuerpo.
+    garmentRig.prepare(true);rig.prepare(true);
+    garment.addAllToScene();activeGarments.push(garment);
     let gloveHandsMaterialPatched=false;
     if(item.category==="gloves"){
      const playerHands=player.meshes.find(m=>String(m.name||"").toLowerCase().startsWith("hands/"));
      if(playerHands?.material){
       for(const mesh of garment.meshes){
        if(String(mesh.name||"").toLowerCase().includes("playermodelhands_male")){
-        mesh.material=playerHands.material;
-        gloveHandsMaterialPatched=true;
+        mesh.material=playerHands.material;gloveHandsMaterialPatched=true;
        }
       }
      }
@@ -620,55 +622,47 @@ async function renderOutfit(){
      coverageInfo+(meshInfo.length?" Mallas: "+meshInfo.join(" | "):" Sin mallas con pesos detectables."));
    }catch(err){results.push(item.name+": error al cargar ("+(err?.message||String(err))+").")}
   }
-  // Ocultar las mallas corporales que las prendas seleccionadas declaran cubrir.
-  // Los nombres de malla del personaje usan regiones como torso/, legs/, hands/ y feet/.
   const hiddenMeshes=[];
   for(const mesh of player.meshes){
    const meshName=String(mesh.name||"").toLowerCase();
    const region=[...hiddenPlayerRegions].find(name=>meshName.startsWith(name+"/")||meshName.startsWith(name+"_")||meshName===name);
-   if(region){mesh.setEnabled(false);hiddenMeshes.push(mesh.name+" ("+region+")")}
+   if(region){mesh.setEnabled(false);hiddenPlayerMeshes.push(mesh);hiddenMeshes.push(mesh.name+" ("+region+")")}
   }
   const armCalibration=["l_clavicle","l_upperarm","l_forearm","l_hand","r_clavicle","r_upperarm","r_forearm","r_hand"].map(name=>{
    const bone=rig.bones.find(b=>b.name===name),node=bone?.getTransformNode();
    if(!node)return name+": sin nodo";
    node.computeWorldMatrix(true);
    const fmt=v=>[v.x,v.y,v.z].map(n=>Number(n).toFixed(2)).join("/");
-   return name+" pos="+fmt(node.getAbsolutePosition())+
-    " X="+fmt(node.getDirection(BABYLON.Axis.X))+
-    " Y="+fmt(node.getDirection(BABYLON.Axis.Y))+
-    " Z="+fmt(node.getDirection(BABYLON.Axis.Z));
+   return name+" pos="+fmt(node.getAbsolutePosition())+" X="+fmt(node.getDirection(BABYLON.Axis.X))+" Y="+fmt(node.getDirection(BABYLON.Axis.Y))+" Z="+fmt(node.getDirection(BABYLON.Axis.Z));
   }).join(" | ");
   const missing=Object.keys(CATEGORY_RULES).filter(k=>!selects[k].value);
   say((results.length&&results.every(x=>x.includes("aplicado correctamente"))&&!missing.length?"¡CONJUNTO APLICADO!":"RESULTADO DEL CONJUNTO")+
    "\n\nEsqueleto del personaje: "+rig.bones.length+" huesos.\n"+
-   "Nombres de huesos: "+rig.bones.map(b=>b.name).join(", ")+"\n"+   "Ejes de brazos (calibración): "+armCalibration+"\n"+
-   "Pose activa: base del modelo, sin animación.\n"+
-   "Clip de pie detectado (no reproducido): "+(standing?standing.name:"ninguno")+"\\n"+
+   "Nombres de huesos: "+rig.bones.map(b=>b.name).join(", ")+"\n"+"Ejes de brazos (calibración): "+armCalibration+"\n"+
+   "Pose y animación conservadas durante el cambio de skin.\n"+
+   "Clip de pie detectado: "+(currentStandingAnimation?currentStandingAnimation.name:"ninguno")+"\n"+
    "Diagnóstico de clips: "+characterAnimationGroups.map(g=>{const targets=(g.targetedAnimations||[]).map(t=>{const target=t.target;const anim=t.animation;return (target?.name||target?.id||"objetivo")+"."+((anim?.targetProperty)||"?")}).slice(0,28);return g.name+" ["+Number(g.from).toFixed(2)+"–"+Number(g.to).toFixed(2)+", objetivos="+(targets.join(", ")||"sin objetivos detectables")+(g.targetedAnimations?.length>28?", …":"")+"]"}).join(" | ")+"\n"+
-   "Nodos raíz (calibración): "+(rootDiagnostics||"ninguno")+"\n"+   "Eje corporal (calibración): "+bodyCalibration+"\n"+   "Orientación de mallas (calibración): "+(meshOrientation||"sin mallas coincidentes")+"\n"+
+   "Nodos raíz (calibración): "+(rootDiagnostics||"ninguno")+"\n"+"Eje corporal (calibración): "+(bodyCalibration||"sin datos")+"\n"+"Orientación de mallas (calibración): "+(meshOrientation||"sin datos")+"\n"+
    "Animaciones disponibles en el modelo: "+((player.animationGroups||[]).map(g=>g.name).join(", ")||"ninguna")+".\n"+
    "Mallas del personaje: "+playerMeshDiagnostics(player).join(" | ")+"\n"+
    "Regiones ocultadas por las prendas: "+(hiddenMeshes.join(", ")||"ninguna")+"\n"+
    (results.join("\n")||"No hay prendas seleccionadas.")+
    (missing.length?"\n\nCategorías sin selección: "+missing.map(k=>CATEGORY_RULES[k].label).join(", "):""));
-  const meshes=scene.meshes.filter(m=>m.getTotalVertices&&m.getTotalVertices()>0);
-  if(meshes.length){
-   const bounds=meshes.reduce((a,m)=>{const b=m.getBoundingInfo().boundingBox;a.min=BABYLON.Vector3.Minimize(a.min,b.minimumWorld);a.max=BABYLON.Vector3.Maximize(a.max,b.maximumWorld);return a},{min:new BABYLON.Vector3(Infinity,Infinity,Infinity),max:new BABYLON.Vector3(-Infinity,-Infinity,-Infinity)});
-   camera.setTarget(bounds.min.add(bounds.max).scale(.5));
+  if(firstLoad){
+   const meshes=scene.meshes.filter(m=>m.getTotalVertices&&m.getTotalVertices()>0);
+   if(meshes.length){
+    const bounds=meshes.reduce((a,m)=>{const b=m.getBoundingInfo().boundingBox;a.min=BABYLON.Vector3.Minimize(a.min,b.minimumWorld);a.max=BABYLON.Vector3.Maximize(a.max,b.maximumWorld);return a},{min:new BABYLON.Vector3(Infinity,Infinity,Infinity),max:new BABYLON.Vector3(-Infinity,-Infinity,-Infinity)});
+    camera.setTarget(bounds.min.add(bounds.max).scale(.5));
+   }
+   if(currentStandingAnimation){
+    for(const group of characterAnimationGroups)group.stop();
+    activeCharacterAnimation=currentStandingAnimation;
+    currentStandingAnimation.start(true);
+    animationPaused=false;
+    poseSelect.value="standing";motionSelect.value="";
+    poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN";
+   }
   }
-  // La pose base correcta del vestidor es el clip standing: aplicarlo al entrar
-  // y cada vez que se vuelve a aplicar o restablecer el conjunto.
-  if(currentStandingAnimation){
-   for(const item of characterAnimationGroups)item.stop();
-   activeCharacterAnimation=currentStandingAnimation;
-   currentStandingAnimation.start(true);
-   animationPaused=false;
-   poseSelect.value="standing";
-   motionSelect.value="";
-   poseButton.disabled=false;
-   poseButton.textContent="PAUSAR ANIMACIÓN";
-  }
-  engine.runRenderLoop(()=>{if(scene)scene.render()});
  }catch(error){say("NO SE PUDO APLICAR EL CONJUNTO.\n"+(error?.message||String(error))+"\n\nComprueba la conexión e inténtalo otra vez.")}
  finally{applying=false;applyButton.disabled=!catalogReady;resetButton.disabled=!catalogReady}
 }
