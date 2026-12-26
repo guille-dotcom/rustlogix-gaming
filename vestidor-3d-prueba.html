@@ -109,6 +109,7 @@ let activeCategory="pants";
 const selects=Object.fromEntries(Object.keys(CATEGORY_RULES).map(k=>[k,document.getElementById(k)]));
 let engine=null,scene=null,catalogItems={},catalogReady=false,applying=false;
 let currentStandingAnimation=null,activeCharacterAnimation=null,animationPaused=false,characterAnimationGroups=[];
+let armPoseNodes=null,armPoseBase=null;
 let renderLoopStarted=false;
 function say(s){status.textContent=s}
 function configureMotionSelectors(groups,standing){
@@ -126,8 +127,9 @@ function configureMotionSelectors(groups,standing){
  for(const [value,label,regex] of poseDefinitions){
   const group=findGroup(regex);
   const option=document.createElement("option");option.value=value;
-  option.textContent=group?label:label+" · no disponible";
-  option.disabled=!group;poseSelect.appendChild(option);
+  const procedural=value==="arms";
+  option.textContent=(group||procedural)?label:label+" · no disponible";
+  option.disabled=!group&&!procedural;poseSelect.appendChild(option);
  }
  const animationPlaceholder=document.createElement("option");animationPlaceholder.value="";animationPlaceholder.textContent="Sin animación";
  motionSelect.innerHTML="";motionSelect.appendChild(animationPlaceholder);
@@ -142,14 +144,41 @@ function configureMotionSelectors(groups,standing){
  const available=groups.map(g=>g.name);
  const missing=[];
  if(!findGroup(/crouch|crouched|duck|squat/i))missing.push("agachado");
- if(!findGroup(/arms.?cross|crossed.?arms|folded.?arms/i))missing.push("brazos cruzados");
+ // Brazos cruzados se genera mediante el esqueleto, sin clip externo.
  if(!findGroup(/walk|walking/i))missing.push("caminar");
  if(!findGroup(/run|running|sprint/i))missing.push("correr");
- motionHint.textContent=available.length
-  ?"Animaciones detectadas: "+available.join(", ")+". "+(missing.length?"El modelo no incluye: "+missing.join(", ")+".":"Todas las opciones están disponibles.")
-  :"El modelo no contiene clips de animación. Las opciones que no estén incluidas no se pueden activar todavía.";
+ motionHint.textContent=(available.length?"Animaciones detectadas: "+available.join(", ")+". ":"")+
+  "Brazos cruzados es una pose experimental generada con el esqueleto. "+(missing.length?"El modelo no incluye: "+missing.join(", ")+".":"");
+}
+function applyProceduralArmsPose(){
+ if(!armPoseNodes||!armPoseBase){motionHint.textContent="No se pudo preparar el esqueleto para la pose de brazos cruzados.";return false}
+ for(const group of characterAnimationGroups)group.stop();
+ for(const [name,node] of Object.entries(armPoseNodes)){
+  const base=armPoseBase[name];
+  if(base){node.rotationQuaternion=base.clone();node.rotation=BABYLON.Vector3.Zero()}
+ }
+ const rotate=(name,axis,angle)=>{
+  const node=armPoseNodes[name];if(!node)return;
+  const q=BABYLON.Quaternion.RotationAxis(axis,angle);
+  node.rotationQuaternion=(armPoseBase[name]||BABYLON.Quaternion.Identity()).multiply(q);
+  node.rotation=BABYLON.Vector3.Zero();
+ };
+ rotate("l_upperarm",new BABYLON.Vector3(0,0,1),-0.95);
+ rotate("l_upperarm",new BABYLON.Vector3(1,0,0),-0.55);
+ rotate("r_upperarm",new BABYLON.Vector3(0,0,1),0.95);
+ rotate("r_upperarm",new BABYLON.Vector3(1,0,0),-0.55);
+ rotate("l_forearm",new BABYLON.Vector3(0,0,1),-1.25);
+ rotate("r_forearm",new BABYLON.Vector3(0,0,1),1.25);
+ rotate("l_forearm",new BABYLON.Vector3(1,0,0),0.35);
+ rotate("r_forearm",new BABYLON.Vector3(1,0,0),0.35);
+ activeCharacterAnimation=null;animationPaused=false;
+ poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
+ poseSelect.value="arms";motionSelect.value="";
+ motionHint.textContent="Pose experimental aplicada. Comprueba la posición de los brazos; los ángulos podrán ajustarse según el resultado.";
+ return true;
 }
 function selectCharacterMotion(type,value){
+ if(type==="pose"&&value==="arms"){applyProceduralArmsPose();return}
  if(type==="animation"&&!value){
   if(currentStandingAnimation){for(const item of characterAnimationGroups)item.stop();activeCharacterAnimation=currentStandingAnimation;currentStandingAnimation.start(true);animationPaused=false;poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN"}
   return;
@@ -467,6 +496,11 @@ async function renderOutfit(){
   const standing=characterAnimationGroups.find(g=>/idle|stand|standing|relax|player.?default/i.test(g.name));
   currentStandingAnimation=standing||null;activeCharacterAnimation=standing||null;animationPaused=false;
   for(const group of characterAnimationGroups)group.stop();
+  armPoseNodes={};armPoseBase={};
+  for(const bone of rig.bones){
+   const node=bone.getTransformNode();
+   if(node){armPoseNodes[bone.name]=node;armPoseBase[bone.name]=node.rotationQuaternion?node.rotationQuaternion.clone():BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero())}
+  }
   if(standing)standing.start(true);
   configureMotionSelectors(characterAnimationGroups,standing);
   poseButton.disabled=!standing;
