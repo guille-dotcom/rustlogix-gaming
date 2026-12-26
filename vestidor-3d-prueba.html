@@ -80,10 +80,10 @@ async function findCatalogGarment(label, patterns, excluded=[]){
 }
 
 async function findExtraGarments(){
- const jacket = await findCatalogGarment("Chaqueta", [/hoodie/, /jacket/, /attire\\.jacket/]);
- const helmet = await findCatalogGarment("Casco", [/metal\\.facemask/, /riot\\.helmet/, /coffeecan\\.helmet/, /bucket\\.helmet/, /attire\\.helmet/], ["hoodie"]);
- const gloves = await findCatalogGarment("Guantes", [/burlap\\.gloves/, /tactical\\.gloves/, /leather\\.gloves/, /gloves/], ["metal.facemask"]);
- const chest = await findCatalogGarment("Pechera", [/metal\\.plate\\.torso/, /roadsign\\.jacket/, /attire\\.vest/, /chestplate/], ["hoodie"]);
+ const jacket = await findCatalogGarment("Chaqueta", [/hoodie/, /jacket/, /attire\.jacket/]);
+ const helmet = await findCatalogGarment("Casco", [/metal\.facemask/, /riot\.helmet/, /coffeecan\.helmet/, /bucket\.helmet/, /attire\.helmet/], ["hoodie"]);
+ const gloves = await findCatalogGarment("Guantes", [/burlap\.gloves/, /tactical\.gloves/, /leather\.gloves/, /gloves/], ["metal.facemask"]);
+ const chest = await findCatalogGarment("Pechera", [/metal\.plate\.torso/, /roadsign\.jacket/, /attire\.vest/, /chestplate/], ["hoodie"]);
  const backpack = await findCatalogGarment("Mochila", [/smallbackpack/, /largebackpack/, /backpack/], ["hoodie"]);
  return [jacket, helmet, gloves, chest, backpack];
 }
