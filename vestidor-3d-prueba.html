@@ -510,7 +510,8 @@ async function renderOutfit(){
   if(!engine){engine=new BABYLON.Engine(canvas,true);window.addEventListener("resize",()=>engine.resize())}
   scene=new BABYLON.Scene(engine);
   scene.clearColor=new BABYLON.Color4(.035,.045,.06,1);
-  const camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,Math.PI/2.15,2.8,new BABYLON.Vector3(0,.9,0),scene);
+  const camera=new BABYLON.ArcRotateCamera("camera",-Math.PI/2,Math.PI/2,2.8,new BABYLON.Vector3(0,.9,0),scene);
+  camera.upVector=new BABYLON.Vector3(0,1,0);
   camera.attachControl(canvas,true);camera.lowerRadiusLimit=1.2;camera.upperRadiusLimit=6;camera.wheelPrecision=45;
   const hemi=new BABYLON.HemisphericLight("hemi",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.15;
   const keyLight=new BABYLON.DirectionalLight("key",new BABYLON.Vector3(-.5,-1,.5),scene);keyLight.position=new BABYLON.Vector3(2,4,-2);keyLight.intensity=1.2;
