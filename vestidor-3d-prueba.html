@@ -528,7 +528,8 @@ async function renderOutfit(){
    const node=bone.getTransformNode();
    if(node){armPoseNodes[bone.name]=node;armPoseBase[bone.name]=node.rotationQuaternion?node.rotationQuaternion.clone():BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero())}
   }
-  if(standing)standing.start(true);
+  // Diagnóstico: no iniciar automáticamente el clip "standing".
+  // Primero comprobamos la pose base del esqueleto sin animación.
   configureMotionSelectors(characterAnimationGroups,standing);
   poseButton.disabled=!standing;
   poseButton.textContent="PAUSAR ANIMACIÓN";
