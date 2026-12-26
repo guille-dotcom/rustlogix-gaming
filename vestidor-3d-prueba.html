@@ -207,7 +207,15 @@ function applyProceduralArmsPose(){
 function selectCharacterMotion(type,value){
  if(type==="pose"&&value==="arms"){applyProceduralArmsPose();return}
  if(type==="animation"&&!value){
-  if(currentStandingAnimation){for(const item of characterAnimationGroups)item.stop();activeCharacterAnimation=currentStandingAnimation;currentStandingAnimation.start(true);animationPaused=false;poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN"}
+  if(currentStandingAnimation){
+   for(const item of characterAnimationGroups)item.stop();
+   activeCharacterAnimation=currentStandingAnimation;
+   currentStandingAnimation.start(true);
+   animationPaused=false;
+   poseSelect.value="standing";
+   poseButton.disabled=false;
+   poseButton.textContent="PAUSAR ANIMACIÓN";
+  }
   return;
  }
  const regexes={
@@ -624,6 +632,18 @@ async function renderOutfit(){
   if(meshes.length){
    const bounds=meshes.reduce((a,m)=>{const b=m.getBoundingInfo().boundingBox;a.min=BABYLON.Vector3.Minimize(a.min,b.minimumWorld);a.max=BABYLON.Vector3.Maximize(a.max,b.maximumWorld);return a},{min:new BABYLON.Vector3(Infinity,Infinity,Infinity),max:new BABYLON.Vector3(-Infinity,-Infinity,-Infinity)});
    camera.setTarget(bounds.min.add(bounds.max).scale(.5));
+  }
+  // La pose base correcta del vestidor es el clip standing: aplicarlo al entrar
+  // y cada vez que se vuelve a aplicar o restablecer el conjunto.
+  if(currentStandingAnimation){
+   for(const item of characterAnimationGroups)item.stop();
+   activeCharacterAnimation=currentStandingAnimation;
+   currentStandingAnimation.start(true);
+   animationPaused=false;
+   poseSelect.value="standing";
+   motionSelect.value="";
+   poseButton.disabled=false;
+   poseButton.textContent="PAUSAR ANIMACIÓN";
   }
   engine.runRenderLoop(()=>{if(scene)scene.render()});
  }catch(error){say("NO SE PUDO APLICAR EL CONJUNTO.\n"+(error?.message||String(error))+"\n\nComprueba la conexión e inténtalo otra vez.")}
