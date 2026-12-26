@@ -170,8 +170,20 @@ function garmentMeshDiagnostics(container,rig){
   const own=findOwnBindPalette(metadata);
   const weights=m.getVerticesData(BABYLON.VertexBuffer.MatricesWeightsKind);
   const indices=m.getVerticesData(BABYLON.VertexBuffer.MatricesIndicesKind);
+  let badWeightVertices=0,badBoneIndices=0,maxWeightSumError=0;
+  if(weights&&indices){
+   for(let i=0;i+3<weights.length;i+=4){
+    const sum=weights[i]+weights[i+1]+weights[i+2]+weights[i+3];
+    const error=Math.abs(1-sum);if(error>maxWeightSumError)maxWeightSumError=error;
+    if(error>0.02)badWeightVertices++;
+    for(let j=0;j<4;j++)if(weights[i+j]>0.0001&&indices[i+j]>=rig.bones.length)badBoneIndices++;
+   }
+  }
   return m.name+" [huesos="+(m.skeleton?.bones?.length??"sin esqueleto")+
    ", pesos="+(weights?.length??0)+", índices="+(indices?.length??0)+
+   ", vértices con pesos anómalos="+badWeightVertices+
+   ", índices fuera del esqueleto="+badBoneIndices+
+   ", error máximo suma pesos="+maxWeightSumError.toFixed(4)+
    ", ownBindPalette="+(own.length?JSON.stringify(own[0].value):"no declarado")+
    ", metadata="+Object.keys(metadata).join(",")+"]";
  });
