@@ -175,20 +175,26 @@ async function applyProceduralArmsPose(){
   const node=armPoseNodes[parentName],child=armPoseNodes[childName];
   if(!node||!child||!node.parent)return false;
   node.computeWorldMatrix(true);child.computeWorldMatrix(true);
+  // Convertir ambas direcciones al espacio local del padre. Así evitamos
+  // mezclar ejes globales con las rotaciones particulares del esqueleto.
+  const parentWorld=node.parent.getWorldMatrix();
+  const inverseParent=BABYLON.Matrix.Invert(parentWorld);
   const origin=node.getAbsolutePosition(),end=child.getAbsolutePosition();
-  const current=end.subtract(origin);
-  if(current.lengthSquared()<1e-8||targetDirection.lengthSquared()<1e-8)return false;
-  current.normalize();targetDirection.normalize();
-  const dot=BABYLON.Scalar.Clamp(BABYLON.Vector3.Dot(current,targetDirection),-1,1);
+  const currentWorld=end.subtract(origin);
+  if(currentWorld.lengthSquared()<1e-8||targetDirection.lengthSquared()<1e-8)return false;
+  const currentLocal=BABYLON.Vector3.TransformNormal(currentWorld,inverseParent);
+  const targetLocal=BABYLON.Vector3.TransformNormal(targetDirection,inverseParent);
+  if(currentLocal.lengthSquared()<1e-8||targetLocal.lengthSquared()<1e-8)return false;
+  currentLocal.normalize();targetLocal.normalize();
+  const dot=BABYLON.Scalar.Clamp(BABYLON.Vector3.Dot(currentLocal,targetLocal),-1,1);
   if(dot>.99999)return true;
-  let axis=BABYLON.Vector3.Cross(current,targetDirection);
-  if(axis.lengthSquared()<1e-8)axis=BABYLON.Vector3.Cross(current,new BABYLON.Vector3(0,0,1));
+  let axis=BABYLON.Vector3.Cross(currentLocal,targetLocal);
+  if(axis.lengthSquared()<1e-8){
+   axis=BABYLON.Vector3.Cross(currentLocal,new BABYLON.Vector3(0,0,1));
+   if(axis.lengthSquared()<1e-8)axis=BABYLON.Vector3.Cross(currentLocal,new BABYLON.Vector3(0,1,0));
+  }
   axis.normalize();
-  const worldDelta=BABYLON.Quaternion.RotationAxis(axis,Math.acos(dot));
-  const parentMatrix=node.parent.getWorldMatrix();
-  const ps=BABYLON.Vector3.One(),pr=BABYLON.Quaternion.Identity(),pt=BABYLON.Vector3.Zero();
-  parentMatrix.decompose(ps,pr,pt);
-  const localDelta=pr.conjugate().multiply(worldDelta).multiply(pr);
+  const localDelta=BABYLON.Quaternion.RotationAxis(axis,Math.acos(dot));
   const base=armPoseBase[parentName]||BABYLON.Quaternion.Identity();
   node.rotationQuaternion=localDelta.multiply(base).normalize();
   node.rotation=BABYLON.Vector3.Zero();
