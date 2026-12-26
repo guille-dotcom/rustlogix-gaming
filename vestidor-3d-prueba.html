@@ -153,9 +153,24 @@ function configureMotionSelectors(groups,standing){
 function applyProceduralArmsPose(){
  if(!armPoseNodes||!armPoseBase){motionHint.textContent="No se pudo preparar el esqueleto para la pose de brazos cruzados.";return false}
  for(const group of characterAnimationGroups)group.stop();
- for(const [name,node] of Object.entries(armPoseNodes)){
-  const base=armPoseBase[name];
-  if(base){node.rotationQuaternion=base.clone();node.rotation=BABYLON.Vector3.Zero()}
+ // Construir los brazos cruzados desde la pose "standing" ya validada,
+ // no desde la T-pose/base rígida del archivo GLB.
+ if(currentStandingAnimation){
+  const from=Number(currentStandingAnimation.from||0);
+  const to=Number(currentStandingAnimation.to||60);
+  currentStandingAnimation.start(false);
+  currentStandingAnimation.goToFrame((from+to)/2);
+  currentStandingAnimation.pause();
+  for(const [name,node] of Object.entries(armPoseNodes)){
+   armPoseBase[name]=node.rotationQuaternion
+    ?node.rotationQuaternion.clone()
+    :BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
+  }
+ }else{
+  for(const [name,node] of Object.entries(armPoseNodes)){
+   const base=armPoseBase[name];
+   if(base){node.rotationQuaternion=base.clone();node.rotation=BABYLON.Vector3.Zero()}
+  }
  }
  scene?.meshes?.forEach(mesh=>mesh.computeWorldMatrix(true));
  const rotateSegmentToward=(parentName,childName,targetDirection)=>{
