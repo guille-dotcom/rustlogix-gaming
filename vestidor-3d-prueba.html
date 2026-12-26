@@ -52,10 +52,13 @@ async function findJacketFromCatalog(){
  const candidates = [];
 
  function collectMalePaths(value, output, depth=0){
-  if(depth > 6 || value == null) return;
+  if(depth > 7 || value == null) return;
   if(typeof value === "string"){
-   const match = value.match(/(?:^|\\/)(wearables\\/[^?#]*?\\/male\\.glb)(?:[?#].*)?$/i);
-   if(match) output.push(match[1]);
+   const start = value.indexOf("wearables/");
+   if(start >= 0){
+    const path = value.slice(start).split(/[?#]/)[0];
+    if(path.endsWith("/male.glb")) output.push(path);
+   }
    return;
   }
   if(Array.isArray(value)){ for(const child of value) collectMalePaths(child, output, depth+1); return; }
@@ -64,10 +67,11 @@ async function findJacketFromCatalog(){
 
  for(const [key, entry] of Object.entries(skins)){
   const description = (key + " " + JSON.stringify(entry)).toLowerCase();
-  if(!/(hoodie|jacket|jacket|attire\\.jacket)/i.test(description)) continue;
+  const isJacket = description.includes("hoodie") || description.includes("jacket") || description.includes("attire.jacket");
+  if(!isJacket) continue;
   const paths = [];
   collectMalePaths(entry, paths);
-  for(const path of paths) candidates.push({key, path, score: /hoodie/.test(description) ? 2 : 1});
+  for(const path of paths) candidates.push({key, path, score: description.includes("hoodie") ? 2 : 1});
  }
  candidates.sort((a,b)=>b.score-a.score);
  if(!candidates.length) throw new Error("El catálogo no devolvió una ruta masculina para hoodie/chaqueta.");
