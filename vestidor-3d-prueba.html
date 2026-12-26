@@ -178,16 +178,14 @@ function applyProceduralArmsPose(){
   for(const node of scene.transformNodes||[])node.computeWorldMatrix(true);
   for(const mesh of scene.meshes||[])mesh.computeWorldMatrix(true);
  };
- const setWorldDirection=(node,child,currentDirection,targetDirection)=>{
-  const parent=node.parent;
-  const oldWorld=worldRotation(node);
-  const delta=quaternionFromTo(currentDirection,targetDirection);
-  const newWorld=oldWorld.multiply(delta).normalize();
-  if(typeof node.setAbsoluteRotationQuaternion==="function")node.setAbsoluteRotationQuaternion(newWorld);
-  else{
-   const parentWorld=parent?worldRotation(parent):BABYLON.Quaternion.Identity();
-   node.rotationQuaternion=BABYLON.Quaternion.Inverse(parentWorld).multiply(newWorld).normalize();
-  }
+ const aimChildAtWorldDirection=(node,child,targetWorldDirection)=>{
+  if(!node.parent||!child)throw new Error("Falta el padre o el hueso hijo de "+node.name);
+  node.parent.computeWorldMatrix(true);
+  const inverseParent=BABYLON.Matrix.Invert(node.parent.getWorldMatrix());
+  const targetInParent=BABYLON.Vector3.TransformNormal(targetWorldDirection,inverseParent).normalize();
+  const childOffset=child.position.clone().normalize();
+  node.rotationQuaternion=quaternionFromTo(childOffset,targetInParent);
+  node.rotation.set(0,0,0);
   refreshRig();
  };
  const pos=name=>{const n=armPoseNodes[name];n.computeWorldMatrix(true);return n.getAbsolutePosition().clone()};
@@ -215,10 +213,9 @@ function applyProceduralArmsPose(){
   const along=(l1*l1-l2*l2+targetDistance*targetDistance)/(2*targetDistance);
   const height=Math.sqrt(Math.max(0,l1*l1-along*along));
   const elbow=shoulder.add(axis.scale(along)).add(perpendicular.scale(height));
-  const oldUpper=direction(prefix+"_upperarm",prefix+"_forearm");
-  setWorldDirection(upper,fore,oldUpper,elbow.subtract(shoulder));
-  const oldFore=direction(prefix+"_forearm",prefix+"_hand");
-  setWorldDirection(fore,hand,oldFore,wrist.subtract(elbow));
+  aimChildAtWorldDirection(upper,fore,elbow.subtract(shoulder));
+  const actualElbowAfterUpper=pos(prefix+"_forearm");
+  aimChildAtWorldDirection(fore,hand,wrist.subtract(actualElbowAfterUpper));
   const actualElbow=pos(prefix+"_forearm");
   const actualWrist=pos(prefix+"_hand");
   const fmt=v=>[v.x,v.y,v.z].map(n=>n.toFixed(2)).join("/");
