@@ -200,7 +200,8 @@ function applyProceduralArmsPose(){
   const upper=armPoseNodes[prefix+"_upperarm"],fore=armPoseNodes[prefix+"_forearm"],hand=armPoseNodes[prefix+"_hand"];
   if(!upper||!fore||!hand)throw new Error("Faltan huesos de "+prefix);
   const shoulder=pos(prefix+"_upperarm");
-  const wristTarget=center.add(side.scale(targetSide)).add(forward.scale(prefix==="r"?.235:.205)).subtract(up.scale(drop));
+  const wristForward=prefix==="l"?.15:.30;
+  const wristTarget=center.add(side.scale(targetSide)).add(forward.scale(wristForward)).subtract(up.scale(drop));
   const l1=BABYLON.Vector3.Distance(shoulder,pos(prefix+"_forearm"));
   const l2=BABYLON.Vector3.Distance(pos(prefix+"_forearm"),pos(prefix+"_hand"));
   const sw=wristTarget.subtract(shoulder),d=sw.length();
