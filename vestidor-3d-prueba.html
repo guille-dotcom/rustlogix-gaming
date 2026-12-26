@@ -154,6 +154,28 @@ function compareBindPose(playerRig, garmentRig){
  }
  return {maxDelta,worstBone,mismatches};
 }
+function findOwnBindPalette(value,depth=0,seen=new Set()){
+ if(value==null||depth>7||typeof value!=="object"||seen.has(value))return [];
+ seen.add(value);const found=[];
+ for(const [key,v] of Object.entries(value)){
+  if(key.toLowerCase()==="ownbindpalette")found.push({value:v});
+  else if(v&&typeof v==="object")found.push(...findOwnBindPalette(v,depth+1,seen));
+ }
+ return found;
+}
+function garmentMeshDiagnostics(container,rig){
+ const skinned=container.meshes.filter(m=>m.skeleton||m.getVerticesData(BABYLON.VertexBuffer.MatricesWeightsKind));
+ return skinned.map(m=>{
+  const metadata=m.metadata||{};
+  const own=findOwnBindPalette(metadata);
+  const weights=m.getVerticesData(BABYLON.VertexBuffer.MatricesWeightsKind);
+  const indices=m.getVerticesData(BABYLON.VertexBuffer.MatricesIndicesKind);
+  return m.name+" [huesos="+(m.skeleton?.bones?.length??"sin esqueleto")+
+   ", pesos="+(weights?.length??0)+", índices="+(indices?.length??0)+
+   ", ownBindPalette="+(own.length?JSON.stringify(own[0].value):"no declarado")+
+   ", metadata="+Object.keys(metadata).join(",")+"]";
+ });
+}
 async function renderOutfit(){
  if(applying)return;
  applying=true;applyButton.disabled=true;resetButton.disabled=true;
@@ -199,7 +221,9 @@ async function renderOutfit(){
     }
     if(!linksValid){results.push(item.name+": no se pudieron enlazar todos los huesos.");garment.dispose();continue}
     garment.addAllToScene();
-    results.push(item.name+": aplicado correctamente. Bind pose: "+bindCheck.mismatches+" huesos con diferencias; máximo "+bindCheck.maxDelta.toFixed(4)+" ("+(bindCheck.worstBone||"sin diferencias")+").");
+    const meshInfo=garmentMeshDiagnostics(garment,garmentRig);
+    results.push(item.name+": aplicado correctamente. Bind pose: "+bindCheck.mismatches+" huesos con diferencias; máximo "+bindCheck.maxDelta.toFixed(4)+" ("+(bindCheck.worstBone||"sin diferencias")+")."+
+     (meshInfo.length?" Mallas: "+meshInfo.join(" | "):" Sin mallas con pesos detectables."));
    }catch(err){results.push(item.name+": error al cargar ("+(err?.message||String(err))+").")}
   }
   const missing=Object.keys(CATEGORY_RULES).filter(k=>!selects[k].value);
