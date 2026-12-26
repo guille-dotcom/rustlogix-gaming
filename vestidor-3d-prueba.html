@@ -151,31 +151,46 @@ function stopProceduralWalk(){
  if(walkObserver&&scene){scene.onBeforeRenderObservable.remove(walkObserver);walkObserver=null}
 }
 function startProceduralWalk(){
- if(!scene||!armPoseNodes){motionHint.textContent="No se pudo preparar el esqueleto.";return false}
+ if(!scene||!armPoseNodes){motionHint.textContent="No se pudo preparar el esqueleto para caminar.";return false}
  stopProceduralWalk();
  for(const group of characterAnimationGroups)group.stop();
- scene.render();
- const nodeForDiagnostic=name=>armPoseNodes[name]||null;
- const names=["pelvis","l_hip","l_knee","l_foot","l_toe","r_hip","r_knee","r_foot","r_toe"];
- const fmt=v=>[v.x,v.y,v.z].map(n=>Number(n).toFixed(3)).join("/");
- const lines=[];
- for(const name of names){
-  const node=nodeForDiagnostic(name);
-  if(!node){lines.push(name+": SIN NODO");continue}
+ const limbs={leftHip:armPoseNodes.l_hip,rightHip:armPoseNodes.r_hip,leftKnee:armPoseNodes.l_knee,rightKnee:armPoseNodes.r_knee,leftFoot:armPoseNodes.l_foot,rightFoot:armPoseNodes.r_foot,leftArm:armPoseNodes.l_upperarm,rightArm:armPoseNodes.r_upperarm};
+ if(!limbs.leftHip||!limbs.rightHip||!limbs.leftKnee||!limbs.rightKnee){motionHint.textContent="No se encontraron las articulaciones necesarias para caminar.";return false}
+ const base={},parentRot={};
+ for(const [key,node] of Object.entries(limbs)){
+  if(!node)continue;
   node.computeWorldMatrix(true);
-  const pos=node.getAbsolutePosition();
+  base[key]=node.rotationQuaternion?node.rotationQuaternion.clone():BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
   const parent=node.parent;
-  const worldQ=node.absoluteRotationQuaternion||BABYLON.Quaternion.FromRotationMatrix(node.getWorldMatrix());
-  const localQ=node.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
-  const x=node.getDirection(BABYLON.Axis.X),y=node.getDirection(BABYLON.Axis.Y),z=node.getDirection(BABYLON.Axis.Z);
-  const child=armPoseNodes[({l_hip:"l_knee",l_knee:"l_foot",l_foot:"l_toe",r_hip:"r_knee",r_knee:"r_foot",r_foot:"r_toe"}[name]||"")];
-  const childVector=child?fmt(child.getAbsolutePosition().subtract(pos)):"-";
-  lines.push(name+" pos="+fmt(pos)+"\n  X="+fmt(x)+" Y="+fmt(y)+" Z="+fmt(z)+"\n  localRot="+fmt(localQ.toEulerAngles())+" hijoVector="+childVector);
+  if(parent){parent.computeWorldMatrix(true);parentRot[key]=parent.absoluteRotationQuaternion?parent.absoluteRotationQuaternion.clone():BABYLON.Quaternion.FromRotationMatrix(parent.getWorldMatrix())}
+  else parentRot[key]=BABYLON.Quaternion.Identity();
  }
- motionHint.textContent="DIAGNÓSTICO DE EJES — copia este resultado y envíamelo:\n"+lines.join("\n");
- poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
- motionSelect.value="walk";
- return false;
+ const worldAxis=new BABYLON.Vector3(1,0,0);
+ const apply=(key,angle)=>{
+  const node=limbs[key],q=base[key],pq=parentRot[key];
+  if(!node||!q||!pq)return;
+  const deltaWorld=BABYLON.Quaternion.RotationAxis(worldAxis,angle);
+  const deltaLocal=pq.conjugate().multiply(deltaWorld).multiply(pq);
+  node.rotationQuaternion=deltaLocal.multiply(q).normalize();
+  node.computeWorldMatrix(true);
+ };
+ const startedAt=performance.now();
+ walkObserver=scene.onBeforeRenderObservable.add(()=>{
+  if(animationPaused)return;
+  const phase=(performance.now()-startedAt)*0.001*Math.PI*2*0.82;
+  const left=Math.sin(phase),right=-left;
+  apply("leftHip",left*0.58);apply("rightHip",right*0.58);
+  apply("leftKnee",Math.max(0,-left)*0.95);apply("rightKnee",Math.max(0,-right)*0.95);
+  apply("leftFoot",Math.max(0,-left)*0.18-Math.max(0,left)*0.10);
+  apply("rightFoot",Math.max(0,-right)*0.18-Math.max(0,right)*0.10);
+  apply("leftArm",-left*0.32);apply("rightArm",-right*0.32);
+ });
+ activeCharacterAnimation={pause:()=>{animationPaused=true},start:()=>{animationPaused=false}};
+ animationPaused=false;
+ poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN";
+ poseSelect.value="standing";motionSelect.value="walk";
+ motionHint.textContent="CAMINAR — ciclo procedural con giros en el eje lateral del personaje.";
+ return true;
 }
 function applyProceduralArmsPose(){
  if(!armPoseNodes||!armPoseBase){motionHint.textContent="No se pudo preparar el esqueleto.";return false}
