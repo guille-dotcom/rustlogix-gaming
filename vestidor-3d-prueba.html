@@ -28,7 +28,7 @@ select{width:100%;background:#0b121a;color:#eef3f7;border:1px solid #344454;bord
 .skin-name{font-size:12px;font-weight:800;line-height:1.4;margin:10px 3px 5px;overflow-wrap:anywhere;min-height:34px;color:#f4f7fa}
 .skin-hint{font-size:9px;color:#8fa2b4;margin:0 3px 4px;font-weight:900;letter-spacing:.65px}
 .catalog-empty{font-size:12px;color:var(--muted);padding:18px;text-align:center;border:1px dashed #344454;border-radius:5px}
-.hidden-selects{display:none!important}
+.motion-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 8px;padding:10px;background:#111923;border:1px solid var(--line);border-radius:6px}.motion-controls .field label{font-size:10px;letter-spacing:.7px;font-weight:bold;color:#e0443e}.motion-controls select{padding:9px;font-size:12px}.motion-hint{grid-column:1/-1;margin:0;font-size:10px;color:#8fa2b4;line-height:1.4}@media(max-width:500px){.motion-controls{grid-template-columns:1fr}}.hidden-selects{display:none!important}
 @media(max-width:500px){.skin-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:440px}.skin-thumb,.skin-placeholder{height:138px}.skin-name{font-size:11px}}
 select:focus{border-color:var(--red)}button{background:var(--red);color:white;border:0;border-radius:4px;padding:11px 14px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.5;cursor:wait}.secondary{background:#273544}.status{font-size:12px;color:#b9c5d0;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px}
@@ -58,7 +58,7 @@ button:disabled{opacity:.5;cursor:wait}.secondary{background:#273544}.status{fon
 <div id="status" class="status">Iniciando motor 3D…</div>
 <p class="note">Arrastra el personaje para girarlo y utiliza la rueda del ratón para acercar o alejar. La selección de prendas se obtiene del catálogo público cargado por el proxy de RustLogix.</p>
 </section>
-<section class="panel" style="padding:8px"><canvas id="renderCanvas"></canvas></section>
+<section class="panel" style="padding:8px"><div class="motion-controls"><div class="field"><label for="poseSelect">POSE</label><select id="poseSelect"><option value="standing">De pie</option><option value="crouch" disabled>Agachado · no disponible</option><option value="arms" disabled>Brazos cruzados · no disponible</option></select></div><div class="field"><label for="motionSelect">ANIMACIÓN</label><select id="motionSelect"><option value="">Sin animación</option><option value="walk" disabled>Caminar · no disponible</option><option value="run" disabled>Correr · no disponible</option></select></div><p class="motion-hint" id="motionHint">Comprobando las poses y animaciones incluidas en el modelo…</p></div><canvas id="renderCanvas"></canvas></section>
 </div>
 <p class="note">Experimento aislado de RustLogix. Los modelos se cargan desde el CDN de RustHelp a través del Worker de RustLogix.</p>
 </main>
@@ -98,6 +98,9 @@ const status=document.getElementById("status");
 const applyButton=document.getElementById("apply");
 const resetButton=document.getElementById("reset");
 const poseButton=document.getElementById("pose");
+const poseSelect=document.getElementById("poseSelect");
+const motionSelect=document.getElementById("motionSelect");
+const motionHint=document.getElementById("motionHint");
 const catalogCount=document.getElementById("catalogCount");
 const categoryTabs=document.getElementById("categoryTabs");
 const skinGrid=document.getElementById("skinGrid");
@@ -105,9 +108,65 @@ const skinSearch=document.getElementById("skinSearch");
 let activeCategory="pants";
 const selects=Object.fromEntries(Object.keys(CATEGORY_RULES).map(k=>[k,document.getElementById(k)]));
 let engine=null,scene=null,catalogItems={},catalogReady=false,applying=false;
-let currentStandingAnimation=null,animationPaused=false;
+let currentStandingAnimation=null,activeCharacterAnimation=null,animationPaused=false,characterAnimationGroups=[];
 let renderLoopStarted=false;
 function say(s){status.textContent=s}
+function configureMotionSelectors(groups,standing){
+ const poseDefinitions=[
+  ["standing","De pie",/idle|stand|standing|relax|player.?default/i],
+  ["crouch","Agachado",/crouch|crouched|duck|squat/i],
+  ["arms","Brazos cruzados",/arms.?cross|crossed.?arms|folded.?arms/i]
+ ];
+ const animationDefinitions=[
+  ["walk","Caminar",/walk|walking/i],
+  ["run","Correr",/run|running|sprint/i]
+ ];
+ const findGroup=regex=>groups.find(g=>regex.test(g.name));
+ poseSelect.innerHTML="";
+ for(const [value,label,regex] of poseDefinitions){
+  const group=findGroup(regex);
+  const option=document.createElement("option");option.value=value;
+  option.textContent=group?label:label+" · no disponible";
+  option.disabled=!group;poseSelect.appendChild(option);
+ }
+ const animationPlaceholder=document.createElement("option");animationPlaceholder.value="";animationPlaceholder.textContent="Sin animación";
+ motionSelect.innerHTML="";motionSelect.appendChild(animationPlaceholder);
+ for(const [value,label,regex] of animationDefinitions){
+  const group=findGroup(regex);
+  const option=document.createElement("option");option.value=value;
+  option.textContent=group?label:label+" · no disponible";
+  option.disabled=!group;motionSelect.appendChild(option);
+ }
+ poseSelect.value=standing?"standing":(poseSelect.options[0]?.value||"");
+ motionSelect.value="";
+ const available=groups.map(g=>g.name);
+ const missing=[];
+ if(!findGroup(/crouch|crouched|duck|squat/i))missing.push("agachado");
+ if(!findGroup(/arms.?cross|crossed.?arms|folded.?arms/i))missing.push("brazos cruzados");
+ if(!findGroup(/walk|walking/i))missing.push("caminar");
+ if(!findGroup(/run|running|sprint/i))missing.push("correr");
+ motionHint.textContent=available.length
+  ?"Animaciones detectadas: "+available.join(", ")+". "+(missing.length?"El modelo no incluye: "+missing.join(", ")+".":"Todas las opciones están disponibles.")
+  :"El modelo no contiene clips de animación. Las opciones que no estén incluidas no se pueden activar todavía.";
+}
+function selectCharacterMotion(type,value){
+ const regexes={
+  standing:/idle|stand|standing|relax|player.?default/i,
+  crouch:/crouch|crouched|duck|squat/i,
+  arms:/arms.?cross|crossed.?arms|folded.?arms/i,
+  walk:/walk|walking/i,
+  run:/run|running|sprint/i
+ };
+ const key=type==="pose"?value:value;
+ const group=characterAnimationGroups.find(g=>regexes[key]?.test(g.name));
+ if(!group){motionHint.textContent="Esta pose o animación no está incluida en el modelo 3D actual.";return}
+ for(const item of characterAnimationGroups)item.stop();
+ activeCharacterAnimation=group;animationPaused=false;
+ group.start(type==="animation"?true:false);
+ poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN";
+ if(type==="pose"){motionSelect.value="";poseSelect.value=value}
+ else{motionSelect.value=value}
+}
 function pathsIn(value,out,depth=0){
  if(depth>8||value==null)return;
  if(typeof value==="string"){
@@ -400,9 +459,12 @@ async function renderOutfit(){
   player.addAllToScene();
   if(player.skeletons.length!==1)throw new Error("El personaje no tiene exactamente un esqueleto.");
   const rig=player.skeletons[0],names=boneNames(rig);
-  const standing=(player.animationGroups||[]).find(g=>/idle|stand|standing|relax|player.?default/i.test(g.name));
-  currentStandingAnimation=standing||null;animationPaused=false;
-  if(standing){for(const group of player.animationGroups)group.stop();standing.start(true)}
+  characterAnimationGroups=player.animationGroups||[];
+  const standing=characterAnimationGroups.find(g=>/idle|stand|standing|relax|player.?default/i.test(g.name));
+  currentStandingAnimation=standing||null;activeCharacterAnimation=standing||null;animationPaused=false;
+  for(const group of characterAnimationGroups)group.stop();
+  if(standing)standing.start(true);
+  configureMotionSelectors(characterAnimationGroups,standing);
   poseButton.disabled=!standing;
   poseButton.textContent="PAUSAR ANIMACIÓN";
   const chosen=getSelection(),results=[];
@@ -494,10 +556,12 @@ function resetSelection(){
 applyButton.addEventListener("click",renderOutfit);
 resetButton.addEventListener("click",resetSelection);
 poseButton.addEventListener("click",()=>{
- if(!currentStandingAnimation)return;
- if(animationPaused){currentStandingAnimation.start(true);poseButton.textContent="PAUSAR ANIMACIÓN";animationPaused=false}
- else{currentStandingAnimation.pause();poseButton.textContent="REANUDAR ANIMACIÓN";animationPaused=true}
+ if(!activeCharacterAnimation)return;
+ if(animationPaused){activeCharacterAnimation.start(true);poseButton.textContent="PAUSAR ANIMACIÓN";animationPaused=false}
+ else{activeCharacterAnimation.pause();poseButton.textContent="REANUDAR ANIMACIÓN";animationPaused=true}
 });
+poseSelect.addEventListener("change",()=>selectCharacterMotion("pose",poseSelect.value));
+motionSelect.addEventListener("change",()=>selectCharacterMotion("animation",motionSelect.value));
 for(const [category,select] of Object.entries(selects))select.addEventListener("change",()=>{
  applyButton.textContent="APLICAR CAMBIOS";
  if(category===activeCategory)renderSkinCards();
