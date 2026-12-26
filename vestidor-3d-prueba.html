@@ -150,55 +150,44 @@ function configureMotionSelectors(groups,standing){
   ?"Animaciones detectadas: "+available.join(", ")+". "+(missing.length?"El modelo no incluye: "+missing.join(", ")+".":"Todas las opciones están disponibles.")
   :"El modelo no contiene clips de animación. Las opciones que no estén incluidas no se pueden activar todavía.";
 }
-async function applyProceduralArmsPose(){
- if(!armPoseNodes||!armPoseBase){motionHint.textContent="No se pudo preparar el esqueleto para el diagnóstico.";return false}
+function applyProceduralArmsPose(){
+ if(!armPoseNodes){motionHint.textContent="No se pudo preparar el esqueleto.";return false}
  for(const group of characterAnimationGroups)group.stop();
- const names=["l_clavicle","l_upperarm","l_forearm","l_hand","r_clavicle","r_upperarm","r_forearm","r_hand"];
- const snapshot=()=>{
-  const out={};
-  for(const name of names){
-   const node=armPoseNodes[name];
-   if(!node){out[name]="sin nodo";continue}
-   const q=node.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
-   out[name]=[q.x,q.y,q.z,q.w].map(v=>Number(v).toFixed(4)).join("/");
-  }
-  return out;
+ const vfmt=v=>v?[v.x,v.y,v.z].map(n=>Number(n).toFixed(3)).join("/"):"sin dato";
+ const nodeInfo=name=>{
+  const node=armPoseNodes[name];
+  if(!node)return name+": sin nodo";
+  node.computeWorldMatrix(true);
+  const p=node.getAbsolutePosition();
+  const parent=node.parent;
+  const children=(node.getChildren?.()||[]).map(x=>x.name).slice(0,5);
+  const q=node.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
+  return name+" pos="+vfmt(p)+" padre="+(parent?.name||"ninguno")+" hijos="+(children.join(",")||"ninguno")+
+   " rot="+[q.x,q.y,q.z,q.w].map(n=>Number(n).toFixed(3)).join("/");
  };
- const before=snapshot();
- let sampleFrame="no disponible",identityMatches=0,identityMismatches=[];
- const trackReports=[];
- if(currentStandingAnimation){
-  const group=currentStandingAnimation;
-  const from=Number(group.from),to=Number(group.to);
-  const mid=Number.isFinite(from)&&Number.isFinite(to)?(from+to)/2:from;
-  group.start(false);
-  if(Number.isFinite(mid))group.goToFrame(mid);
-  group.pause();
-  sampleFrame=Number.isFinite(mid)?mid.toFixed(2):"sin rango";
-  for(const item of group.targetedAnimations||[]){
-   const target=item.target,animation=item.animation;
-   const mapped=armPoseNodes[target?.name];
-   if(mapped){if(mapped===target)identityMatches++;else identityMismatches.push(target.name)}
-   if(names.includes(target?.name)&&animation?.targetProperty==="rotationQuaternion"){
-    const keys=animation.getKeys?.()||[];
-    const fmt=v=>v&&typeof v==="object"?[v.x,v.y,v.z,v.w].map(n=>Number(n).toFixed(3)).join("/") : String(v);
-    const samples=[keys[0],keys[Math.floor((keys.length-1)/2)],keys[keys.length-1]].filter(Boolean);
-    trackReports.push(target.name+" ("+keys.length+" claves): "+samples.map(k=>k.frame+"="+fmt(k.value)).join(" ; "));
-   }
-  }
- }
- const after=snapshot();
- const changes=names.filter(name=>before[name]!==after[name]);
+ const segment=(a,b,label)=>{
+  const na=armPoseNodes[a],nb=armPoseNodes[b];
+  if(!na||!nb)return label+": sin nodos";
+  na.computeWorldMatrix(true);nb.computeWorldMatrix(true);
+  const pa=na.getAbsolutePosition(),pb=nb.getAbsolutePosition();
+  return label+" vector="+vfmt(pb.subtract(pa))+" longitud="+BABYLON.Vector3.Distance(pa,pb).toFixed(3);
+ };
+ const torso=armPoseNodes.spine2||armPoseNodes.spine3;
+ if(torso)torso.computeWorldMatrix(true);
+ const axes=torso?"Ejes torso X="+vfmt(torso.getDirection(BABYLON.Axis.X))+
+  " Y="+vfmt(torso.getDirection(BABYLON.Axis.Y))+" Z="+vfmt(torso.getDirection(BABYLON.Axis.Z)):"Torso sin nodo";
  activeCharacterAnimation=null;animationPaused=false;
  poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
  poseSelect.value="arms";motionSelect.value="";
  motionHint.textContent=[
-  "DIAGNÓSTICO DE BRAZOS — valores de las pistas.",
-  "Clip standing: "+(currentStandingAnimation?.name||"no encontrado")+". Fotograma: "+sampleFrame+".",
-  "Objetivos que coinciden con nodos del esqueleto: "+identityMatches+".",
-  "Nodos modificados al evaluar: "+(changes.join(", ")||"ninguno")+".",
-  "Pistas de rotación de brazos (valores de sus claves): "+(trackReports.join(" | ")||"no encontradas")+".",
-  "Rotaciones actuales: "+names.map(n=>n+"="+after[n]).join(" ; ")
+  "CALIBRACIÓN ESPACIAL — todavía no se aplica ninguna rotación.",
+  axes,
+  nodeInfo("l_clavicle"),nodeInfo("l_upperarm"),nodeInfo("l_forearm"),nodeInfo("l_hand"),
+  segment("l_upperarm","l_forearm","Brazo izquierdo"),
+  segment("l_forearm","l_hand","Antebrazo izquierdo"),
+  nodeInfo("r_clavicle"),nodeInfo("r_upperarm"),nodeInfo("r_forearm"),nodeInfo("r_hand"),
+  segment("r_upperarm","r_forearm","Brazo derecho"),
+  segment("r_forearm","r_hand","Antebrazo derecho")
  ].join(String.fromCharCode(10));
  return true;
 }
