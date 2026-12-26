@@ -232,6 +232,10 @@ async function renderOutfit(){
      garmentRig.bones[i].linkTransformNode(playerNode);
     }
     if(!linksValid){results.push(item.name+": no se pudieron enlazar todos los huesos.");garment.dispose();continue}
+    // Recalcular la paleta de matrices después de enlazar los huesos del wearable
+    // con los nodos del jugador, antes de que la malla se dibuje por primera vez.
+    garmentRig.prepare(true);
+    rig.prepare(true);
     garment.addAllToScene();
     const meshInfo=garmentMeshDiagnostics(garment,garmentRig);
     results.push(item.name+": aplicado correctamente. Bind pose: "+bindCheck.mismatches+" huesos con diferencias; máximo "+bindCheck.maxDelta.toFixed(4)+" ("+(bindCheck.worstBone||"sin diferencias")+")."+
