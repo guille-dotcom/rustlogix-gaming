@@ -200,8 +200,7 @@ function applyProceduralArmsPose(){
   const upper=armPoseNodes[prefix+"_upperarm"],fore=armPoseNodes[prefix+"_forearm"],hand=armPoseNodes[prefix+"_hand"];
   if(!upper||!fore||!hand)throw new Error("Faltan huesos de "+prefix);
   const shoulder=pos(prefix+"_upperarm");
-  const wristForward=prefix==="l"?.15:.30;
-  const wristTarget=center.add(side.scale(targetSide)).add(forward.scale(wristForward)).subtract(up.scale(drop));
+  const wristTarget=center.add(side.scale(targetSide)).add(forward.scale(.235)).subtract(up.scale(drop));
   const l1=BABYLON.Vector3.Distance(shoulder,pos(prefix+"_forearm"));
   const l2=BABYLON.Vector3.Distance(pos(prefix+"_forearm"),pos(prefix+"_hand"));
   const sw=wristTarget.subtract(shoulder),d=sw.length();
@@ -242,8 +241,8 @@ function applyProceduralArmsPose(){
  };
  try{
   const results=[
-   solveArm("l",1,-.06,-.27),
-   solveArm("r",-1,.06,-.27)
+   solveArm("l",1,-.14,-.27),
+   solveArm("r",-1,.14,-.27)
   ];
   for(const rig of scene.skeletons||[])rig.prepare(true);
   activeCharacterAnimation=null;animationPaused=false;
