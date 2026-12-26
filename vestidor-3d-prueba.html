@@ -128,7 +128,7 @@ function configureMotionSelectors(groups,standing){
   const group=findGroup(regex);
   const option=document.createElement("option");option.value=value;
   option.textContent=group?label:label+" · no disponible";
-  option.disabled=!group;poseSelect.appendChild(option);
+  option.disabled=!group&&value!=="arms";poseSelect.appendChild(option);
  }
  const animationPlaceholder=document.createElement("option");animationPlaceholder.value="";animationPlaceholder.textContent="Sin animación";
  motionSelect.innerHTML="";motionSelect.appendChild(animationPlaceholder);
@@ -143,7 +143,7 @@ function configureMotionSelectors(groups,standing){
  const available=groups.map(g=>g.name);
  const missing=[];
  if(!findGroup(/crouch|crouched|duck|squat/i))missing.push("agachado");
- if(!findGroup(/arms.?cross|crossed.?arms|folded.?arms/i))missing.push("brazos cruzados");
+ // Brazos cruzados se genera proceduralmente con los ejes calibrados del esqueleto.
  if(!findGroup(/walk|walking/i))missing.push("caminar");
  if(!findGroup(/run|running|sprint/i))missing.push("correr");
  motionHint.textContent=available.length
@@ -157,28 +157,55 @@ function applyProceduralArmsPose(){
   const base=armPoseBase[name];
   if(base){node.rotationQuaternion=base.clone();node.rotation=BABYLON.Vector3.Zero()}
  }
- const rotate=(name,axis,angle)=>{
-  const node=armPoseNodes[name];if(!node)return;
-  const q=BABYLON.Quaternion.RotationAxis(axis,angle);
-  node.rotationQuaternion=(armPoseBase[name]||BABYLON.Quaternion.Identity()).multiply(q);
+ scene?.meshes?.forEach(mesh=>mesh.computeWorldMatrix(true));
+ const rotateSegmentToward=(parentName,childName,targetDirection)=>{
+  const node=armPoseNodes[parentName],child=armPoseNodes[childName];
+  if(!node||!child||!node.parent)return false;
+  node.computeWorldMatrix(true);child.computeWorldMatrix(true);
+  const origin=node.getAbsolutePosition(),end=child.getAbsolutePosition();
+  const current=end.subtract(origin);
+  if(current.lengthSquared()<1e-8||targetDirection.lengthSquared()<1e-8)return false;
+  current.normalize();targetDirection.normalize();
+  const dot=BABYLON.Scalar.Clamp(BABYLON.Vector3.Dot(current,targetDirection),-1,1);
+  if(dot>.99999)return true;
+  let axis=BABYLON.Vector3.Cross(current,targetDirection);
+  if(axis.lengthSquared()<1e-8)axis=BABYLON.Vector3.Cross(current,new BABYLON.Vector3(0,0,1));
+  axis.normalize();
+  const worldDelta=BABYLON.Quaternion.RotationAxis(axis,Math.acos(dot));
+  const parentMatrix=node.parent.getWorldMatrix();
+  const ps=BABYLON.Vector3.One(),pr=BABYLON.Quaternion.Identity(),pt=BABYLON.Vector3.Zero();
+  parentMatrix.decompose(ps,pr,pt);
+  const localDelta=pr.conjugate().multiply(worldDelta).multiply(pr);
+  const base=armPoseBase[parentName]||BABYLON.Quaternion.Identity();
+  node.rotationQuaternion=localDelta.multiply(base).normalize();
   node.rotation=BABYLON.Vector3.Zero();
+  node.computeWorldMatrix(true);child.computeWorldMatrix(true);
+  return true;
  };
- rotate("l_upperarm",new BABYLON.Vector3(0,0,1),-0.95);
- rotate("l_upperarm",new BABYLON.Vector3(1,0,0),-0.55);
- rotate("r_upperarm",new BABYLON.Vector3(0,0,1),0.95);
- rotate("r_upperarm",new BABYLON.Vector3(1,0,0),-0.55);
- rotate("l_forearm",new BABYLON.Vector3(0,0,1),-1.25);
- rotate("r_forearm",new BABYLON.Vector3(0,0,1),1.25);
- rotate("l_forearm",new BABYLON.Vector3(1,0,0),0.35);
- rotate("r_forearm",new BABYLON.Vector3(1,0,0),0.35);
+ const lShoulder=armPoseNodes.l_upperarm.getAbsolutePosition();
+ const rShoulder=armPoseNodes.r_upperarm.getAbsolutePosition();
+ const lElbow=new BABYLON.Vector3(lShoulder.x+.09,lShoulder.y-.17,-.20);
+ const rElbow=new BABYLON.Vector3(rShoulder.x-.09,rShoulder.y-.17,-.20);
+ const lWrist=new BABYLON.Vector3(.105,1.27,-.25);
+ const rWrist=new BABYLON.Vector3(-.105,1.27,-.25);
+ if(!rotateSegmentToward("l_upperarm","l_forearm",lElbow.subtract(lShoulder))||
+    !rotateSegmentToward("r_upperarm","r_forearm",rElbow.subtract(rShoulder))){
+  motionHint.textContent="No se pudieron orientar los brazos con el esqueleto actual.";return false;
+ }
+ const lElbowNow=armPoseNodes.l_forearm.getAbsolutePosition();
+ const rElbowNow=armPoseNodes.r_forearm.getAbsolutePosition();
+ if(!rotateSegmentToward("l_forearm","l_hand",lWrist.subtract(lElbowNow))||
+    !rotateSegmentToward("r_forearm","r_hand",rWrist.subtract(rElbowNow))){
+  motionHint.textContent="No se pudieron orientar los antebrazos con el esqueleto actual.";return false;
+ }
  activeCharacterAnimation=null;animationPaused=false;
  poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
  poseSelect.value="arms";motionSelect.value="";
- motionHint.textContent="Pose experimental aplicada. Comprueba la posición de los brazos; los ángulos podrán ajustarse según el resultado.";
+ motionHint.textContent="Brazos cruzados ajustados a partir de la orientación real de los huesos. Revisa la postura desde el frente.";
  return true;
 }
 function selectCharacterMotion(type,value){
- if(type==="pose"&&value==="arms"){motionHint.textContent="Esta pose está temporalmente desactivada mientras ajustamos los ejes del esqueleto.";return}
+ if(type==="pose"&&value==="arms"){applyProceduralArmsPose();return}
  if(type==="animation"&&!value){
   if(currentStandingAnimation){for(const item of characterAnimationGroups)item.stop();activeCharacterAnimation=currentStandingAnimation;currentStandingAnimation.start(true);animationPaused=false;poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN"}
   return;
