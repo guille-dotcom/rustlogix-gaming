@@ -54,7 +54,7 @@ const ASSET = API + "skin-viewer-asset/";
 const PLAYER = ASSET + "players/male-frank.glb";
 const CATALOG_URL = API + "skin-viewer-catalog";
 const CATEGORY_RULES = {
- pants: {label:"Pantalones", test:/attire\.[a-z0-9_.-]*pants|pants/i, prefer:/hide\.pants|pants/i, exclude:/underwear|shorts/i},
+ pants: {label:"Pantalones", test:/attire\.[a-z0-9_.-]*pants|pants|trousers/i, prefer:/attire\.hide\.pants|hide-pants|pants/i, exclude:/shorts/i},
  boots: {label:"Calzado", test:/attire\.[a-z0-9_.-]*(boots|shoes)|boots|shoes|footwear/i, prefer:/hide\.boots|boots|shoes/i, exclude:/gloves|pants/i},
  jacket: {label:"Chaqueta", test:/hoodie|jacket|attire\.jacket/i, prefer:/hoodie|jacket/i, exclude:/roadsign\.jacket|chestplate|backpack/i},
  helmet: {label:"Casco", test:/metal\.facemask|riot\.helmet|coffeecan\.helmet|bucket\.helmet|attire\.[a-z0-9_.-]*helmet|helmet|mask/i, prefer:/metal\.facemask|riot\.helmet|coffeecan\.helmet|bucket\.helmet|helmet/i, exclude:/halloween|horse/i},
