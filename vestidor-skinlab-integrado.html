@@ -92,6 +92,7 @@ button:disabled{opacity:.45;cursor:wait}
 <div class="actions">
 <button id="validate" disabled>VALIDAR CONJUNTO</button>
 <button id="openViewer" class="secondary" disabled>CARGAR VISOR AQUÍ</button>
+<button id="renderImage" class="secondary" disabled>PROBAR RENDER OFICIAL</button>
 </div>
 <div class="status" id="validationStatus">Selecciona una prenda para comenzar.</div>
 <div class="result" id="result" hidden>
@@ -99,7 +100,8 @@ button:disabled{opacity:.45;cursor:wait}
 <div id="resultSummary"></div>
 <pre id="resultJson"></pre>
 </div>
-<p class="note">PRUEBA DE INTEGRACIÓN: el visor oficial se intentará mostrar aquí mismo. Si Rust Wiki bloquea la carga externa, el navegador mostrará un aviso en el área del visor; en ese caso no se puede forzar desde RustLogix.</p>\n<div class="viewer-wrap" id="viewerWrap"><div class="viewer-bar"><strong>VISOR 3D · RUST WIKI</strong><a class="button secondary" id="externalViewer" href="#" target="_blank" rel="noopener noreferrer" style="display:none">ABRIR EN PESTAÑA ↗</a></div><div class="viewer-empty" id="viewerEmpty">Añade una prenda y pulsa «Validar conjunto». Después pulsa «Cargar visor aquí».</div><iframe class="viewer-frame" id="viewerFrame" title="Visor 3D oficial de Rust Wiki" allow="fullscreen; clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" style="display:none"></iframe></div>
+<p class="note">PRUEBA DE INTEGRACIÓN: el visor oficial se intentará mostrar aquí mismo. Si Rust Wiki bloquea la carga externa, el navegador mostrará un aviso en el área del visor; en ese caso no se puede forzar desde RustLogix.</p>\n<div class="result" id="renderPanel" hidden><strong>VISTA OFICIAL GENERADA</strong><p id="renderStatus" class="status">Preparando imagen…</p><img id="renderedOutfit" alt="Personaje de Rust con el conjunto seleccionado" style="display:none;width:100%;max-width:768px;height:auto;object-fit:contain;border-radius:6px;background:#080b10"><p class="note">Imagen generada por el renderizador oficial de Skin Lab. Es una vista fija, no un modelo 3D giratorio.</p></div>
+<div class="viewer-wrap" id="viewerWrap"><div class="viewer-bar"><strong>VISOR 3D · RUST WIKI</strong><a class="button secondary" id="externalViewer" href="#" target="_blank" rel="noopener noreferrer" style="display:none">ABRIR EN PESTAÑA ↗</a></div><div class="viewer-empty" id="viewerEmpty">Añade una prenda y pulsa «Validar conjunto». Después pulsa «Cargar visor aquí».</div><iframe class="viewer-frame" id="viewerFrame" title="Visor 3D oficial de Rust Wiki" allow="fullscreen; clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" style="display:none"></iframe></div>
 </section>
 </div>
 <a class="back" href="vestidor.html">← Volver al vestidor original</a>
@@ -288,6 +290,8 @@ button:disabled{opacity:.45;cursor:wait}
     outfit.push({shortname:selected.shortname,name:selected.name,skin});
     viewerUrl = "";
     $("openViewer").disabled = true;
+    $("renderImage").disabled = true;
+    $("renderPanel").hidden = true;
     $("result").hidden = true;
     renderOutfit();
     status("validationStatus", selected.name + " añadida al conjunto.", "good");
@@ -352,11 +356,75 @@ button:disabled{opacity:.45;cursor:wait}
         (slot ? "\n" + slot : "");
       $("resultJson").textContent = JSON.stringify(data, null, 2);
       $("openViewer").disabled = !viewerUrl;
+      $("renderImage").disabled = !viewerUrl;
       status("validationStatus", viewerUrl ? "Validación completada. El visor oficial está listo para abrirse." : "Validación completada, pero la API no devolvió viewer_url.", viewerUrl ? "good" : "bad");
     } catch (error) {
       status("validationStatus", "Error al validar: " + error.message, "bad");
     } finally {
       $("validate").disabled = false;
+    }
+  });
+
+  $("renderImage").addEventListener("click", async () => {
+    if (!outfit.length) return;
+    const button = $("renderImage");
+    const image = $("renderedOutfit");
+    const panel = $("renderPanel");
+    const renderStatus = $("renderStatus");
+    button.disabled = true;
+    panel.hidden = false;
+    image.style.display = "none";
+    renderStatus.textContent = "Solicitando una imagen al renderizador oficial de Rust Wiki…";
+    renderStatus.className = "status";
+    const pieces = outfit.map(piece => piece.shortname + ":" + piece.skin).join(",");
+    const query = new URLSearchParams({
+      pieces,
+      body: $("body").value,
+      face: $("face").value,
+      background: "studio",
+      width: "768",
+      height: "768",
+      format: "webp",
+      wait: "20"
+    });
+    try {
+      let data;
+      let attempts = 0;
+      while (attempts < 5) {
+        const response = await fetch(API + "/render?" + query.toString(), {
+          headers: {Accept:"application/json"}
+        });
+        data = await response.json().catch(() => ({}));
+        if (response.status === 202 || data.status === "queued") {
+          attempts++;
+          const seconds = Math.max(2, Number(data.retry_after || 5));
+          renderStatus.textContent = "La imagen está en cola (posición " + (data.position ?? "?") + "). Reintentando en " + seconds + " segundos…";
+          await new Promise(resolve => setTimeout(resolve, seconds * 1000));
+          continue;
+        }
+        if (!response.ok || data.error) {
+          throw new Error(data.error || ("HTTP " + response.status));
+        }
+        break;
+      }
+      if (!data || data.status !== "done" || !data.url) {
+        throw new Error("El renderizador no terminó la imagen después de varios intentos.");
+      }
+      image.onload = () => {
+        image.style.display = "block";
+        renderStatus.textContent = "Imagen oficial generada correctamente · " + (data.width || 768) + " × " + (data.height || 768);
+        renderStatus.className = "status good";
+      };
+      image.onerror = () => {
+        renderStatus.textContent = "La API generó una URL, pero el navegador no pudo cargar la imagen.";
+        renderStatus.className = "status bad";
+      };
+      image.src = data.url;
+    } catch (error) {
+      renderStatus.textContent = "No se pudo generar la vista: " + error.message;
+      renderStatus.className = "status bad";
+    } finally {
+      button.disabled = false;
     }
   });
 
