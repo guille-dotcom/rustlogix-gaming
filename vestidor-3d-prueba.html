@@ -224,12 +224,21 @@ function applyProceduralArmsPose(){
   const fmt=v=>[v.x,v.y,v.z].map(n=>n.toFixed(2)).join("/");
   const fmtQ=q=>[q.x,q.y,q.z,q.w].map(n=>n.toFixed(3)).join("/");
   const upperQ=worldRotation(upper),foreQ=worldRotation(fore);
+  const fmtLocal=node=>fmt(node.position||BABYLON.Vector3.Zero());
+  const fmtRot=node=>fmtQ(node.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero()));
+  const chain=node=>{const names=[];let current=node;while(current&&names.length<6){names.push(current.name||current.getClassName?.()||"?");current=current.parent}return names.join("<-")};
+  const parentQ=upper.parent?worldRotation(upper.parent):BABYLON.Quaternion.Identity();
   return prefix+": hombro="+fmt(shoulder)+
-   " padre="+(upper.parent?.name||"ninguno")+
+   " cadena="+chain(upper)+
+   " upperLocalPos="+fmtLocal(upper)+" upperLocalRot="+fmtRot(upper)+
+   " parentWorldRot="+fmtQ(parentQ)+
    " codoObjetivo="+fmt(elbow)+
    " codoReal="+fmt(actualElbow)+
+   " dirUpperReal="+fmt(direction(prefix+"_upperarm",prefix+"_forearm"))+
    " muñecaObjetivo="+fmt(wrist)+
    " muñecaReal="+fmt(actualWrist)+
+   " dirForeReal="+fmt(direction(prefix+"_forearm",prefix+"_hand"))+
+   " foreLocalPos="+fmtLocal(fore)+" foreLocalRot="+fmtRot(fore)+
    " rotUpper="+fmtQ(upperQ)+" rotFore="+fmtQ(foreQ);
  };
  try{
