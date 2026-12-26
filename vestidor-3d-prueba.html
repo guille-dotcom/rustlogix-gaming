@@ -154,33 +154,65 @@ function startProceduralWalk(){
  if(!scene||!armPoseNodes){motionHint.textContent="No se pudo preparar el esqueleto para caminar.";return false}
  stopProceduralWalk();
  for(const group of characterAnimationGroups)group.stop();
- if(currentStandingAnimation){currentStandingAnimation.start(true);scene.render()}
+ if(currentStandingAnimation){currentStandingAnimation.start(true);scene.render();currentStandingAnimation.stop()}
  const nodeFor=name=>armPoseNodes[name]||null;
- const limbs={leftHip:nodeFor("l_hip"),rightHip:nodeFor("r_hip"),leftKnee:nodeFor("l_knee"),rightKnee:nodeFor("r_knee"),leftArm:nodeFor("l_upperarm"),rightArm:nodeFor("r_upperarm")};
- if(!limbs.leftHip||!limbs.rightHip||!limbs.leftKnee||!limbs.rightKnee){if(currentStandingAnimation)currentStandingAnimation.stop();motionHint.textContent="No se encontraron los huesos necesarios para caminar.";return false}
- walkBase={};
- for(const [key,node] of Object.entries(limbs)){
-  if(node)walkBase[key]=node.rotationQuaternion?node.rotationQuaternion.clone():BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
+ const limbs={
+  leftHip:nodeFor("l_hip"),rightHip:nodeFor("r_hip"),
+  leftKnee:nodeFor("l_knee"),rightKnee:nodeFor("r_knee"),
+  leftFoot:nodeFor("l_foot"),rightFoot:nodeFor("r_foot"),
+  leftArm:nodeFor("l_upperarm"),rightArm:nodeFor("r_upperarm")
+ };
+ if(!limbs.leftHip||!limbs.rightHip||!limbs.leftKnee||!limbs.rightKnee){
+  motionHint.textContent="No se encontraron los huesos necesarios para caminar.";return false
  }
- const applySwing=(key,node,angle)=>{
-  if(!node||!walkBase[key])return;
-  node.rotationQuaternion=walkBase[key].multiply(
-   BABYLON.Quaternion.RotationAxis(BABYLON.Axis.X,angle)
-  );
+ const rotationOf=node=>node.rotationQuaternion?node.rotationQuaternion.clone():BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
+ const worldAxisInLocal=(node,worldAxis)=>{
+  node.computeWorldMatrix(true);
+  const worldRotation=node.absoluteRotationQuaternion||BABYLON.Quaternion.FromRotationMatrix(node.getWorldMatrix());
+  const inverse=worldRotation.conjugate();
+  return BABYLON.Vector3.TransformNormal(worldAxis,BABYLON.Matrix.FromQuaternion(inverse)).normalize();
+ };
+ const hingeAxis=(node,childName)=>{
+  const child=nodeFor(childName);
+  if(!child)return new BABYLON.Vector3(1,0,0);
+  node.computeWorldMatrix(true);child.computeWorldMatrix(true);
+  const direction=child.getAbsolutePosition().subtract(node.getAbsolutePosition()).normalize();
+  let lateral=BABYLON.Vector3.Cross(BABYLON.Axis.Y,direction).normalize();
+  if(lateral.lengthSquared()<0.001)lateral=new BABYLON.Vector3(1,0,0);
+  return worldAxisInLocal(node,lateral);
+ };
+ walkBase={};
+ for(const [key,node] of Object.entries(limbs))if(node)walkBase[key]=rotationOf(node);
+ const axes={
+  leftHip:hingeAxis(limbs.leftHip,"l_knee"),rightHip:hingeAxis(limbs.rightHip,"r_knee"),
+  leftKnee:hingeAxis(limbs.leftKnee,"l_foot"),rightKnee:hingeAxis(limbs.rightKnee,"r_foot"),
+  leftFoot:hingeAxis(limbs.leftFoot,"l_toe"),rightFoot:hingeAxis(limbs.rightFoot,"r_toe"),
+  leftArm:hingeAxis(limbs.leftArm,"l_forearm"),rightArm:hingeAxis(limbs.rightArm,"r_forearm")
+ };
+ const apply=(key,node,angle)=>{
+  if(!node||!walkBase[key]||!axes[key])return;
+  node.rotationQuaternion=walkBase[key].multiply(BABYLON.Quaternion.RotationAxis(axes[key],angle));
+  node.computeWorldMatrix(true);
  };
  const startedAt=performance.now();
  walkObserver=scene.onBeforeRenderObservable.add(()=>{
   if(animationPaused)return;
-  const phase=(performance.now()-startedAt)*0.001*Math.PI*2*1.15;
-  const swing=Math.sin(phase)*0.48,opposite=Math.sin(phase+Math.PI)*0.48;
-  applySwing("leftHip",limbs.leftHip,swing);applySwing("rightHip",limbs.rightHip,opposite);
-  applySwing("leftKnee",limbs.leftKnee,Math.max(0,-swing)*0.95);applySwing("rightKnee",limbs.rightKnee,Math.max(0,-opposite)*0.95);
-  applySwing("leftArm",limbs.leftArm,-swing*0.62);applySwing("rightArm",limbs.rightArm,-opposite*0.62);
+  const phase=(performance.now()-startedAt)*0.001*Math.PI*2*0.82;
+  const stride=Math.sin(phase),other=Math.sin(phase+Math.PI);
+  const lift=value=>Math.max(0,value);
+  apply("leftHip",limbs.leftHip,stride*0.38);
+  apply("rightHip",limbs.rightHip,other*0.38);
+  apply("leftKnee",limbs.leftKnee,lift(-stride)*0.72);
+  apply("rightKnee",limbs.rightKnee,lift(-other)*0.72);
+  apply("leftFoot",limbs.leftFoot,lift(stride)*-0.20+lift(-stride)*0.12);
+  apply("rightFoot",limbs.rightFoot,lift(other)*-0.20+lift(-other)*0.12);
+  apply("leftArm",limbs.leftArm,-stride*0.22);
+  apply("rightArm",limbs.rightArm,-other*0.22);
  });
- activeCharacterAnimation=currentStandingAnimation;animationPaused=false;
- poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN";
+ activeCharacterAnimation=null;animationPaused=false;
+ poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
  poseSelect.value="standing";motionSelect.value="walk";
- motionHint.textContent="CAMINAR — movimiento procedural de prueba.";
+ motionHint.textContent="CAMINAR — ciclo procedural con pasos alternados.";
  return true;
 }
 function applyProceduralArmsPose(){
