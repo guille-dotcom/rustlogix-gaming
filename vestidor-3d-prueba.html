@@ -14,6 +14,22 @@ main{max-width:1440px;margin:auto;padding:24px}header{padding-bottom:16px;border
 #renderCanvas{width:100%;height:min(78vh,820px);min-height:520px;display:block;outline:none;background:#101720;border-radius:4px}
 .controls{display:grid;gap:12px}.field label{display:block;font-size:11px;color:#aab8c5;margin:0 0 6px}
 select{width:100%;background:#0b121a;color:#eef3f7;border:1px solid #344454;border-radius:4px;padding:11px 9px;font-size:12px;outline:none}
+.catalog-toolbar{display:grid;gap:10px;margin-bottom:12px}
+.category-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.category-tab{background:#172330;border:1px solid #344454;color:#b8c5d1;text-align:left;font-size:10px;padding:10px 8px}
+.category-tab.active{background:#3a2024;border-color:var(--red);color:#fff}
+#skinSearch{width:100%;background:#0b121a;color:#eef3f7;border:1px solid #344454;border-radius:4px;padding:11px;font-size:12px;outline:none}
+.skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:480px;overflow:auto;padding:2px}
+.skin-card{background:#0b121a;border:1px solid #2b3947;border-radius:5px;padding:6px;cursor:pointer;min-width:0;text-align:left;color:#eef3f7;transition:border-color .15s,background .15s}
+.skin-card:hover{border-color:#778b9e;background:#121e29}
+.skin-card.selected{border:1px solid var(--red);background:#27191d;box-shadow:inset 0 0 0 1px #e0443e55}
+.skin-thumb{height:112px;width:100%;object-fit:contain;display:block;background:radial-gradient(ellipse at center,#263746 0%,#111923 68%,#0b121a 100%);border-radius:3px}
+.skin-placeholder{height:112px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#263746 0%,#111923 68%,#0b121a 100%);color:#e0443e;font-size:25px;font-weight:900;letter-spacing:2px;border-radius:3px}
+.skin-name{font-size:10px;line-height:1.35;margin:7px 2px 3px;overflow-wrap:anywhere;min-height:27px}
+.skin-hint{font-size:9px;color:#8192a2;margin:0 2px 2px}
+.catalog-empty{font-size:12px;color:var(--muted);padding:18px;text-align:center;border:1px dashed #344454;border-radius:5px}
+.hidden-selects{display:none!important}
+@media(max-width:500px){.skin-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:400px}.skin-thumb,.skin-placeholder{height:100px}}
 select:focus{border-color:var(--red)}button{background:var(--red);color:white;border:0;border-radius:4px;padding:11px 14px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.5;cursor:wait}.secondary{background:#273544}.status{font-size:12px;color:#b9c5d0;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px}
 .note{font-size:11px;color:#82909e}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.count{font-size:11px;color:#7f91a2;margin-top:8px}
@@ -26,14 +42,16 @@ button:disabled{opacity:.5;cursor:wait}.secondary{background:#273544}.status{fon
 <div class="layout">
 <section class="panel">
 <h2>Personaliza tu personaje</h2>
-<div class="controls" id="controls">
- <div class="field"><label for="pants">PANTALONES</label><select id="pants" disabled><option>Cargando catálogo…</option></select></div>
- <div class="field"><label for="boots">CALZADO</label><select id="boots" disabled><option>Cargando catálogo…</option></select></div>
- <div class="field"><label for="jacket">CHAQUETA / SUDADERA</label><select id="jacket" disabled><option>Cargando catálogo…</option></select></div>
- <div class="field"><label for="helmet">CASCO</label><select id="helmet" disabled><option>Cargando catálogo…</option></select></div>
- <div class="field"><label for="gloves">GUANTES</label><select id="gloves" disabled><option>Cargando catálogo…</option></select></div>
- <div class="field"><label for="chest">PECHERA</label><select id="chest" disabled><option>Cargando catálogo…</option></select></div>
- <div class="field"><label for="backpack">MOCHILA</label><select id="backpack" disabled><option>Cargando catálogo…</option></select></div>
+<div class="catalog-toolbar">
+ <div class="category-tabs" id="categoryTabs" aria-label="Categorías de prendas"></div>
+ <input id="skinSearch" type="search" placeholder="Buscar una skin…" autocomplete="off">
+</div>
+<div id="skinGrid" class="skin-grid"><div class="catalog-empty">Cargando skins…</div></div>
+<div class="hidden-selects" id="controls">
+ <select id="pants" disabled></select><select id="boots" disabled></select>
+ <select id="jacket" disabled></select><select id="helmet" disabled></select>
+ <select id="gloves" disabled></select><select id="chest" disabled></select>
+ <select id="backpack" disabled></select>
 </div>
 <div class="count" id="catalogCount">Preparando catálogo…</div>
 <div class="actions"><button id="apply" disabled>APLICAR CONJUNTO</button><button id="reset" class="secondary" disabled>RESTABLECER</button><button id="pose" class="secondary" disabled>PAUSAR ANIMACIÓN</button></div>
@@ -77,6 +95,10 @@ const applyButton=document.getElementById("apply");
 const resetButton=document.getElementById("reset");
 const poseButton=document.getElementById("pose");
 const catalogCount=document.getElementById("catalogCount");
+const categoryTabs=document.getElementById("categoryTabs");
+const skinGrid=document.getElementById("skinGrid");
+const skinSearch=document.getElementById("skinSearch");
+let activeCategory="pants";
 const selects=Object.fromEntries(Object.keys(CATEGORY_RULES).map(k=>[k,document.getElementById(k)]));
 let engine=null,scene=null,catalogItems={},catalogReady=false,applying=false;
 let currentStandingAnimation=null,animationPaused=false;
@@ -114,7 +136,7 @@ function makeCatalogItems(catalog){
   for(const [category,rule] of Object.entries(CATEGORY_RULES)){
    if(!rule.test.test(desc)||rule.exclude.test(desc))continue;
    const score=(rule.prefer.test(desc)?100:0)+(key.toLowerCase().includes("-")?2:0);
-   found[category].push({id:key,path,score,description:desc,coverage:findCoverage(entry)});
+   found[category].push({id:key,path,score,description:desc,coverage:findCoverage(entry),imageUrl:findImageUrl(entry)});
   }
  }
  for(const key of Object.keys(found)){
@@ -123,6 +145,64 @@ function makeCatalogItems(catalog){
  }
  return found;
 }
+function findImageUrl(value,depth=0,seen=new Set()){
+ if(value==null||depth>7||typeof value!=="object"||seen.has(value))return "";
+ seen.add(value);
+ const preferredKeys=/^(image|imageurl|image_url|icon|iconurl|icon_url|thumbnail|thumbnailurl|thumbnail_url|preview|previewurl|preview_url|screenshot|artwork|picture|photo)$/i;
+ for(const [key,v] of Object.entries(value)){
+  if(preferredKeys.test(key)&&typeof v==="string"&&/^https?:\\/\\//i.test(v))return v;
+ }
+ for(const v of Object.values(value)){
+  if(v&&typeof v==="object"){const found=findImageUrl(v,depth+1,seen);if(found)return found}
+ }
+ return "";
+}
+function renderCategoryTabs(){
+ categoryTabs.innerHTML="";
+ for(const [key,rule] of Object.entries(CATEGORY_RULES)){
+  const button=document.createElement("button");
+  button.type="button";button.className="category-tab"+(key===activeCategory?" active":"");
+  button.textContent=rule.label.toUpperCase()+" · "+(catalogItems[key]?.length||0);
+  button.addEventListener("click",()=>{activeCategory=key;renderCategoryTabs();renderSkinCards()});
+  categoryTabs.appendChild(button);
+ }
+}
+function renderSkinCards(){
+ const items=catalogItems[activeCategory]||[];
+ const query=skinSearch.value.trim().toLowerCase();
+ const visible=items.filter(item=>item.id.toLowerCase().includes(query)||item.description.includes(query));
+ skinGrid.innerHTML="";
+ if(!visible.length){
+  const empty=document.createElement("div");empty.className="catalog-empty";
+  empty.textContent=items.length?"No hay skins que coincidan con la búsqueda.":"No se encontraron prendas en esta categoría.";
+  skinGrid.appendChild(empty);return;
+ }
+ for(const item of visible){
+  const card=document.createElement("button");card.type="button";
+  card.className="skin-card"+(selects[activeCategory].value===item.path?" selected":"");
+  card.title="Seleccionar "+item.id;
+  const imageUrl=item.imageUrl||"";
+  if(imageUrl){
+   const img=document.createElement("img");img.className="skin-thumb";img.loading="lazy";img.alt=item.id;img.src=imageUrl;
+   img.onerror=()=>{const fallback=document.createElement("div");fallback.className="skin-placeholder";fallback.textContent="3D";img.replaceWith(fallback)};
+   card.appendChild(img);
+  }else{
+   const fallback=document.createElement("div");fallback.className="skin-placeholder";
+   fallback.textContent=activeCategory==="helmet"?"◈":activeCategory==="boots"?"⌁":activeCategory==="pants"?"▥":activeCategory==="gloves"?"✣":activeCategory==="backpack"?"▣":activeCategory==="chest"?"⬡":"RL";
+   card.appendChild(fallback);
+  }
+  const name=document.createElement("div");name.className="skin-name";name.textContent=item.id;card.appendChild(name);
+  const hint=document.createElement("div");hint.className="skin-hint";hint.textContent=selects[activeCategory].value===item.path?"SELECCIONADA":"PULSA PARA PROBAR";card.appendChild(hint);
+  card.addEventListener("click",()=>{
+   selects[activeCategory].value=item.path;
+   renderSkinCards();
+   applyButton.textContent="APLICAR CAMBIOS";
+   renderOutfit();
+  });
+  skinGrid.appendChild(card);
+ }
+}
+skinSearch.addEventListener("input",renderSkinCards);
 function fillSelect(category,items){
  const select=selects[category],rule=CATEGORY_RULES[category];
  select.innerHTML="";
@@ -142,7 +222,7 @@ async function loadCatalog(){
  for(const category of Object.keys(CATEGORY_RULES))fillSelect(category,catalogItems[category]);
  const total=Object.values(catalogItems).reduce((n,a)=>n+a.length,0);
  catalogCount.textContent="Catálogo cargado · "+total+" opciones compatibles encontradas en las 7 categorías.";
- catalogReady=true;applyButton.disabled=false;resetButton.disabled=false;
+ catalogReady=true;renderCategoryTabs();renderSkinCards();applyButton.disabled=false;resetButton.disabled=false;
 }
 function getSelection(){
  return Object.keys(CATEGORY_RULES).map(category=>{
@@ -306,7 +386,10 @@ poseButton.addEventListener("click",()=>{
  if(animationPaused){currentStandingAnimation.start(true);poseButton.textContent="PAUSAR ANIMACIÓN";animationPaused=false}
  else{currentStandingAnimation.pause();poseButton.textContent="REANUDAR ANIMACIÓN";animationPaused=true}
 });
-for(const select of Object.values(selects))select.addEventListener("change",()=>{applyButton.textContent="APLICAR CAMBIOS";});
+for(const [category,select] of Object.entries(selects))select.addEventListener("change",()=>{
+ applyButton.textContent="APLICAR CAMBIOS";
+ if(category===activeCategory)renderSkinCards();
+});
 (async()=>{
  try{await loadCatalog();await renderOutfit()}
  catch(error){say("No se pudo iniciar el vestidor.\n"+(error?.message||String(error)));catalogCount.textContent="No se pudo cargar el catálogo."}
