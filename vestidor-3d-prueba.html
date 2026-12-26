@@ -127,9 +127,8 @@ function configureMotionSelectors(groups,standing){
  for(const [value,label,regex] of poseDefinitions){
   const group=findGroup(regex);
   const option=document.createElement("option");option.value=value;
-  const procedural=value==="arms";
-  option.textContent=(group||procedural)?label:label+" · no disponible";
-  option.disabled=!group&&!procedural;poseSelect.appendChild(option);
+  option.textContent=group?label:label+" · no disponible";
+  option.disabled=!group;poseSelect.appendChild(option);
  }
  const animationPlaceholder=document.createElement("option");animationPlaceholder.value="";animationPlaceholder.textContent="Sin animación";
  motionSelect.innerHTML="";motionSelect.appendChild(animationPlaceholder);
@@ -144,11 +143,12 @@ function configureMotionSelectors(groups,standing){
  const available=groups.map(g=>g.name);
  const missing=[];
  if(!findGroup(/crouch|crouched|duck|squat/i))missing.push("agachado");
- // Brazos cruzados se genera mediante el esqueleto, sin clip externo.
+ if(!findGroup(/arms.?cross|crossed.?arms|folded.?arms/i))missing.push("brazos cruzados");
  if(!findGroup(/walk|walking/i))missing.push("caminar");
  if(!findGroup(/run|running|sprint/i))missing.push("correr");
- motionHint.textContent=(available.length?"Animaciones detectadas: "+available.join(", ")+". ":"")+
-  "Brazos cruzados es una pose experimental generada con el esqueleto. "+(missing.length?"El modelo no incluye: "+missing.join(", ")+".":"");
+ motionHint.textContent=available.length
+  ?"Animaciones detectadas: "+available.join(", ")+". "+(missing.length?"El modelo no incluye: "+missing.join(", ")+".":"Todas las opciones están disponibles.")
+  :"El modelo no contiene clips de animación. Las opciones que no estén incluidas no se pueden activar todavía.";
 }
 function applyProceduralArmsPose(){
  if(!armPoseNodes||!armPoseBase){motionHint.textContent="No se pudo preparar el esqueleto para la pose de brazos cruzados.";return false}
@@ -178,7 +178,7 @@ function applyProceduralArmsPose(){
  return true;
 }
 function selectCharacterMotion(type,value){
- if(type==="pose"&&value==="arms"){applyProceduralArmsPose();return}
+ if(type==="pose"&&value==="arms"){motionHint.textContent="Esta pose está temporalmente desactivada mientras ajustamos los ejes del esqueleto.";return}
  if(type==="animation"&&!value){
   if(currentStandingAnimation){for(const item of characterAnimationGroups)item.stop();activeCharacterAnimation=currentStandingAnimation;currentStandingAnimation.start(true);animationPaused=false;poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN"}
   return;
