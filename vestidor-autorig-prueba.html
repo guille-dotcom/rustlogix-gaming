@@ -282,10 +282,6 @@ function fitStaticWearable(w){
   w.fitMode='static';
   w.root.userData.fitMethod='RustSkinArchives mannequin placement adapted to male-frank';
 }
-const RIGGED_TEST_URL='https://raw.githubusercontent.com/guille-dotcom/rustlogix-gaming/main/assets/rigged/jacket_snow_rigged.glb';
-function isRiggedTestSkin(skin){
-  return skin.itemShortName==='jacket.snow' && /60.?s army jacket/i.test(skin.displayName||'');
-}
 
 function buildWearableKDTree(items, depth=0){
   if(!items.length)return null;
