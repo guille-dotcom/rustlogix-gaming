@@ -153,43 +153,76 @@ function configureMotionSelectors(groups,standing){
 function applyProceduralArmsPose(){
  if(!armPoseNodes){motionHint.textContent="No se pudo preparar el esqueleto.";return false}
  for(const group of characterAnimationGroups)group.stop();
- const vfmt=v=>v?[v.x,v.y,v.z].map(n=>Number(n).toFixed(3)).join("/"):"sin dato";
- const nodeInfo=name=>{
-  const node=armPoseNodes[name];
-  if(!node)return name+": sin nodo";
+ const worldRotation=node=>{
   node.computeWorldMatrix(true);
-  const p=node.getAbsolutePosition();
+  const m=node.getWorldMatrix();
+  const scale=new BABYLON.Vector3(),rotation=new BABYLON.Quaternion(),translation=new BABYLON.Vector3();
+  m.decompose(scale,rotation,translation);
+  return rotation;
+ };
+ const setWorldDirection=(node,child,currentDirection,targetDirection)=>{
   const parent=node.parent;
-  const children=(node.getChildren?.()||[]).map(x=>x.name).slice(0,5);
-  const q=node.rotationQuaternion||BABYLON.Quaternion.FromEulerVector(node.rotation||BABYLON.Vector3.Zero());
-  return name+" pos="+vfmt(p)+" padre="+(parent?.name||"ninguno")+" hijos="+(children.join(",")||"ninguno")+
-   " rot="+[q.x,q.y,q.z,q.w].map(n=>Number(n).toFixed(3)).join("/");
+  const oldWorld=worldRotation(node);
+  const delta=BABYLON.Quaternion.FromUnitVectorsToRef
+   ? BABYLON.Quaternion.FromUnitVectorsToRef(currentDirection.normalize(),targetDirection.normalize(),new BABYLON.Quaternion())
+   : BABYLON.Quaternion.FromUnitVectors(currentDirection.normalize(),targetDirection.normalize());
+  const newWorld=delta.multiply(oldWorld);
+  const parentWorld=parent?worldRotation(parent):BABYLON.Quaternion.Identity();
+  const local=BABYLON.Quaternion.Inverse(parentWorld).multiply(newWorld);
+  node.rotationQuaternion=local;
+  node.rotation.set(0,0,0);
+  node.computeWorldMatrix(true);
+  scene.meshes.forEach(m=>m.computeWorldMatrix(true));
  };
- const segment=(a,b,label)=>{
-  const na=armPoseNodes[a],nb=armPoseNodes[b];
-  if(!na||!nb)return label+": sin nodos";
-  na.computeWorldMatrix(true);nb.computeWorldMatrix(true);
-  const pa=na.getAbsolutePosition(),pb=nb.getAbsolutePosition();
-  return label+" vector="+vfmt(pb.subtract(pa))+" longitud="+BABYLON.Vector3.Distance(pa,pb).toFixed(3);
- };
+ const pos=name=>{const n=armPoseNodes[name];n.computeWorldMatrix(true);return n.getAbsolutePosition().clone()};
+ const direction=(a,b)=>pos(b).subtract(pos(a));
  const torso=armPoseNodes.spine2||armPoseNodes.spine3;
- if(torso)torso.computeWorldMatrix(true);
- const axes=torso?"Ejes torso X="+vfmt(torso.getDirection(BABYLON.Axis.X))+
-  " Y="+vfmt(torso.getDirection(BABYLON.Axis.Y))+" Z="+vfmt(torso.getDirection(BABYLON.Axis.Z)):"Torso sin nodo";
- activeCharacterAnimation=null;animationPaused=false;
- poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
- poseSelect.value="arms";motionSelect.value="";
- motionHint.textContent=[
-  "CALIBRACIÓN ESPACIAL — todavía no se aplica ninguna rotación.",
-  axes,
-  nodeInfo("l_clavicle"),nodeInfo("l_upperarm"),nodeInfo("l_forearm"),nodeInfo("l_hand"),
-  segment("l_upperarm","l_forearm","Brazo izquierdo"),
-  segment("l_forearm","l_hand","Antebrazo izquierdo"),
-  nodeInfo("r_clavicle"),nodeInfo("r_upperarm"),nodeInfo("r_forearm"),nodeInfo("r_hand"),
-  segment("r_upperarm","r_forearm","Brazo derecho"),
-  segment("r_forearm","r_hand","Antebrazo derecho")
- ].join(String.fromCharCode(10));
- return true;
+ torso.computeWorldMatrix(true);
+ const up=torso.getDirection(BABYLON.Axis.X).normalize();
+ const forward=torso.getDirection(BABYLON.Axis.Y).normalize();
+ const side=torso.getDirection(BABYLON.Axis.Z).normalize();
+ const center=pos("spine2");
+ const solveArm=(prefix,sideSign,targetSide,drop)=>{
+  const upper=armPoseNodes[prefix+"_upperarm"],fore=armPoseNodes[prefix+"_forearm"],hand=armPoseNodes[prefix+"_hand"];
+  if(!upper||!fore||!hand)throw new Error("Faltan huesos de "+prefix);
+  const shoulder=pos(prefix+"_upperarm");
+  const wristTarget=center.add(side.scale(targetSide)).add(forward.scale(.205)).subtract(up.scale(drop));
+  const l1=BABYLON.Vector3.Distance(shoulder,pos(prefix+"_forearm"));
+  const l2=BABYLON.Vector3.Distance(pos(prefix+"_forearm"),pos(prefix+"_hand"));
+  const sw=wristTarget.subtract(shoulder),d=sw.length();
+  const min=Math.abs(l1-l2)+.001,max=l1+l2-.001;
+  const targetDistance=Math.max(min,Math.min(max,d));
+  const wrist=shoulder.add(sw.normalize().scale(targetDistance));
+  const axis=wrist.subtract(shoulder).normalize();
+  const outward=side.scale(sideSign).subtract(up.scale(.55));
+  const perpendicular=outward.subtract(axis.scale(BABYLON.Vector3.Dot(outward,axis))).normalize();
+  const along=(l1*l1-l2*l2+targetDistance*targetDistance)/(2*targetDistance);
+  const height=Math.sqrt(Math.max(0,l1*l1-along*along));
+  const elbow=shoulder.add(axis.scale(along)).add(perpendicular.scale(height));
+  const oldUpper=direction(prefix+"_upperarm",prefix+"_forearm");
+  setWorldDirection(upper,fore,oldUpper,elbow.subtract(shoulder));
+  const oldFore=direction(prefix+"_forearm",prefix+"_hand");
+  setWorldDirection(fore,hand,oldFore,wrist.subtract(elbow));
+  return prefix+": hombro="+[shoulder.x,shoulder.y,shoulder.z].map(v=>v.toFixed(2)).join("/")+
+   " codoObjetivo="+[elbow.x,elbow.y,elbow.z].map(v=>v.toFixed(2)).join("/")+
+   " muñecaObjetivo="+[wrist.x,wrist.y,wrist.z].map(v=>v.toFixed(2)).join("/");
+ };
+ try{
+  const results=[
+   solveArm("l",1,-.105,.045),
+   solveArm("r",-1,.105,.075)
+  ];
+  for(const rig of scene.skeletons||[])rig.prepare(true);
+  activeCharacterAnimation=null;animationPaused=false;
+  poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
+  poseSelect.value="arms";motionSelect.value="";
+  motionHint.textContent="POSE DE BRAZOS CRUZADOS — ajuste inicial aplicado.\n"+results.join("\n")+
+   "\nSi la postura necesita corrección, revisaremos la captura y afinaremos los puntos de cruce.";
+  return true;
+ }catch(error){
+  motionHint.textContent="No se pudo calcular la pose: "+(error?.message||String(error));
+  return false;
+ }
 }
 function selectCharacterMotion(type,value){
  if(type==="pose"&&value==="arms"){applyProceduralArmsPose();return}
