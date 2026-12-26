@@ -150,16 +150,14 @@ function configureMotionSelectors(groups,standing){
   ?"Animaciones detectadas: "+available.join(", ")+". "+(missing.length?"El modelo no incluye: "+missing.join(", ")+".":"Todas las opciones están disponibles.")
   :"El modelo no contiene clips de animación. Las opciones que no estén incluidas no se pueden activar todavía.";
 }
-function applyProceduralArmsPose(){
+async function applyProceduralArmsPose(){
  if(!armPoseNodes||!armPoseBase){motionHint.textContent="No se pudo preparar el esqueleto para la pose de brazos cruzados.";return false}
  for(const group of characterAnimationGroups)group.stop();
- // Construir los brazos cruzados desde la pose "standing" ya validada,
- // no desde la T-pose/base rígida del archivo GLB.
+ // Primero dejar que Babylon evalúe realmente el clip de pie en el render.
+ // Capturar los huesos antes de este paso devuelve la T-pose del GLB.
  if(currentStandingAnimation){
-  const from=Number(currentStandingAnimation.from||0);
-  const to=Number(currentStandingAnimation.to||60);
-  currentStandingAnimation.start(false);
-  currentStandingAnimation.goToFrame((from+to)/2);
+  currentStandingAnimation.start(true);
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   currentStandingAnimation.pause();
   for(const [name,node] of Object.entries(armPoseNodes)){
    armPoseBase[name]=node.rotationQuaternion
