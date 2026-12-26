@@ -182,7 +182,7 @@ function applyProceduralArmsPose(){
   const parent=node.parent;
   const oldWorld=worldRotation(node);
   const delta=quaternionFromTo(currentDirection,targetDirection);
-  const newWorld=delta.multiply(oldWorld).normalize();
+  const newWorld=oldWorld.multiply(delta).normalize();
   if(typeof node.setAbsoluteRotationQuaternion==="function")node.setAbsoluteRotationQuaternion(newWorld);
   else{
    const parentWorld=parent?worldRotation(parent):BABYLON.Quaternion.Identity();
