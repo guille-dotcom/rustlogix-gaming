@@ -20,13 +20,13 @@ button:disabled{opacity:.5;cursor:wait}.status{font-size:12px;color:#b9c5d0;line
 </head>
 <body>
 <main>
-<header><div class="kicker">RUSTLOGIX · EXPERIMENTO AISLADO</div><h1>Prueba de vestidor 3D</h1><p>Prueba técnica: carga un personaje de RustHelp y combina dos prendas (pantalones y zapatillas) para comprobar su compatibilidad. No modifica el vestidor original.</p></header>
+<header><div class="kicker">RUSTLOGIX · EXPERIMENTO AISLADO</div><h1>Prueba de vestidor 3D</h1><p>Prueba técnica: carga un personaje de RustHelp y combina pantalones, zapatillas y una chaqueta para comprobar su compatibilidad. No modifica el vestidor original.</p></header>
 <div class="layout">
 <section class="panel">
 <h2>Diagnóstico</h2>
 <div id="status" class="status">Iniciando motor 3D…</div>
 <div class="actions"><button id="reload" disabled>REPETIR PRUEBA</button></div>
-<p class="note">Si el personaje aparece, puedes arrastrar para girarlo y usar la rueda del ratón para acercar o alejar. Prendas de prueba: Tribesman Hide Pants y Rudolph Slippers.</p>
+<p class="note">Si el personaje aparece, puedes arrastrar para girarlo y usar la rueda del ratón para acercar o alejar. Prendas de prueba: Tribesman Hide Pants, Rudolph Slippers y una chaqueta del catálogo.</p>
 </section>
 <section class="panel" style="padding:8px"><canvas id="renderCanvas"></canvas></section>
 </div>
@@ -42,6 +42,38 @@ const GARMENTS = [
   { name: "Tribesman Hide Pants", path: "wearables/attire.hide.pants/1269154354/male.glb" },
   { name: "Rudolph Slippers", path: "wearables/attire.hide.boots/1230633097/male.glb" }
 ];
+const CATALOG_URL = "https://rustlogix-api.gnavapalma1.workers.dev/api/skin-viewer-catalog";
+
+async function findJacketFromCatalog(){
+ const response = await fetch(CATALOG_URL, { cache: "no-store" });
+ if(!response.ok) throw new Error("No se pudo consultar el catálogo de prendas (" + response.status + ").");
+ const catalog = await response.json();
+ const skins = catalog.skins || catalog.wearableSkins || {};
+ const candidates = [];
+
+ function collectMalePaths(value, output, depth=0){
+  if(depth > 6 || value == null) return;
+  if(typeof value === "string"){
+   const match = value.match(/(?:^|\\/)(wearables\\/[^?#]*?\\/male\\.glb)(?:[?#].*)?$/i);
+   if(match) output.push(match[1]);
+   return;
+  }
+  if(Array.isArray(value)){ for(const child of value) collectMalePaths(child, output, depth+1); return; }
+  if(typeof value === "object"){ for(const child of Object.values(value)) collectMalePaths(child, output, depth+1); }
+ }
+
+ for(const [key, entry] of Object.entries(skins)){
+  const description = (key + " " + JSON.stringify(entry)).toLowerCase();
+  if(!/(hoodie|jacket|jacket|attire\\.jacket)/i.test(description)) continue;
+  const paths = [];
+  collectMalePaths(entry, paths);
+  for(const path of paths) candidates.push({key, path, score: /hoodie/.test(description) ? 2 : 1});
+ }
+ candidates.sort((a,b)=>b.score-a.score);
+ if(!candidates.length) throw new Error("El catálogo no devolvió una ruta masculina para hoodie/chaqueta.");
+ const chosen = candidates[0];
+ return {name: chosen.key, path: chosen.path};
+}
 const canvas = document.getElementById("renderCanvas");
 const status = document.getElementById("status");
 const reload = document.getElementById("reload");
@@ -78,7 +110,10 @@ async function run(){
    standingAnimation.start(true);
   }
   const results = [];
-  for (const item of GARMENTS) {
+  say("Buscando una chaqueta compatible en el catálogo…");
+  const jacket = await findJacketFromCatalog();
+  const garmentsToLoad = [...GARMENTS, jacket];
+  for (const item of garmentsToLoad) {
    say("Personaje cargado. Descargando " + item.name + "…");
    const garment = await BABYLON.SceneLoader.LoadAssetContainerAsync(
     "",
@@ -118,10 +153,11 @@ async function run(){
 
   say(
    (results.every(line => line.includes("compatible y colocado correctamente"))
-    ? "¡PRUEBA SUPERADA! Las prendas se han vinculado al personaje.\\n\\n"
+    ? "¡PRUEBA SUPERADA! Las tres prendas se han vinculado al personaje.\\n\\n"
     : "RESULTADO DE COMPATIBILIDAD\\n\\n")
    + "Esqueleto del personaje: " + playerRig.bones.length + " huesos.\\n"
    + (standingAnimation ? "Pose aplicada: " + standingAnimation.name : "Animaciones disponibles: " + (animationNames.join(", ") || "ninguna")) + "\\n"
+   + "Chaqueta seleccionada del catálogo: " + jacket.name + "\\n"
    + results.join("\\n")
   );
   const all=scene.meshes.filter(m=>m.getTotalVertices && m.getTotalVertices()>0);
