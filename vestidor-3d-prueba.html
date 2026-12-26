@@ -128,7 +128,7 @@ function configureMotionSelectors(groups,standing){
   const group=findGroup(regex);
   const option=document.createElement("option");option.value=value;
   option.textContent=group?label:label+" · no disponible";
-  option.disabled=!group&&value!=="tpose";poseSelect.appendChild(option);
+  option.disabled=!group;poseSelect.appendChild(option);
  }
  const animationPlaceholder=document.createElement("option");animationPlaceholder.value="";animationPlaceholder.textContent="Sin animación";
  motionSelect.innerHTML="";motionSelect.appendChild(animationPlaceholder);
@@ -138,7 +138,7 @@ function configureMotionSelectors(groups,standing){
   option.textContent=group?label:label+" · no disponible";
   option.disabled=!group;motionSelect.appendChild(option);
  }
- poseSelect.value="tpose";
+ poseSelect.value=standing?"standing":(poseSelect.options[0]?.value||"");
  motionSelect.value="";
  const available=groups.map(g=>g.name);
  const missing=[];
@@ -169,7 +169,17 @@ function applyProceduralArmsPose(){
  return true;
 }
 function selectCharacterMotion(type,value){
- if(type==="pose"&&value==="tpose"){applyProceduralArmsPose();return}
+ if(type==="pose"&&value==="tpose"){
+  const tPoseGroup=characterAnimationGroups.find(g=>/t.?pose/i.test(g.name));
+  if(!tPoseGroup){motionHint.textContent="El modelo no incluye un clip de posición T.";return}
+  for(const item of characterAnimationGroups)item.stop();
+  activeCharacterAnimation=tPoseGroup;animationPaused=false;
+  tPoseGroup.start(false);
+  motionSelect.value="";poseSelect.value="tpose";
+  poseButton.disabled=false;poseButton.textContent="PAUSAR ANIMACIÓN";
+  motionHint.textContent="POSICIÓN T — animación T-pose del modelo activada.";
+  return;
+ }
  if(type==="animation"&&!value){
   if(currentStandingAnimation){
    for(const item of characterAnimationGroups)item.stop();
@@ -185,6 +195,7 @@ function selectCharacterMotion(type,value){
  const regexes={
   standing:/idle|stand|standing|relax|player.?default/i,
   crouch:/crouch|crouched|duck|squat/i,
+  tpose:/t.?pose/i,
   arms:/arms.?cross|crossed.?arms|folded.?arms/i,
   walk:/walk|walking/i,
   run:/run|running|sprint/i
