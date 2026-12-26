@@ -272,6 +272,10 @@ function renderSkinCards(){
   const hint=document.createElement("div");hint.className="skin-hint";hint.textContent=selects[activeCategory].value===item.path?"SELECCIONADA":"PULSA PARA PROBAR";card.appendChild(hint);
   card.addEventListener("click",()=>{
    selects[activeCategory].value=item.path;
+   // Chaqueta y pechera comparten el espacio de torso en Rust.
+   if(activeCategory==="jacket")selects.chest.value="";
+   if(activeCategory==="chest")selects.jacket.value="";
+   renderCategoryTabs();
    renderSkinCards();
    applyButton.textContent="APLICAR CAMBIOS";
    renderOutfit();
@@ -297,6 +301,8 @@ async function loadCatalog(){
  const catalog=await response.json();
  catalogItems=makeCatalogItems(catalog);
  for(const category of Object.keys(CATEGORY_RULES))fillSelect(category,catalogItems[category]);
+ // No iniciar con dos prendas que ocupan el mismo espacio de torso.
+ if(selects.jacket.value&&selects.chest.value)selects.chest.value="";
  const total=Object.values(catalogItems).reduce((n,a)=>n+a.length,0);
  catalogCount.textContent="Catálogo cargado · "+total+" opciones compatibles encontradas en las "+Object.keys(CATEGORY_RULES).length+" categorías.";
  catalogReady=true;renderCategoryTabs();renderSkinCards();applyButton.disabled=false;resetButton.disabled=false;
