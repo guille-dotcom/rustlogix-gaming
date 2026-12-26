@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Viste tu personaje de Rust en 3D con RustLogix.">
+<title>Vestidor Auto-Rig de prueba — RustLogix</title>
+<link rel="icon" href="https://i.ibb.co/hFJXpwGD/Captura-de-pantalla-2026-12-18-223002.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=32">
+<style>
+.vestidor-main{min-height:75vh;background:radial-gradient(ellipse at 50% 0%,#202a19 0,#090a0d 48%);padding:58px 7vw 90px}.vestidor-main>*{max-width:1250px;margin-left:auto;margin-right:auto}
+.vestidor-hero{padding:18px 0 34px;border-bottom:1px solid #ffffff18}
+.vestidor-hero h1{font-family:"Barlow Condensed",Impact,sans-serif;font-size:clamp(54px,8vw,92px);font-weight:900;letter-spacing:-1px;line-height:.88;margin:12px 0 16px}
+.vestidor-hero h1 span{color:var(--accent)}
+.vestidor-hero p{max-width:650px;color:#aeb5c2;font-size:13px;line-height:1.8;margin:0}
+.vestidor-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;margin-top:26px;align-items:stretch}
+.vestidor-viewer,.vestidor-panel{background:#11161d;border:1px solid #ffffff1b;border-radius:5px;overflow:hidden;box-shadow:0 18px 50px #0003}
+.vestidor-viewer{height:min(76vh,790px);min-height:560px;position:relative;background:radial-gradient(circle at 50% 35%,#29313a,#0b0e13 72%)}
+#stage{position:absolute;inset:0}
+.vestidor-hud{position:absolute;top:18px;left:18px;pointer-events:none;color:var(--accent);font-size:9px;font-weight:900;letter-spacing:1.7px}
+#status{position:absolute;bottom:14px;left:14px;right:14px;background:#080d14e8;border:1px solid #ffffff18;padding:12px 14px;border-radius:6px;font-size:10px;line-height:1.6;color:#cbd5e1;z-index:2;max-height:105px;overflow:auto}
+.vestidor-panel{padding:19px;background:linear-gradient(160deg,#151b22,#0d1117)}
+.vestidor-group{padding:17px 0;border-bottom:1px solid #ffffff16}
+.vestidor-group:first-child{padding-top:0}
+.vestidor-group:last-of-type{border-bottom:0}
+.vestidor-group h2{font-family:"Barlow Condensed",Impact,sans-serif;font-size:23px;color:#f1f3f5;letter-spacing:.8px;margin:0 0 13px}
+.vestidor-group h2 em{font-style:normal;color:var(--accent)}
+.vestidor-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vestidor-panel button{min-height:40px;background:#1b222a;color:#e8edf2;border:1px solid #39434e;padding:10px;border-radius:5px;cursor:pointer;font:800 9px Inter,sans-serif;letter-spacing:.5px;text-transform:uppercase;transition:.2s}
+.vestidor-panel button:hover,.vestidor-panel button.active{background:#d9ff3818;border-color:var(--accent);color:var(--accent)}
+.vestidor-panel button.wide{width:100%;margin-top:8px}
+.vestidor-item{display:flex;justify-content:space-between;align-items:center;padding:13px 11px;margin:7px 0;gap:10px;border:1px solid #ffffff12;border-radius:4px;background:#0b1016}
+.vestidor-item label{font-size:11px;font-weight:700;color:#edf0f3}
+.vestidor-item small{display:block;color:#929baa;margin-top:4px;font-size:9px}
+.vestidor-item input{accent-color:var(--accent);width:17px;height:17px}
+.vestidor-note{font-size:9px;color:#929baa;line-height:1.7;margin:17px 0 0}
+.vestidor-search,.vestidor-select{width:100%;height:40px;margin:0 0 8px;padding:0 11px;background:#0b1016;border:1px solid #39434e;border-radius:4px;color:#eef2f6;font:600 10px Inter,sans-serif;outline:none}
+.vestidor-count{font-size:9px;color:var(--accent);font-weight:800;padding:5px 0 9px}.vestidor-skin-list{display:flex;flex-direction:column;gap:5px;max-height:460px;overflow:auto}
+.vestidor-skin-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:#0b1016;border:1px solid #ffffff14;border-radius:4px}.vestidor-skin-row span{min-width:0;font-size:10px;color:#e9edf2;font-weight:700}.vestidor-skin-row small{display:block;color:#8793a2;font-size:8px;margin-top:3px}.vestidor-skin-row button{flex:0 0 auto;min-height:30px;padding:6px 8px;font-size:8px}.vestidor-skin-row button.equipped{border-color:var(--accent);color:var(--accent)}.vestidor-empty{padding:16px 8px;text-align:center;color:#9aa4b2;font-size:10px}
+.vestidor-footer{max-width:1250px;margin:24px auto 0;padding-top:18px;border-top:1px solid #ffffff16;color:#777f8b;font-size:9px;letter-spacing:1.3px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:850px){.vestidor-layout{grid-template-columns:1fr}.vestidor-viewer{height:64vh;min-height:430px}.vestidor-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.vestidor-note{grid-column:1/-1}}
+@media(max-width:600px){#rig-report-box{top:auto!important;bottom:12px!important;right:10px!important;width:calc(100vw - 20px);max-height:58vh}#rig-report{max-height:35vh}.vestidor-main{padding:38px 5vw 55px}.vestidor-viewer{height:58vh;min-height:390px}.vestidor-panel{display:block;padding:16px}.vestidor-hero h1{font-size:58px}.vestidor-footer{font-size:8px}}
+\n#rig-report-box{position:fixed!important;top:92px!important;right:18px!important;left:auto!important;z-index:99999!important;width:min(470px,calc(100vw - 36px));max-height:72vh;display:flex;flex-direction:column;background:#05080ef7;border:2px solid #d9ff38;border-radius:6px;box-shadow:0 8px 28px #0009;overflow:hidden;visibility:visible!important;opacity:1!important}#rig-report-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#172019;border-bottom:1px solid #d9ff3855}#rig-report-toolbar strong{font:800 9px Inter,sans-serif;letter-spacing:.8px;color:#d9ff38}#copy-rig-report{flex:0 0 auto;background:#d9ff38;color:#10150a;border:0;border-radius:3px;padding:8px 10px;font:900 9px Inter,sans-serif;cursor:pointer}#rig-report{min-height:90px;max-height:48vh;overflow:auto;margin:0;padding:10px;color:#e8f0dc;font:10px/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere}#rig-copy-feedback{padding:6px 10px;border-top:1px solid #ffffff20;color:#aeb9a2;font:9px/1.4 Inter,sans-serif}\n</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body class="vestidor-page">
+<div class="topline"></div>
+<header class="site-header">
+<a class="brand" href="index.html" aria-label="RustLogix inicio"><span class="brand-mark">V</span><span>RUSTLOGIX<span class="brand-dot">.</span></span></a>
+<button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+<nav class="nav" id="nav"><a href="rust.html">Rust</a><a href="rust.html#rust-noticias">Noticias</a><a href="rust.html#rust-drops">Drops</a><a href="skins.html">Skins</a><a class="active" href="vestidor.html">Vestidor 3D</a><a href="raid.html">Raid económico</a></nav>
+<a class="header-cta" href="rust.html">← Rust</a>
+</header>
+<main class="vestidor-main"><div style="max-width:1250px;margin:0 auto 18px"><a class="rust-breadcrumb" href="rust.html">← VOLVER A RUST</a></div>
+<section class="vestidor-hero"><div class="eyebrow"><span class="live-dot"></span> RUSTLOGIX · LABORATORIO 3D</div>
+<h1>VESTIDOR DE <span>RUST.</span></h1>
+<p>Versión de prueba del equipamiento automático: las prendas estáticas reciben pesos desde el esqueleto del personaje male-frank y se convierten en mallas articuladas al pulsar EQUIPAR. El vestidor original permanece intacto.</p><a href="vestidor.html" style="display:inline-flex;margin-top:16px;padding:11px 16px;background:#d9ff38;color:#10150a;border-radius:4px;font:900 10px Inter,sans-serif;letter-spacing:.8px;text-decoration:none">VOLVER AL VESTIDOR ORIGINAL →</a></section>
+<div class="vestidor-layout">
+<section class="vestidor-viewer"><div id="stage"></div><div class="vestidor-hud">PERSONAJE ORIGINAL DE RUST · ARRASTRA PARA GIRAR</div><div id="status">Conectando con RustLogix...</div></section>
+<aside class="vestidor-panel">
+<div class="vestidor-group"><h2>ANIMACIONES <em>DEL PERSONAJE</em></h2><div class="vestidor-buttons"><button data-pose="standing" class="active">De pie</button><button data-pose="crouched">Agachado</button><button data-pose="t-pose">Pose T</button></div></div>
+<div class="vestidor-group vestidor-catalog"><h2>CATÁLOGO <em>DE ROPA</em></h2><input id="skinSearch" class="vestidor-search" type="search" placeholder="Buscar skin por nombre..." autocomplete="off"><select id="skinCategory" class="vestidor-select"><option value="all">Todas las categorías</option><option value="head">Cabeza y máscaras</option><option value="torso">Torso</option><option value="legs">Piernas</option><option value="hands">Guantes</option><option value="feet">Calzado</option><option value="back">Mochilas</option></select><div id="skinCount" class="vestidor-count">Cargando catálogo...</div><div id="skinList" class="vestidor-skin-list"><div class="vestidor-empty">Conectando con el catálogo de skins...</div></div><button class="wide" id="allOff">Quitar prendas equipadas</button></div>
+<div class="vestidor-group"><h2>CONTROL DE <em>CÁMARA</em></h2><div class="vestidor-buttons"><button id="frontView">Vista frontal</button><button id="resetView">Restablecer</button></div></div>
+<p class="vestidor-note">El cuerpo base es <strong>male-frank</strong>. Las prendas que no traen esqueleto compatible se convierten en mallas articuladas usando los pesos del personaje. Esta página es experimental: revisa el ajuste visual de cada prenda antes de darla por válida.</p>
+</aside>
+</div>
+<div id="rig-report-box"><div id="rig-report-toolbar"><strong>DIAGNÓSTICO DEL PERSONAJE</strong><button type="button" id="copy-rig-report">COPIAR DIAGNÓSTICO</button></div><pre id="rig-report" aria-live="polite">Esperando a que cargue male-frank...</pre><div id="rig-copy-feedback" aria-live="polite">El diagnóstico permanecerá aquí. Puedes copiarlo cuando quieras.</div></div>
+<div class="vestidor-footer"><span>© 2026 RUSTLOGIX</span><span>VESTIDOR 3D · PRUEBA DE EQUIPAMIENTO AUTOMÁTICO</span></div>
+</main>
+<script src="app.js?v=20"></script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const WORKER='https://rustlogix-modelos-proxy.gnavapalma1.workers.dev';
+const ASSET_BASE='https://rust-skin-assets.pages.dev/';
+const PLAYER_ASSET='/skins-v4/rust-25129251-20260906-r2/players/male-frank.glb';
+const SKINS_INDEX='https://raw.githubusercontent.com/tsgsOFFICIAL/rust-skin-archives/main/docs/skins.json';
+const CLOTHING_TYPES=new Set(['attire.hide.boots','attire.hide.helterneck','attire.hide.pants','attire.hide.poncho','attire.hide.skirt','attire.hide.vest','bucket.helmet','burlap.gloves','burlap.headwrap','burlap.shirt','burlap.shoes','burlap.trousers','coffeecan.helmet','deer.skull.mask','hat.beenie','hat.boonie','hat.cap','hat.miner','hoodie','jacket','jacket.snow','largebackpack','mask.balaclava','mask.bandana','metal.facemask','metal.plate.torso','pants','pants.shorts','riot.helmet','roadsign.gloves','roadsign.jacket','roadsign.kilt','shirt.collared','shirt.tanktop','shoes.boots','smallbackpack','tactical.gloves','tshirt','tshirt.long','wood.armor.helmet','wood.armor.jacket','wood.armor.pants','woodarmor.gloves']);
+const stage=document.getElementById('stage'),status=document.getElementById('status');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x111923);
+const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,1.55,4.8);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;stage.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.05,0);controls.enableDamping=true;controls.minDistance=2;controls.maxDistance=7;
+scene.add(new THREE.HemisphereLight(0xddeaff,0x45404a,2));
+const light=new THREE.DirectionalLight(0xffe4c2,3);light.position.set(3,5,4);scene.add(light);
+const fill=new THREE.DirectionalLight(0x8ebaff,1.4);fill.position.set(-4,2,-3);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffffff,1.6);rim.position.set(0,4,-4);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(2.8,64),new THREE.MeshStandardMaterial({color:0x202a36,roughness:.88}));floor.rotation.x=-Math.PI/2;floor.position.y=-.015;scene.add(floor);
+const grid=new THREE.GridHelper(5.5,22,0x536174,0x303b49);grid.position.y=-.005;scene.add(grid);
+const loader=new GLTFLoader();let player=null,mixer=null,activeAction=null;const playerBones=new Map(),wearables={};
+function collectBones(root){const map=new Map();root.traverse(o=>{if(o.isBone&&!map.has(o.name))map.set(o.name,o)});return map}
+function loadGLB(key,url){return new Promise((resolve,reject)=>{console.log('[RustLogix 3D] Cargando',key,url);loader.load(url,gltf=>{console.log('[RustLogix 3D] Cargado',key);resolve(gltf)},event=>{if(event.total)status.textContent='Descargando '+key+': '+Math.round(event.loaded/event.total*100)+'%';else status.textContent='Descargando '+key+'...'},error=>{console.error('[RustLogix 3D] Error real '+key,error);reject(new Error('Error cargando '+key+': '+(error?.message||error?.type||String(error))))})})}
+let rigDiagnosticText="El diagnóstico todavía no está disponible.";
+async function copyRigDiagnostic(){const button=document.getElementById("copy-rig-report"),feedback=document.getElementById("rig-copy-feedback");try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(rigDiagnosticText)}else{const area=document.createElement("textarea");area.value=rigDiagnosticText;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("El navegador no permitió copiar automáticamente.")}if(feedback)feedback.textContent="¡Copiado! Pega el diagnóstico aquí en el chat.";if(button)button.textContent="COPIADO"}catch(error){if(feedback)feedback.textContent="No se pudo copiar automáticamente. Selecciona el texto del recuadro y pulsa Ctrl+C.";if(button)button.textContent="INTENTAR OTRA VEZ"}}
+document.getElementById("copy-rig-report")?.addEventListener("click",copyRigDiagnostic);
+function inspectPlayerRig(gltf){
+  const meshes=[],skinned=[],skeletons=new Set(),bones=new Map();
+  let vertices=0;
+  player.traverse(o=>{
+    if(o.isBone&&!bones.has(o.name))bones.set(o.name,o);
+    if(o.isMesh){
+      meshes.push(o);
+      vertices+=o.geometry?.attributes?.position?.count||0;
+      if(o.isSkinnedMesh){skinned.push(o);if(o.skeleton)skeletons.add(o.skeleton)}
+    }
+  });
+  const meshNames=meshes.map((m,i)=>`${i+1}.${m.name||'(sin nombre)'}${m.isSkinnedMesh?' [SKINNED]':' [MESH]'}`);
+  const boneNames=[...bones.keys()];
+  const clips=(gltf.animations||[]).map(a=>a.name||'(sin nombre)');
+  const report=[
+    'DIAGNÓSTICO DEL PERSONAJE male-frank',
+    'Mallas totales: '+meshes.length,
+    'Mallas con esqueleto (SkinnedMesh): '+skinned.length,
+    'Esqueletos: '+skeletons.size,
+    'Huesos únicos: '+bones.size,
+    'Vértices: '+vertices.toLocaleString('es-CL'),
+    'Animaciones: '+clips.length+' ('+clips.slice(0,5).join(', ')+')',
+    'MALLAS: '+meshNames.join(' | '),
+    'HUESOS: '+boneNames.join(', ')
+  ].join('\\n');
+  rigDiagnosticText=report;
+  console.group('[RustLogix] Estructura real de male-frank');
+  console.log(report);
+  console.table(meshes.map(m=>({nombre:m.name||'(sin nombre)',tipo:m.isSkinnedMesh?'SkinnedMesh':'Mesh',vertices:m.geometry?.attributes?.position?.count||0,huesos:m.isSkinnedMesh?(m.skeleton?.bones?.length||0):0})));
+  console.groupEnd();
+  const panel=document.getElementById("rig-report");if(panel)panel.textContent=report;
+}
+async function loadPlayer(){const gltf=await loadGLB('player',WORKER+PLAYER_ASSET);player=gltf.scene;player.name='RustPlayer';player.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material?.map)o.material.map.colorSpace=THREE.SRGBColorSpace}});scene.add(player);for(const [name,bone] of collectBones(player))playerBones.set(name,bone);inspectPlayerRig(gltf);player.userData.clips=gltf.animations||[];if(gltf.animations?.length){mixer=new THREE.AnimationMixer(player);const standing=gltf.animations.find(c=>c.name.toLowerCase()==='standing')||gltf.animations[0];activeAction=mixer.clipAction(standing);activeAction.play()}}
+function prepareWearable(root,key){const bones=collectBones(root),skeletons=[];root.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton)skeletons.push(o.skeleton);if(o.isMesh){o.frustumCulled=false;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;if('roughness'in m)m.roughness=Math.min(m.roughness??.8,.82);if('metalness'in m)m.metalness=Math.min(m.metalness??.1,.75);m.needsUpdate=true}}}});return{root,bones,skeletons,key}}
+function bindWearableToPlayer(w){
+  if(!player||!w)throw new Error('El personaje male-frank todavía no está cargado.');
+  let totalMeshes=0,matchedBones=0;
+  w.root.updateMatrixWorld(true);player.updateMatrixWorld(true);
+  w.root.traverse(mesh=>{
+    if(!mesh.isSkinnedMesh||!mesh.skeleton)return;
+    totalMeshes++;
+    const source=mesh.skeleton;
+    const mapped=[];
+    for(const bone of source.bones){
+      const target=playerBones.get(bone.name);
+      if(!target)throw new Error('Falta en male-frank el hueso '+bone.name+'. No se puede vincular esta prenda.');
+      mapped.push(target);
+    }
+    const inverses=source.boneInverses.map(matrix=>matrix.clone());
+    const sharedSkeleton=new THREE.Skeleton(mapped,inverses);
+    mesh.bind(sharedSkeleton,mesh.bindMatrix.clone());
+    mesh.userData.rustlogixSharedSkeleton=true;
+    matchedBones=Math.max(matchedBones,mapped.length);
+  });
+  if(!totalMeshes)throw new Error('El GLB de prueba no contiene ninguna malla con huesos (SkinnedMesh).');
+  w.root.updateMatrixWorld(true);
+  w.root.traverse(mesh=>{if(mesh.isSkinnedMesh&&mesh.skeleton)mesh.skeleton.update()});
+  w.fitMode='rigged';
+  w.matchedBones=matchedBones;
+  w.riggedMeshes=totalMeshes;
+  w.root.userData.fitMethod='Esqueleto compartido con male-frank';
+  return w;
+}
+function getWorldBounds(root,filter=()=>true){
+  root.updateMatrixWorld(true);
+  const box=new THREE.Box3(),v=new THREE.Vector3();
+  root.traverse(o=>{
+    if(!o.isMesh||!o.geometry?.attributes?.position||!filter(o))return;
+    const pos=o.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++){
+      if(o.isSkinnedMesh&&typeof o.getVertexPosition==='function')o.getVertexPosition(i,v);
+      else v.fromBufferAttribute(pos,i);
+      box.expandByPoint(v.applyMatrix4(o.matrixWorld));
+    }
+  });
+  return box;
+}
+function getBodySection(slot){
+  player.updateMatrixWorld(true);
+  const all=getWorldBounds(player),height=all.max.y-all.min.y;
+  if(!Number.isFinite(height)||height<=0)throw new Error('No se pudo medir el personaje original');
+  const ranges={
+    head:[.75,1],
+    torso:[.59,.86],
+    legs:[.43,.62],
+    feet:[0,.17],
+    hands:[.48,.68],
+    back:[.59,.86]
+  };
+  const [lo,hi]=ranges[slot]||ranges.torso;
+  const y0=all.min.y+height*lo,y1=all.min.y+height*hi;
+  const section=getWorldBounds(player,()=>true);
+  const box=new THREE.Box3(),trunkZ=[Infinity,-Infinity];
+  const v=new THREE.Vector3(),pos=new THREE.Vector3();
+  const centralWidth=height*(slot==='legs'?.17:.105);
+  player.traverse(o=>{
+    if(!o.isMesh||!o.geometry?.attributes?.position)return;
+    const a=o.geometry.attributes.position;
+    for(let i=0;i<a.count;i++){
+      if(o.isSkinnedMesh&&typeof o.getVertexPosition==='function')o.getVertexPosition(i,v);
+      else v.fromBufferAttribute(a,i);
+      v.applyMatrix4(o.matrixWorld);
+      if(v.y<y0||v.y>y1)continue;
+      box.expandByPoint(v);
+      if((slot==='torso'||slot==='legs')&&Math.abs(v.x)<centralWidth){
+        trunkZ[0]=Math.min(trunkZ[0],v.z);
+        trunkZ[1]=Math.max(trunkZ[1],v.z);
+      }
+    }
+  });
+  if(box.isEmpty())throw new Error('No se encontró geometría corporal para '+slot);
+  return{all,height,box,trunkZ,y0,y1};
+}
+function fitSleevesToBody(w){
+  if(w.slot!=='torso')return;
+  const {height}=getBodySection('torso'),v=new THREE.Vector3();
+  const mean=(root,minX,maxX)=>{
+    let n=0,y=0,z=0;
+    root.updateMatrixWorld(true);
+    root.traverse(o=>{
+      if(!o.isMesh||!o.geometry?.attributes?.position)return;
+      const a=o.geometry.attributes.position;
+      for(let i=0;i<a.count;i++){
+        if(o.isSkinnedMesh&&typeof o.getVertexPosition==='function')o.getVertexPosition(i,v);
+        else v.fromBufferAttribute(a,i);
+        v.applyMatrix4(o.matrixWorld);
+        const x=Math.abs(v.x);
+        if(x>=minX&&x<=maxX){n++;y+=v.y;z+=v.z}
+      }
+    });
+    return n>8?{y:y/n,z:z/n}:null;
+  };
+  const b=mean(player,height*.23,height*.29),g=mean(w.root,height*.23,height*.29);
+  if(!b||!g)return;
+  const clamp=x=>Math.max(-height*.11,Math.min(height*.11,x));
+  const dy=clamp(b.y-g.y),dz=clamp(b.z-g.z),inv=new THREE.Matrix4();
+  w.root.updateMatrixWorld(true);
+  w.root.traverse(o=>{
+    if(!o.isMesh||!o.geometry?.attributes?.position)return;
+    o.geometry=o.geometry.clone();
+    const a=o.geometry.attributes.position;
+    inv.copy(o.matrixWorld).invert();
+    for(let i=0;i<a.count;i++){
+      v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);
+      const t=THREE.MathUtils.clamp((Math.abs(v.x)-height*.11)/(height*.12),0,1);
+      const smooth=t*t*(3-2*t);
+      v.y+=dy*smooth;v.z+=dz*smooth;v.applyMatrix4(inv);
+      a.setXYZ(i,v.x,v.y,v.z);
+    }
+    a.needsUpdate=true;o.geometry.computeVertexNormals();
+    o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere();
+  });
+}
+function fitStaticWearable(w){
+  const slot=w.slot,{all,height,box,trunkZ}=getBodySection(slot);
+  w.root.updateMatrixWorld(true);
+  const garment=new THREE.Box3().setFromObject(w.root);
+  if(garment.isEmpty())throw new Error('El modelo no contiene geometría visible');
+  const gc=garment.getCenter(new THREE.Vector3()),bc=box.getCenter(new THREE.Vector3());
+  const shortName=w.shortName||'';
+  let targetY;
+  if(slot==='head'&&/facemask|balaclava|bandana|skull\.mask/.test(shortName))targetY=all.min.y+height*.878;
+  else if(slot==='head')targetY=all.min.y+height*.978;
+  else if(slot==='torso')targetY=all.min.y+height*.833;
+  else if(slot==='legs')targetY=all.min.y+height*.589;
+  else if(slot==='feet')targetY=all.min.y;
+  else if(slot==='back')targetY=all.min.y+height*.817;
+  else targetY=all.min.y+height*.572;
+  const yOffset=(slot==='feet'?targetY-garment.min.y:targetY-garment.max.y);
+  let zCenter=bc.z,zScale=1;
+  if(slot==='torso'||slot==='legs'){
+    if(Number.isFinite(trunkZ[0])&&Number.isFinite(trunkZ[1])){
+      zCenter=(trunkZ[0]+trunkZ[1])/2;
+      zScale=1.15;
+    }
+  }else if(slot==='back')zCenter=all.min.z-height*.095;
+  else if(slot==='hands')zCenter=bc.z+height*.183;
+  w.root.scale.z*=zScale;
+  w.root.position.set(w.root.position.x-gc.x,yOffset,zCenter-gc.z*zScale);
+  w.root.updateMatrixWorld(true);
+  fitSleevesToBody(w);
+  w.fitMode='static';
+  w.root.userData.fitMethod='RustSkinArchives mannequin placement adapted to male-frank';
+}
+const RIGGED_TEST_URL='https://raw.githubusercontent.com/guille-dotcom/rustlogix-gaming/main/assets/rigged/jacket_snow_rigged.glb';
+function isRiggedTestSkin(skin){
+  return skin.itemShortName==='jacket.snow' && /60.?s army jacket/i.test(skin.displayName||'');
+}
+
+function buildWearableKDTree(items, depth=0){
+  if(!items.length)return null;
+  const axis=depth%3;
+  items.sort((a,b)=>a.point.getComponent(axis)-b.point.getComponent(axis));
+  const middle=Math.floor(items.length/2);
+  return {item:items[middle],axis,left:buildWearableKDTree(items.slice(0,middle),depth+1),right:buildWearableKDTree(items.slice(middle+1),depth+1)};
+}
+function queryWearableKDTree(node,point,count,best=[]){
+  if(!node)return best;
+  const d2=node.item.point.distanceToSquared(point);
+  if(best.length<count||d2<best[best.length-1].d2){
+    best.push({item:node.item,d2});
+    best.sort((a,b)=>a.d2-b.d2);
+    if(best.length>count)best.pop();
+  }
+  const delta=point.getComponent(node.axis)-node.item.point.getComponent(node.axis);
+  const near=delta<0?node.left:node.right,far=delta<0?node.right:node.left;
+  queryWearableKDTree(near,point,count,best);
+  const limit=best.length<count?Infinity:best[best.length-1].d2;
+  if(delta*delta<=limit)queryWearableKDTree(far,point,count,best);
+  return best;
+}
+function autoRigStaticWearable(w){
+  if(!player||!w||!w.root)throw new Error('Falta el personaje o la prenda.');
+  player.updateMatrixWorld(true);w.root.updateMatrixWorld(true);
+  const playerSkins=[];
+  player.traverse(o=>{if(o.isSkinnedMesh&&o.skeleton&&o.geometry?.attributes?.skinIndex&&o.geometry?.attributes?.skinWeight)playerSkins.push(o)});
+  if(!playerSkins.length)throw new Error('male-frank no contiene mallas con pesos de esqueleto.');
+  playerSkins.sort((a,b)=>b.skeleton.bones.length-a.skeleton.bones.length);
+  const referenceSkeleton=playerSkins[0].skeleton;
+  const canonicalBones=referenceSkeleton.bones;
+  const canonicalBoneIndex=new Map(canonicalBones.map((bone,index)=>[bone.name,index]));
+  const boneInverses=referenceSkeleton.boneInverses.map(m=>m.clone());
+  const boneMatrices=canonicalBones.map((bone,index)=>new THREE.Matrix4().multiplyMatrices(bone.matrixWorld,boneInverses[index]));
+  const slot=w.slot||'torso';
+  const sourcePattern={
+    torso:/torso|hands|underwear|legs|head/i,legs:/legs|underwear|feet/i,
+    head:/head|torso/i,hands:/hands|torso/i,feet:/feet|legs/i,back:/torso|hands|legs/i
+  }[slot]||/torso|hands|legs/i;
+  const references=[],temp=new THREE.Vector3();
+  for(const sourceMesh of playerSkins){
+    if(!sourcePattern.test(sourceMesh.name||''))continue;
+    sourceMesh.updateWorldMatrix(true,false);
+    const geometry=sourceMesh.geometry,skinIndex=geometry.getAttribute('skinIndex'),skinWeight=geometry.getAttribute('skinWeight'),position=geometry.getAttribute('position');
+    if(!skinIndex||!skinWeight||!position)continue;
+    for(let vertexIndex=0;vertexIndex<position.count;vertexIndex++){
+      sourceMesh.getVertexPosition(vertexIndex,temp);
+      const point=temp.clone().applyMatrix4(sourceMesh.matrixWorld),combined=new Map();
+      for(let influence=0;influence<4;influence++){
+        const sourceBoneIndex=skinIndex.getComponent(vertexIndex,influence),weight=skinWeight.getComponent(vertexIndex,influence);
+        if(weight<=1e-6)continue;
+        const sourceBone=sourceMesh.skeleton.bones[sourceBoneIndex];
+        if(!sourceBone)continue;
+        const targetBoneIndex=canonicalBoneIndex.get(sourceBone.name);
+        if(targetBoneIndex===undefined)continue;
+        combined.set(targetBoneIndex,(combined.get(targetBoneIndex)||0)+weight);
+      }
+      const total=[...combined.values()].reduce((sum,value)=>sum+value,0);
+      if(total>1e-6)references.push({point,influences:[...combined.entries()].map(([index,weight])=>[index,weight/total])});
+    }
+  }
+  if(references.length<100)throw new Error('No hay suficientes vértices corporales con pesos para adaptar esta prenda.');
+  const tree=buildWearableKDTree(references),oldRoot=w.root;
+  oldRoot.updateMatrixWorld(true);
+  const sourceMeshes=[];
+  oldRoot.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&o.geometry?.attributes?.position)sourceMeshes.push(o)});
+  if(!sourceMeshes.length)throw new Error('El modelo no contiene mallas estáticas que puedan adaptarse automáticamente.');
+  const sharedSkeleton=new THREE.Skeleton(canonicalBones,boneInverses);
+  const riggedRoot=new THREE.Group();
+  riggedRoot.name=(oldRoot.name||'Prenda')+'_AUTO_RIG';
+  riggedRoot.visible=oldRoot.visible;
+  const meshReports=[];
+  let totalVertices=0,maximumReferenceDistance=0;
+  for(const sourceMesh of sourceMeshes){
+    sourceMesh.updateWorldMatrix(true,false);
+    const originalGeometry=sourceMesh.geometry,position=originalGeometry.getAttribute('position'),geometry=originalGeometry.clone();
+    const positions=new Float32Array(position.count*3),skinIndices=new Uint16Array(position.count*4),skinWeights=new Float32Array(position.count*4);
+    const inverseBlend=new THREE.Matrix4(),blend=new THREE.Matrix4();
+    for(let i=0;i<position.count;i++){
+      temp.fromBufferAttribute(position,i).applyMatrix4(sourceMesh.matrixWorld);
+      const currentWorld=temp.clone(),nearest=queryWearableKDTree(tree,currentWorld,4,[]);
+      if(!nearest.length)throw new Error('No se encontraron huesos para un vértice de la prenda.');
+      const sums=new Map();
+      if(nearest[0].d2<1e-10){
+        for(const [boneIndex,weight] of nearest[0].item.influences)sums.set(boneIndex,weight);
+      }else{
+        const distanceWeights=nearest.map(entry=>1/Math.max(entry.d2,1e-6));
+        const distanceTotal=distanceWeights.reduce((a,b)=>a+b,0);
+        nearest.forEach((entry,n)=>{
+          const spatialWeight=distanceWeights[n]/distanceTotal;
+          for(const [boneIndex,weight] of entry.item.influences)sums.set(boneIndex,(sums.get(boneIndex)||0)+weight*spatialWeight);
+        });
+      }
+      const selected=[...sums.entries()].filter(entry=>entry[1]>1e-7).sort((a,b)=>b[1]-a[1]).slice(0,4);
+      const weightTotal=selected.reduce((sum,entry)=>sum+entry[1],0);
+      if(weightTotal<1e-8)throw new Error('No se pudieron calcular pesos para un vértice de la prenda.');
+      for(let influence=0;influence<selected.length;influence++){
+        skinIndices[i*4+influence]=selected[influence][0];
+        skinWeights[i*4+influence]=selected[influence][1]/weightTotal;
+      }
+      blend.identity();blend.elements.fill(0);
+      for(const [boneIndex,weight] of selected){
+        const elements=boneMatrices[boneIndex].elements;
+        for(let e=0;e<16;e++)blend.elements[e]+=elements[e]*(weight/weightTotal);
+      }
+      if(Math.abs(blend.determinant())<1e-8)throw new Error('La matriz de deformación no se puede invertir en un vértice.');
+      inverseBlend.copy(blend).invert();
+      const restWorld=currentWorld.applyMatrix4(inverseBlend);
+      positions[i*3]=restWorld.x;positions[i*3+1]=restWorld.y;positions[i*3+2]=restWorld.z;
+      maximumReferenceDistance=Math.max(maximumReferenceDistance,Math.sqrt(nearest[0].d2));
+      totalVertices++;
+    }
+    geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+    geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skinIndices,4));
+    geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skinWeights,4));
+    geometry.computeVertexNormals();geometry.computeBoundingBox();geometry.computeBoundingSphere();
+    const skinnedMesh=new THREE.SkinnedMesh(geometry,sourceMesh.material);
+    skinnedMesh.name=sourceMesh.name||'Prenda articulada';
+    skinnedMesh.castShadow=true;skinnedMesh.receiveShadow=true;skinnedMesh.frustumCulled=false;
+    skinnedMesh.bind(sharedSkeleton,new THREE.Matrix4());
+    riggedRoot.add(skinnedMesh);
+    meshReports.push(skinnedMesh.name+': '+position.count+' vértices');
+  }
+  scene.add(riggedRoot);riggedRoot.updateMatrixWorld(true);sharedSkeleton.update();
+  scene.remove(oldRoot);
+  oldRoot.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose()});
+  w.root=riggedRoot;w.skeletons=[sharedSkeleton];w.fitMode='auto-rigged';
+  w.matchedBones=canonicalBones.length;w.riggedMeshes=meshReports.length;
+  w.root.userData.fitMethod='Pesos transferidos desde male-frank en tiempo de ejecución';
+  w.autoRigReport={referenceVertices:references.length,clothingVertices:totalVertices,maximumReferenceDistance:maximumReferenceDistance};
+  return w;
+}
+
+
+async function loadWearable(skin){
+  const url=ASSET_BASE+'models/'+skin.modelUrls[0];
+  const gltf=await loadGLB(skin.id,url);
+  const wearable=prepareWearable(gltf.scene,skin.id);
+  wearable.slot=slotFor(skin.itemShortName);
+  wearable.shortName=skin.itemShortName;
+  scene.add(wearable.root);
+  try{
+    const matchingBones=[...wearable.bones.keys()].filter(name=>playerBones.has(name));
+    const hasRealSkinning=wearable.skeletons.length>0;
+    if(hasRealSkinning&&matchingBones.length>=8){
+      bindWearableToPlayer(wearable);
+      wearable.fitMode='rigged';
+      console.log('[RustLogix 3D] Prenda con rig propio vinculada a male-frank:',skin.displayName,wearable.matchedBones,'huesos.');
+    }else if(hasRealSkinning){
+      throw new Error('El modelo trae un esqueleto incompatible con male-frank. No se colocará como prenda estática.');
+    }else{
+      fitStaticWearable(wearable);
+      autoRigStaticWearable(wearable);
+      console.log('[RustLogix 3D] Prenda convertida a SkinnedMesh automáticamente:',skin.displayName,wearable.autoRigReport);
+    }
+    wearable.root.visible=false;
+    wearables[skin.id]=wearable;
+    return wearable;
+  }catch(error){
+    if(wearable.root){
+      scene.remove(wearable.root);
+      wearable.root.traverse(o=>{if(o.isMesh&&o.geometry)o.geometry.dispose()});
+    }
+    throw error;
+  }
+}
+
+function slotFor(n){if(/gloves/.test(n))return'hands';if(/boots|shoes/.test(n))return'feet';if(/backpack/.test(n))return'back';if(/pants|trousers|kilt|skirt/.test(n))return'legs';if(/helmet|headwrap|facemask|balaclava|bandana|skull\.mask|^hat\./.test(n))return'head';return'torso'}
+function labelFor(s){return({head:'Cabeza',torso:'Torso',legs:'Piernas',hands:'Guantes',feet:'Calzado',back:'Mochila'})[s]||'Ropa'}
+let clothingCatalog=[],activeBySlot=new Map(),loadingIds=new Set();
+const skinList=document.getElementById('skinList'),skinSearch=document.getElementById('skinSearch'),skinCategory=document.getElementById('skinCategory'),skinCount=document.getElementById('skinCount');
+function renderCatalog(){const q=skinSearch.value.trim().toLowerCase(),cat=skinCategory.value;const filtered=clothingCatalog.filter(s=>(cat==='all'||slotFor(s.itemShortName)===cat)&&(!q||(s.displayName+' '+s.itemShortName).toLowerCase().includes(q)));skinCount.textContent=filtered.length+' SKINS · '+clothingCatalog.length+' EN EL CATÁLOGO';skinList.innerHTML='';for(const skin of filtered.slice(0,100)){const slot=slotFor(skin.itemShortName),on=activeBySlot.get(slot)===skin.id,loading=loadingIds.has(skin.id),row=document.createElement('div'),info=document.createElement('span'),meta=document.createElement('small'),btn=document.createElement('button');row.className='vestidor-skin-row';info.textContent=skin.displayName;meta.textContent=labelFor(slot)+' · '+skin.itemShortName;info.appendChild(meta);btn.textContent=loading?'CARGANDO…':on?'QUITAR':'EQUIPAR';btn.className=on?'equipped':'';btn.disabled=loading;btn.onclick=()=>toggleSkin(skin);row.append(info,btn);skinList.appendChild(row)}if(filtered.length>100){const more=document.createElement('div');more.className='vestidor-empty';more.textContent='Mostrando 100 resultados; usa el buscador para localizar las demás.';skinList.appendChild(more)}if(!filtered.length)skinList.innerHTML='<div class="vestidor-empty">No hay resultados.</div>'}
+async function toggleSkin(skin){const slot=slotFor(skin.itemShortName);if(activeBySlot.get(slot)===skin.id){wearables[skin.id].root.visible=false;activeBySlot.delete(slot);renderCatalog();return}loadingIds.add(skin.id);renderCatalog();try{let w=wearables[skin.id];if(!w)w=await loadWearable(skin);for(const x of Object.values(wearables))if(x.slot===slot)x.root.visible=false;w.root.visible=true;activeBySlot.set(slot,skin.id);status.textContent=w.fitMode==='rigged'?skin.displayName+' equipada · rig compatible: '+w.matchedBones+' huesos en '+w.riggedMeshes+' mallas.':w.fitMode==='auto-rigged'?skin.displayName+' equipada · rig generado automáticamente desde male-frank: '+w.autoRigReport.clothingVertices+' vértices vinculados a '+w.matchedBones+' huesos.':skin.displayName+' equipada.'}catch(e){console.error(e);status.textContent='No se pudo cargar '+skin.displayName+': '+e.message;if(wearables[skin.id]){wearables[skin.id].root.visible=false;delete wearables[skin.id]}}finally{loadingIds.delete(skin.id);renderCatalog()}}
+async function loadClothingCatalog(){try{const r=await fetch(SKINS_INDEX,{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);const data=await r.json();clothingCatalog=data.filter(s=>CLOTHING_TYPES.has(s.itemShortName)&&s.modelUrls?.length).sort((a,b)=>a.displayName.localeCompare(b.displayName));renderCatalog();status.textContent='Catálogo cargado: '+clothingCatalog.length+' skins de ropa.'}catch(e){console.error(e);skinCount.textContent='Error al cargar';skinList.innerHTML='<div class="vestidor-empty">No se pudo conectar con el catálogo. Recarga la página.</div>';status.textContent='Error del catálogo: '+e.message}}
+skinSearch.addEventListener('input',renderCatalog);skinCategory.addEventListener('change',renderCatalog);
+document.getElementById('allOff').onclick=()=>{for(const w of Object.values(wearables))w.root.visible=false;activeBySlot.clear();renderCatalog();status.textContent='Todo el equipamiento retirado.'};
+function setVisible(key,visible){if(wearables[key])wearables[key].root.visible=visible}
+function setPose(name){if(!mixer||!player)return;const clips=player.userData.clips;let clip=clips.find(c=>c.name.toLowerCase()===name);if(!clip&&name==='t-pose')clip=clips.find(c=>c.name.toLowerCase().includes('t-pose')||c.name.toLowerCase().includes('tpose'));if(!clip){status.textContent='No se encontró la animación '+name+'.';return}const action=mixer.clipAction(clip);action.reset();action.setLoop(THREE.LoopRepeat,Infinity);action.play();if(activeAction&&activeAction!==action)activeAction.crossFadeTo(action,.22,false);activeAction=action;document.querySelectorAll('[data-pose]').forEach(b=>b.classList.toggle('active',b.dataset.pose===name));status.textContent='Animación: '+clip.name}
+document.querySelectorAll('[data-pose]').forEach(button=>button.onclick=()=>setPose(button.dataset.pose));
+function resetCamera(){camera.position.set(0,1.55,4.8);controls.target.set(0,1.05,0);controls.update()}
+document.getElementById('frontView').onclick=resetCamera;document.getElementById('resetView').onclick=resetCamera;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+window.addEventListener('resize',resize);new ResizeObserver(resize).observe(stage);
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(delta);controls.update();renderer.render(scene,camera)}
+async function start(){try{status.textContent='Conectando con el servidor de modelos...';await loadPlayer();resize();await loadClothingCatalog();animate()}catch(error){console.error(error);status.textContent='Error: '+(error.message||error)}}
+start();
+</script>
+</body>
+</html>
