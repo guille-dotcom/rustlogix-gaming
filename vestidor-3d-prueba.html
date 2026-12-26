@@ -150,7 +150,7 @@ function findImageUrl(value,depth=0,seen=new Set()){
  seen.add(value);
  const preferredKeys=/^(image|imageurl|image_url|icon|iconurl|icon_url|thumbnail|thumbnailurl|thumbnail_url|preview|previewurl|preview_url|screenshot|artwork|picture|photo)$/i;
  for(const [key,v] of Object.entries(value)){
-  if(preferredKeys.test(key)&&typeof v==="string"&&/^https?:\\/\\//i.test(v))return v;
+  if(preferredKeys.test(key)&&typeof v==="string"&&/^https?:\/\//i.test(v))return v;
  }
  for(const v of Object.values(value)){
   if(v&&typeof v==="object"){const found=findImageUrl(v,depth+1,seen);if(found)return found}
