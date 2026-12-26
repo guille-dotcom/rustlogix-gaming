@@ -364,7 +364,16 @@ function garmentMeshDiagnostics(container,rig){
     for(let j=0;j<4;j++)if(weights[i+j]>0.0001&&indices[i+j]>=rig.bones.length)badBoneIndices++;
    }
   }
+  const materials=(m.material?.getClassName?.()==="MultiMaterial"?(m.material.subMaterials||[]):[m.material]).filter(Boolean);
+  const materialInfo=materials.map(mat=>{
+   const color=mat.albedoColor||mat.diffuseColor;
+   const texture=mat.albedoTexture||mat.diffuseTexture;
+   return (mat.name||"material")+"{color="+(color?[color.r.toFixed(2),color.g.toFixed(2),color.b.toFixed(2)].join(","):"sin color")+
+    ", textura="+(texture?(texture.name||texture.url||"sí"):"ninguna")+"}";
+  }).join(";");
   return m.name+" [huesos="+(m.skeleton?.bones?.length??"sin esqueleto")+
+   ", material="+(materialInfo||"sin material")+
+   ", vertexColor="+!!m.getVerticesData(BABYLON.VertexBuffer.ColorKind)+
    ", pesos="+(weights?.length??0)+", índices="+(indices?.length??0)+
    ", vértices con pesos anómalos="+badWeightVertices+
    ", índices fuera del esqueleto="+badBoneIndices+
