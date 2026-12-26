@@ -469,6 +469,7 @@ async function renderOutfit(){
   say((results.length&&results.every(x=>x.includes("aplicado correctamente"))&&!missing.length?"¡CONJUNTO APLICADO!":"RESULTADO DEL CONJUNTO")+
    "\n\nEsqueleto del personaje: "+rig.bones.length+" huesos.\n"+
    "Pose: "+(standing?standing.name:"pose predeterminada")+"\n"+
+   "Animaciones disponibles en el modelo: "+((player.animationGroups||[]).map(g=>g.name).join(", ")||"ninguna")+".\n"+
    "Mallas del personaje: "+playerMeshDiagnostics(player).join(" | ")+"\n"+
    "Regiones ocultadas por las prendas: "+(hiddenMeshes.join(", ")||"ninguna")+"\n"+
    (results.join("\n")||"No hay prendas seleccionadas.")+
