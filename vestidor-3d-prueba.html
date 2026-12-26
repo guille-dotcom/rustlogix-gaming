@@ -30,13 +30,13 @@ button:disabled{opacity:.5;cursor:wait}.status{font-size:12px;color:#b9c5d0;line
 </section>
 <section class="panel" style="padding:8px"><canvas id="renderCanvas"></canvas></section>
 </div>
-<p class="note">Modelos alojados en el CDN de RustHelp. Esta prueba no copia ni modifica esos archivos.</p>
+<p class="note">Los modelos se solicitan mediante el proxy de RustLogix desde el CDN de RustHelp. Esta prueba no modifica los archivos originales.</p>
 </main>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 <script>
 (() => {
-const BASE = "https://cdn.rusthelp.com/skins-v4/rust-25129251-20260906-r2/";
+const BASE = "https://rustlogix-api.gnavapalma1.workers.dev/api/skin-viewer-asset/";
 const PLAYER = BASE + "players/male-frank.glb";
 const GARMENT = BASE + "wearables/attire.hide.boots/1230633097/male.glb";
 const canvas = document.getElementById("renderCanvas");
