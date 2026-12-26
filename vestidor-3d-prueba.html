@@ -36,7 +36,7 @@ button:disabled{opacity:.5;cursor:wait}.secondary{background:#273544}.status{fon
  <div class="field"><label for="backpack">MOCHILA</label><select id="backpack" disabled><option>Cargando catálogo…</option></select></div>
 </div>
 <div class="count" id="catalogCount">Preparando catálogo…</div>
-<div class="actions"><button id="apply" disabled>APLICAR CONJUNTO</button><button id="reset" class="secondary" disabled>RESTABLECER</button></div>
+<div class="actions"><button id="apply" disabled>APLICAR CONJUNTO</button><button id="reset" class="secondary" disabled>RESTABLECER</button><button id="pose" class="secondary" disabled>PAUSAR ANIMACIÓN</button></div>
 <div id="status" class="status">Iniciando motor 3D…</div>
 <p class="note">Arrastra el personaje para girarlo y utiliza la rueda del ratón para acercar o alejar. La selección de prendas se obtiene del catálogo público cargado por el proxy de RustLogix.</p>
 </section>
@@ -75,9 +75,11 @@ const canvas=document.getElementById("renderCanvas");
 const status=document.getElementById("status");
 const applyButton=document.getElementById("apply");
 const resetButton=document.getElementById("reset");
+const poseButton=document.getElementById("pose");
 const catalogCount=document.getElementById("catalogCount");
 const selects=Object.fromEntries(Object.keys(CATEGORY_RULES).map(k=>[k,document.getElementById(k)]));
 let engine=null,scene=null,catalogItems={},catalogReady=false,applying=false;
+let currentStandingAnimation=null,animationPaused=false;
 let renderLoopStarted=false;
 function say(s){status.textContent=s}
 function pathsIn(value,out,depth=0){
@@ -159,7 +161,10 @@ async function renderOutfit(){
   if(player.skeletons.length!==1)throw new Error("El personaje no tiene exactamente un esqueleto.");
   const rig=player.skeletons[0],names=boneNames(rig);
   const standing=(player.animationGroups||[]).find(g=>/idle|stand|standing|relax|player.?default/i.test(g.name));
+  currentStandingAnimation=standing||null;animationPaused=false;
   if(standing){for(const group of player.animationGroups)group.stop();standing.start(true)}
+  poseButton.disabled=!standing;
+  poseButton.textContent="PAUSAR ANIMACIÓN";
   const chosen=getSelection(),results=[];
   for(const item of chosen){
    say("Personaje cargado. Aplicando "+item.name+"…");
@@ -209,6 +214,11 @@ function resetSelection(){
 }
 applyButton.addEventListener("click",renderOutfit);
 resetButton.addEventListener("click",resetSelection);
+poseButton.addEventListener("click",()=>{
+ if(!currentStandingAnimation)return;
+ if(animationPaused){currentStandingAnimation.start(true);poseButton.textContent="PAUSAR ANIMACIÓN";animationPaused=false}
+ else{currentStandingAnimation.pause();poseButton.textContent="REANUDAR ANIMACIÓN";animationPaused=true}
+});
 for(const select of Object.values(selects))select.addEventListener("change",()=>{applyButton.textContent="APLICAR CAMBIOS";});
 (async()=>{
  try{await loadCatalog();await renderOutfit()}
