@@ -166,6 +166,7 @@ async function applyProceduralArmsPose(){
  };
  const before=snapshot();
  let sampleFrame="no disponible",identityMatches=0,identityMismatches=[];
+ const trackReports=[];
  if(currentStandingAnimation){
   const group=currentStandingAnimation;
   const from=Number(group.from),to=Number(group.to);
@@ -175,36 +176,29 @@ async function applyProceduralArmsPose(){
   group.pause();
   sampleFrame=Number.isFinite(mid)?mid.toFixed(2):"sin rango";
   for(const item of group.targetedAnimations||[]){
-   const target=item.target;
+   const target=item.target,animation=item.animation;
    const mapped=armPoseNodes[target?.name];
-   if(mapped){
-    if(mapped===target)identityMatches++;
-    else identityMismatches.push(target.name+" (el clip apunta a otro nodo)");
+   if(mapped){if(mapped===target)identityMatches++;else identityMismatches.push(target.name)}
+   if(names.includes(target?.name)&&animation?.targetProperty==="rotationQuaternion"){
+    const keys=animation.getKeys?.()||[];
+    const fmt=v=>v&&typeof v==="object"?[v.x,v.y,v.z,v.w].map(n=>Number(n).toFixed(3)).join("/") : String(v);
+    const samples=[keys[0],keys[Math.floor((keys.length-1)/2)],keys[keys.length-1]].filter(Boolean);
+    trackReports.push(target.name+" ("+keys.length+" claves): "+samples.map(k=>k.frame+"="+fmt(k.value)).join(" ; "));
    }
   }
  }
  const after=snapshot();
  const changes=names.filter(name=>before[name]!==after[name]);
- const targets=(currentStandingAnimation?.targetedAnimations||[]).map(item=>{
-  const target=item.target,animation=item.animation;
-  const keys=animation?.getKeys?.()||[];
-  const first=keys[0]?.frame,last=keys[keys.length-1]?.frame;
-  return (target?.name||target?.id||"(sin nombre)")+" ["+((animation?.targetProperty)||"?")+"] "+(keys.length?"frames "+first+"–"+last:"sin claves");
- });
- const armTargets=targets.filter(line=>/l_clavicle|l_upperarm|l_forearm|l_hand|r_clavicle|r_upperarm|r_forearm|r_hand/i.test(line));
  activeCharacterAnimation=null;animationPaused=false;
  poseButton.disabled=true;poseButton.textContent="PAUSAR ANIMACIÓN";
  poseSelect.value="arms";motionSelect.value="";
  motionHint.textContent=[
-  "DIAGNÓSTICO DE BRAZOS — evaluación manual del clip.",
-  "Clip standing: "+(currentStandingAnimation?.name||"no encontrado")+".",
-  "Fotograma evaluado: "+sampleFrame+".",
-  "Nodos de brazos que cambiaron: "+(changes.join(", ")||"ninguno")+".",
-  "Objetivos del clip que coinciden con los nodos del esqueleto: "+identityMatches+".",
-  "Objetivos con nombre coincidente pero distinto nodo: "+(identityMismatches.join(", ")||"ninguno")+".",
-  "Pistas de brazos: "+(armTargets.join(" | ")||"ninguna")+".",
-  "Rotaciones antes: "+names.map(n=>n+"="+before[n]).join(" ; "),
-  "Rotaciones después: "+names.map(n=>n+"="+after[n]).join(" ; ")
+  "DIAGNÓSTICO DE BRAZOS — valores de las pistas.",
+  "Clip standing: "+(currentStandingAnimation?.name||"no encontrado")+". Fotograma: "+sampleFrame+".",
+  "Objetivos que coinciden con nodos del esqueleto: "+identityMatches+".",
+  "Nodos modificados al evaluar: "+(changes.join(", ")||"ninguno")+".",
+  "Pistas de rotación de brazos (valores de sus claves): "+(trackReports.join(" | ")||"no encontradas")+".",
+  "Rotaciones actuales: "+names.map(n=>n+"="+after[n]).join(" ; ")
  ].join(String.fromCharCode(10));
  return true;
 }
