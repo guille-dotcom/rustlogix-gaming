@@ -87,7 +87,6 @@ const CATEGORY_RULES = {
  chest: {label:"Pechera y armadura de torso", test:/metal\.plate\.torso|roadsign\.jacket|chestplate|body[._ -]*armor|torso[._ -]*armor|wooden[._ -]*armor/i, prefer:/metal\.plate\.torso|roadsign\.jacket|chestplate|body[._ -]*armor/i, exclude:/hoodie|backpack/i},
  backpack: {label:"Mochilas", test:/smallbackpack|largebackpack|backpack|rucksack/i, prefer:/backpack|rucksack/i, exclude:/hoodie/i},
  hazmat: {label:"Trajes Hazmat", test:/hazmat|scientist[._ -]*suit|radiation[._ -]*suit/i, prefer:/hazmat|scientist[._ -]*suit/i, exclude:/mask/i},
- costume: {label:"Disfraces y trajes", test:/costume|onesie|mummy|scarecrow|santa[._ -]*suit|bunny[._ -]*suit|animal[._ -]*suit|clown|ghost[._ -]*costume|outfit/i, prefer:/costume|onesie|suit|outfit/i, exclude:/hazmat|scientist/i},
 
 };
 const DEFAULT_MATCH = {
@@ -339,7 +338,7 @@ function findImageUrl(value,depth=0,seen=new Set()){
 }
 const BODY_CATEGORY_GROUPS = [
  {label:"CABEZA Y CARA",categories:["helmet","headwear","facewear"]},
- {label:"TORSO",categories:["hoodie","jacket","poncho","chest","vest","hazmat","costume"]},
+ {label:"TORSO",categories:["hoodie","jacket","poncho","chest","vest","hazmat"]},
  {label:"PIERNAS",categories:["pants","legArmor"]},
  {label:"MANOS Y PIES",categories:["gloves","boots"]},
  {label:"ESPALDA",categories:["backpack"]}
@@ -463,9 +462,24 @@ function renderSkinCards(){
   card.addEventListener("click",()=>{
    // Pulsar la misma skin otra vez la deselecciona.
    selects[activeCategory].value=selects[activeCategory].value===item.path?"":item.path;
-   // Chaqueta, pechera, poncho y chaleco comparten el espacio de torso.
-   if(["jacket","chest","poncho","vest"].includes(activeCategory)){
-    for(const slot of ["jacket","chest","poncho","vest"]){if(slot!==activeCategory)selects[slot].value="";}
+   // Chaqueta, pechera y poncho comparten espacio; chaleco y sudadera son excluyentes.
+   if(["jacket","chest","poncho"].includes(activeCategory)){
+    for(const slot of ["jacket","chest","poncho"]){if(slot!==activeCategory)selects[slot].value="";}
+   }
+   if(activeCategory==="vest"||activeCategory==="hoodie"){
+    const opposite=activeCategory==="vest"?"hoodie":"vest";
+    selects[opposite].value="";
+   }
+   // Una máscara facial no se combina con sombrero ni bandana.
+   // La bandana sí puede llevarse con sombrero.
+   const selectedName=(item.id+" "+item.path).toLowerCase();
+   const isBandana=/bandana/.test(selectedName);
+   const isFaceMask=activeCategory==="facewear"&&!isBandana;
+   if(isFaceMask){
+    selects.headwear.value="";
+   }else if(activeCategory==="headwear"){
+    const faceItem=(catalogItems.facewear||[]).find(x=>x.path===selects.facewear.value);
+    if(faceItem&&!/bandana/i.test(faceItem.id+" "+faceItem.path))selects.facewear.value="";
    }
    renderCategoryTabs();
    renderSkinCards();
