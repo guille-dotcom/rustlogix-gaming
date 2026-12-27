@@ -543,6 +543,10 @@ function queuePrice(){
  });
 }
 
+setInterval(()=>{
+ if(marketPriceMap)loadMarketPrices(true).catch(error=>console.warn("RustLogix: no se pudieron actualizar los precios",error));
+},MARKET_PRICE_REFRESH);
+
 function formatSkinName(value){return String(value||"Skin").replace(/[._-]+/g," ").replace(/\s+/g," ").trim().replace(/\b\w/g,char=>char.toUpperCase())}
 function renderSkinCards(){
  const items=catalogItems[activeCategory]||[];
@@ -570,7 +574,7 @@ function renderSkinCards(){
    card.appendChild(placeholder);
   }
   const name=document.createElement("div");name.className="skin-name";name.textContent=formatSkinName(item.id);card.appendChild(name);
-  const price=document.createElement("div");price.className="skin-price pending";price.dataset.priceKey=item.path;const cachedPrice=priceCache.get(item.path);price.textContent=cachedPrice?.label||"Consultando Steam…";if(cachedPrice)price.classList.toggle("pending",!Number.isFinite(cachedPrice.value));card.appendChild(price);
+  const price=document.createElement("div");price.className="skin-price pending";price.dataset.priceKey=item.path;const cachedPrice=priceCache.get(item.path);price.textContent=cachedPrice?.label||"Consultando mercado…";if(cachedPrice)price.classList.toggle("pending",!Number.isFinite(cachedPrice.value));card.appendChild(price);
   const hint=document.createElement("div");hint.className="skin-hint";hint.textContent=selects[activeCategory].value===item.path?"SELECCIONADA":"PULSA PARA PROBAR";card.appendChild(hint);
   queuePrice(item);
   card.addEventListener("click",()=>{
