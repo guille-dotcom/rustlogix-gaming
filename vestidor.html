@@ -48,7 +48,7 @@
 </script>
 
 <style id="vestidor-3d-catalog-css">
-#vestidor-app{color-scheme:dark;--bg:#080c11;--panel:#111923;--line:#293746;--red:#e0443e;--muted:#9aa8b5}#vestidor-app *{box-sizing:border-box}#vestidor-app{margin:0;background:var(--bg);color:#eef3f7;font-family:Arial,sans-serif}#vestidor-app{max-width:1440px;margin:auto;padding:24px}#vestidor-app header{padding-bottom:16px;border-bottom:1px solid var(--line)}#vestidor-app .kicker{font-size:10px;letter-spacing:2px;color:var(--red);font-weight:bold}#vestidor-app h1{margin:9px 0;font-size:clamp(26px,4vw,42px)}#vestidor-app h2{font-size:17px;margin:0 0 14px}#vestidor-app p{color:var(--muted);line-height:1.5;font-size:13px}#vestidor-app .layout{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:16px;margin-top:18px;align-items:start}#vestidor-app .panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:16px;min-width:0}#vestidor-app #renderCanvas{width:100%;height:min(78vh,820px);min-height:520px;display:block;outline:none;background:#101720;border-radius:4px}#vestidor-app .controls{display:grid;gap:12px}#vestidor-app .field label{display:block;font-size:11px;color:#aab8c5;margin:0 0 6px}#vestidor-app select{width:100%;background:#0b121a;color:#eef3f7;border:1px solid #344454;border-radius:4px;padding:11px 9px;font-size:12px;outline:none}#vestidor-app .catalog-toolbar{display:grid;gap:10px;margin-bottom:12px}#vestidor-app .category-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#vestidor-app .category-group-title{grid-column:1/-1;margin:10px 0 0;padding:7px 2px 4px;border-bottom:1px solid var(--line);font-size:9px;font-weight:900;letter-spacing:1.5px;color:#e0443e}#vestidor-app .category-group-title:first-child{margin-top:0}#vestidor-app .category-tab{background:#172330;border:1px solid #344454;color:#b8c5d1;text-align:left;font-size:10px;padding:10px 8px}#vestidor-app .category-tab.active{background:#3a2024;border-color:var(--red);color:#fff}#vestidor-app #skinSearch{width:100%;background:#0b121a;color:#eef3f7;border:1px solid #344454;border-radius:4px;padding:11px;font-size:12px;outline:none}#vestidor-app .skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:480px;overflow:auto;padding:2px}#vestidor-app .skin-card{position:relative;background:linear-gradient(180deg,#121d28 0%,#0b121a 100%);border:1px solid #344454;border-radius:8px;padding:9px;cursor:pointer;min-width:0;text-align:left;color:#eef3f7;transition:border-color .15s,background .15s,transform .15s}#vestidor-app .skin-card:hover{transform:translateY(-2px)}#vestidor-app .skin-card:hover{border-color:#778b9e;background:#121e29}#vestidor-app .skin-card.selected{border:2px solid var(--red);background:#27191d;box-shadow:inset 0 0 0 1px #e0443e55}#vestidor-app .skin-card.selected::after{content:"✓ SELECCIONADA";position:absolute;top:13px;right:13px;background:#a92e32;color:#fff;font-size:9px;font-weight:900;letter-spacing:.4px;padding:5px 7px;border-radius:3px;box-shadow:0 2px 8px #0009}#vestidor-app .skin-thumb{height:184px;width:100%;object-fit:contain;display:block;background:radial-gradient(ellipse at center,#304657 0%,#151f2a 68%,#0b121a 100%);border-radius:5px;padding:7px}#vestidor-app .skin-placeholder{height:184px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#263746 0%,#111923 68%,#0b121a 100%);color:#e0443e;font-size:25px;font-weight:900;letter-spacing:2px;border-radius:3px}#vestidor-app .skin-name{font-size:12px;font-weight:800;line-height:1.4;margin:10px 3px 5px;overflow-wrap:anywhere;min-height:34px;color:#f4f7fa}#vestidor-app .skin-hint{font-size:9px;color:#8fa2b4;margin:0 3px 4px;font-weight:900;letter-spacing:.65px}#vestidor-app .catalog-empty{font-size:12px;color:var(--muted);padding:18px;text-align:center;border:1px dashed #344454;border-radius:5px}#vestidor-app .motion-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 8px;padding:10px;background:#111923;border:1px solid var(--line);border-radius:6px}#vestidor-app .motion-controls .field label{font-size:10px;letter-spacing:.7px;font-weight:bold;color:#e0443e}#vestidor-app .motion-controls select{padding:9px;font-size:12px}#vestidor-app .motion-hint{grid-column:1/-1;margin:0;font-size:10px;color:#8fa2b4;line-height:1.4}@media(max-width:500px){#vestidor-app .motion-controls{grid-template-columns:1fr}}#vestidor-app .hidden-selects{display:none!important}@media(max-width:500px){#vestidor-app .skin-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:440px}#vestidor-app .skin-thumb,#vestidor-app .skin-placeholder{height:138px}#vestidor-app .skin-name{font-size:11px}}#vestidor-app select:focus{border-color:var(--red)}#vestidor-app button{background:var(--red);color:white;border:0;border-radius:4px;padding:11px 14px;font-weight:bold;cursor:pointer}#vestidor-app button:disabled{opacity:.5;cursor:wait}#vestidor-app .secondary{background:#273544}#vestidor-app .status{font-size:12px;color:#b9c5d0;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px}#vestidor-app .note{font-size:11px;color:#82909e}#vestidor-app .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}#vestidor-app .count{font-size:11px;color:#7f91a2;margin-top:8px}@media(max-width:850px){#vestidor-app .layout{grid-template-columns:1fr}#vestidor-app #renderCanvas{height:68vh;min-height:440px}#vestidor-app{padding:14px}}
+#vestidor-app{color-scheme:dark;--bg:#080c11;--panel:#111923;--line:#293746;--red:#e0443e;--muted:#9aa8b5}#vestidor-app *{box-sizing:border-box}#vestidor-app{margin:0;background:var(--bg);color:#eef3f7;font-family:Arial,sans-serif}#vestidor-app{max-width:1440px;margin:auto;padding:24px}#vestidor-app header{padding-bottom:16px;border-bottom:1px solid var(--line)}#vestidor-app .kicker{font-size:10px;letter-spacing:2px;color:var(--red);font-weight:bold}#vestidor-app h1{margin:9px 0;font-size:clamp(26px,4vw,42px)}#vestidor-app h2{font-size:17px;margin:0 0 14px}#vestidor-app p{color:var(--muted);line-height:1.5;font-size:13px}#vestidor-app .layout{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:16px;margin-top:18px;align-items:start}#vestidor-app .panel{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:16px;min-width:0}#vestidor-app #renderCanvas{width:100%;height:min(78vh,820px);min-height:520px;display:block;outline:none;background:#101720;border-radius:4px}#vestidor-app .controls{display:grid;gap:12px}#vestidor-app .field label{display:block;font-size:11px;color:#aab8c5;margin:0 0 6px}#vestidor-app select{width:100%;background:#0b121a;color:#eef3f7;border:1px solid #344454;border-radius:4px;padding:11px 9px;font-size:12px;outline:none}#vestidor-app .catalog-toolbar{display:grid;gap:10px;margin-bottom:12px}#vestidor-app .category-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#vestidor-app .category-group-title{grid-column:1/-1;margin:10px 0 0;padding:7px 2px 4px;border-bottom:1px solid var(--line);font-size:9px;font-weight:900;letter-spacing:1.5px;color:#e0443e}#vestidor-app .category-group-title:first-child{margin-top:0}#vestidor-app .category-tab{background:#172330;border:1px solid #344454;color:#b8c5d1;text-align:left;font-size:10px;padding:10px 8px}#vestidor-app .category-tab.active{background:#3a2024;border-color:var(--red);color:#fff}#vestidor-app #skinSearch{width:100%;background:#0b121a;color:#eef3f7;border:1px solid #344454;border-radius:4px;padding:11px;font-size:12px;outline:none}#vestidor-app .skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:480px;overflow:auto;padding:2px}#vestidor-app .skin-card{position:relative;background:linear-gradient(180deg,#121d28 0%,#0b121a 100%);border:1px solid #344454;border-radius:8px;padding:9px;cursor:pointer;min-width:0;text-align:left;color:#eef3f7;transition:border-color .15s,background .15s,transform .15s}#vestidor-app .skin-card:hover{transform:translateY(-2px)}#vestidor-app .skin-card:hover{border-color:#778b9e;background:#121e29}#vestidor-app .skin-card.selected{border:2px solid var(--red);background:#27191d;box-shadow:inset 0 0 0 1px #e0443e55}#vestidor-app .skin-card.selected::after{content:"✓ SELECCIONADA";position:absolute;top:13px;right:13px;background:#a92e32;color:#fff;font-size:9px;font-weight:900;letter-spacing:.4px;padding:5px 7px;border-radius:3px;box-shadow:0 2px 8px #0009}#vestidor-app .skin-thumb{height:184px;width:100%;object-fit:contain;display:block;background:radial-gradient(ellipse at center,#304657 0%,#151f2a 68%,#0b121a 100%);border-radius:5px;padding:7px}#vestidor-app .skin-placeholder{height:184px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#263746 0%,#111923 68%,#0b121a 100%);color:#e0443e;font-size:25px;font-weight:900;letter-spacing:2px;border-radius:3px}#vestidor-app .skin-name{font-size:12px;font-weight:800;line-height:1.4;margin:10px 3px 5px;overflow-wrap:anywhere;min-height:34px;color:#f4f7fa}#vestidor-app .skin-hint{font-size:9px;color:#8fa2b4;margin:0 3px 4px;font-weight:900;letter-spacing:.65px}#vestidor-app .skin-price{font-size:11px;font-weight:800;color:#d9ff38;margin:3px 3px 7px;min-height:15px;font-variant-numeric:tabular-nums}#vestidor-app .skin-price.pending{color:#82909e;font-weight:600}#vestidor-app .budget-box{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 13px;margin:0 0 12px;background:linear-gradient(120deg,#1b2824,#111923);border:1px solid #647a43;border-radius:6px}#vestidor-app .budget-title{font-size:9px;font-weight:900;letter-spacing:1.1px;color:#b6c69d}#vestidor-app .budget-total{font-size:21px;font-weight:900;color:#d9ff38;font-variant-numeric:tabular-nums}#vestidor-app .budget-note{font-size:9px;color:#9eabb7;margin-top:3px;text-align:right}#vestidor-app .catalog-empty{font-size:12px;color:var(--muted);padding:18px;text-align:center;border:1px dashed #344454;border-radius:5px}#vestidor-app .motion-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 8px;padding:10px;background:#111923;border:1px solid var(--line);border-radius:6px}#vestidor-app .motion-controls .field label{font-size:10px;letter-spacing:.7px;font-weight:bold;color:#e0443e}#vestidor-app .motion-controls select{padding:9px;font-size:12px}#vestidor-app .motion-hint{grid-column:1/-1;margin:0;font-size:10px;color:#8fa2b4;line-height:1.4}@media(max-width:500px){#vestidor-app .motion-controls{grid-template-columns:1fr}}#vestidor-app .hidden-selects{display:none!important}@media(max-width:500px){#vestidor-app .skin-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:440px}#vestidor-app .skin-thumb,#vestidor-app .skin-placeholder{height:138px}#vestidor-app .skin-name{font-size:11px}}#vestidor-app select:focus{border-color:var(--red)}#vestidor-app button{background:var(--red);color:white;border:0;border-radius:4px;padding:11px 14px;font-weight:bold;cursor:pointer}#vestidor-app button:disabled{opacity:.5;cursor:wait}#vestidor-app .secondary{background:#273544}#vestidor-app .status{font-size:12px;color:#b9c5d0;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px}#vestidor-app .note{font-size:11px;color:#82909e}#vestidor-app .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}#vestidor-app .count{font-size:11px;color:#7f91a2;margin-top:8px}@media(max-width:850px){#vestidor-app .layout{grid-template-columns:1fr}#vestidor-app #renderCanvas{height:68vh;min-height:440px}#vestidor-app{padding:14px}}
 
 </style>
 </head>
@@ -72,6 +72,7 @@
  <div class="category-tabs" id="categoryTabs" aria-label="Categorías de prendas"></div>
  <input id="skinSearch" type="search" placeholder="Buscar una skin…" autocomplete="off">
 </div>
+<div class="budget-box" aria-live="polite"><div><div class="budget-title">PRESUPUESTO DEL CONJUNTO</div><div class="budget-note" id="budgetNote">Selecciona skins para calcular el total.</div></div><div class="budget-total" id="budgetTotal">$0.00</div></div>
 <div id="skinGrid" class="skin-grid"><div class="catalog-empty">Cargando skins…</div></div>
 <div class="hidden-selects" id="controls">
  <select id="pants" disabled></select><select id="legArmor" disabled></select><select id="boots" disabled></select>
@@ -460,6 +461,71 @@ function observeThumbnail(placeholder,workshopId,itemName){
  placeholder.dataset.category=activeCategory;
  imageObserver.observe(placeholder);
 }
+
+const priceCache=new Map(),priceQueue=[],queuedPrices=new Set();
+let priceWorker=false;
+const moneyUSD=value=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(value||0);
+function parseUSD(raw){
+ const cleaned=String(raw||"").replace(/[^0-9.,]/g,"").replace(/,/g,"");
+ const value=Number(cleaned);
+ return Number.isFinite(value)&&cleaned!==""?value:null;
+}
+function marketName(item){
+ return formatSkinName(String(item.id||"").replace(/\\s*[·-]\\s*Modelo\\s*\\d+$/i,"").replace(/\\s+Modelo\\s+\\d+$/i,""));
+}
+function selectedCatalogItems(){
+ return getSelection().map(selection=>{
+  const item=catalogItems[selection.category]?.find(entry=>entry.path===selection.path);
+  return item?{...item,category:selection.category}:null;
+ }).filter(Boolean);
+}
+function updateBudget(){
+ let total=0,known=0,missing=0;
+ const selected=selectedCatalogItems();
+ for(const item of selected){
+  const price=priceCache.get(item.path);
+  if(price&&Number.isFinite(price.value)){total+=price.value;known++}
+  else missing++;
+ }
+ document.getElementById("budgetTotal").textContent=moneyUSD(total);
+ document.getElementById("budgetNote").textContent=selected.length
+  ? known+" de "+selected.length+" prendas con precio"+(missing?" · "+missing+" pendientes o sin precio":" · Total calculado")
+  : "Selecciona skins para calcular el total.";
+}
+function queuePrice(item){
+ if(priceCache.has(item.path)||queuedPrices.has(item.path))return;
+ queuedPrices.add(item.path);priceQueue.push(item);runPriceQueue();
+}
+async function runPriceQueue(){
+ if(priceWorker)return;
+ priceWorker=true;
+ while(priceQueue.length){
+  const item=priceQueue.shift();
+  try{
+   const url="https://steamcommunity.com/market/priceoverview/?appid=252490&currency=1&country=US&market_hash_name="+encodeURIComponent(marketName(item));
+   const response=await fetch(url,{mode:"cors",cache:"no-store"});
+   if(!response.ok)throw new Error("HTTP "+response.status);
+   const data=await response.json();
+   const value=data.success?parseUSD(data.lowest_price):null;
+   priceCache.set(item.path,{label:value===null?"Sin precio":moneyUSD(value),value});
+  }catch(error){
+   priceCache.set(item.path,{label:"No disponible",value:null});
+  }finally{
+   queuedPrices.delete(item.path);
+   document.querySelectorAll(".skin-price").forEach(node=>{
+    if(node.dataset.priceKey===item.path){
+     const price=priceCache.get(item.path);
+     node.textContent=price?.label||"No disponible";
+     node.classList.toggle("pending",!price||!Number.isFinite(price.value));
+    }
+   });
+   updateBudget();
+  }
+  if(priceQueue.length)await new Promise(resolve=>setTimeout(resolve,3200));
+ }
+ priceWorker=false;
+}
+
 function formatSkinName(value){return String(value||"Skin").replace(/[._-]+/g," ").replace(/\s+/g," ").trim().replace(/\b\w/g,char=>char.toUpperCase())}
 function renderSkinCards(){
  const items=catalogItems[activeCategory]||[];
@@ -487,7 +553,9 @@ function renderSkinCards(){
    card.appendChild(placeholder);
   }
   const name=document.createElement("div");name.className="skin-name";name.textContent=formatSkinName(item.id);card.appendChild(name);
+  const price=document.createElement("div");price.className="skin-price pending";price.dataset.priceKey=item.path;const cachedPrice=priceCache.get(item.path);price.textContent=cachedPrice?.label||"Consultando Steam…";if(cachedPrice)price.classList.toggle("pending",!Number.isFinite(cachedPrice.value));card.appendChild(price);
   const hint=document.createElement("div");hint.className="skin-hint";hint.textContent=selects[activeCategory].value===item.path?"SELECCIONADA":"PULSA PARA PROBAR";card.appendChild(hint);
+  queuePrice(item);
   card.addEventListener("click",()=>{
    // Pulsar la misma skin otra vez la deselecciona.
    selects[activeCategory].value=selects[activeCategory].value===item.path?"":item.path;
@@ -509,6 +577,7 @@ function renderSkinCards(){
     }
    renderCategoryTabs();
    renderSkinCards();
+   updateBudget();
    applyButton.textContent="APLICAR CAMBIOS";
    renderOutfit();
   });
@@ -756,7 +825,9 @@ motionSelect.addEventListener("change",()=>selectCharacterMotion("animation",mot
 for(const [category,select] of Object.entries(selects))select.addEventListener("change",()=>{
  applyButton.textContent="APLICAR CAMBIOS";
  if(category===activeCategory)renderSkinCards();
+ updateBudget();
 });
+updateBudget();
 (async()=>{
  try{await loadCatalog();await renderOutfit()}
  catch(error){say("No se pudo iniciar el vestidor.\n"+(error?.message||String(error)));catalogCount.textContent="No se pudo cargar el catálogo."}
