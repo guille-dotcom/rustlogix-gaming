@@ -20,7 +20,7 @@
 .vestidor-viewer{height:min(76vh,790px);min-height:560px;position:relative;background:radial-gradient(circle at 50% 35%,#29313a,#0b0e13 72%)}
 #stage{position:absolute;inset:0}
 .vestidor-hud{position:absolute;top:18px;left:18px;pointer-events:none;color:var(--accent);font-size:9px;font-weight:900;letter-spacing:1.7px}
-#status{position:absolute;bottom:14px;left:14px;right:14px;background:#080d14e8;border:1px solid #ffffff18;padding:12px 14px;border-radius:6px;font-size:10px;line-height:1.6;color:#cbd5e1;z-index:2;max-height:105px;overflow:auto}
+#status{position:absolute;bottom:14px;left:14px;right:14px;background:#080d14e8;border:1px solid #ffffff18;padding:12px 14px;border-radius:6px;font-size:10px;line-height:1.6;color:#cbd5e1;z-index:2;max-height:105px;overflow:auto}#status:empty{display:none}
 .vestidor-panel{padding:19px;background:linear-gradient(160deg,#151b22,#0d1117)}
 .vestidor-group{padding:17px 0;border-bottom:1px solid #ffffff16}
 .vestidor-group:first-child{padding-top:0}
@@ -716,7 +716,7 @@ async function renderOutfit(){
   }else if(chosen.length){
    say("Conjunto aplicado correctamente · "+applied+" prendas equipadas.");
   }else{
-   say("Personaje original de Rust · Sin prendas equipadas.");
+   say("");
   }
   if(firstLoad){
    const meshes=scene.meshes.filter(m=>m.getTotalVertices&&m.getTotalVertices()>0);
