@@ -471,11 +471,11 @@ function parseUSD(raw){
  return Number.isFinite(value)&&cleaned!==""?value:null;
 }
 function marketName(item){
- return formatSkinName(String(item.id||"").replace(/\\s*[·-]\\s*Modelo\\s*\\d+$/i,"").replace(/\\s+Modelo\\s+\\d+$/i,""));
+ return formatSkinName(String(item.id||"").replace(/\s*[·-]\s*Modelo\s*\\d+$/i,"").replace(/\s+Modelo\s+\\d+$/i,""));
 }
 function selectedCatalogItems(){
  return getSelection().map(selection=>{
-  const item=catalogItems[selection.category]?.find(entry=>entry.path===selection.path);
+  const item=(catalogItems[selection.category]||[]).find(entry=>entry.path===selection.path);
   return item?{...item,category:selection.category}:null;
  }).filter(Boolean);
 }
@@ -810,6 +810,7 @@ function resetSelection(){
  for(const category of Object.keys(CATEGORY_RULES))selects[category].value="";
  renderCategoryTabs();
  renderSkinCards();
+ updateBudget();
  applyButton.textContent="APLICAR CAMBIOS";
  renderOutfit();
 }
