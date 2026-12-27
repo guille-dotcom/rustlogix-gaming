@@ -462,23 +462,23 @@ function observeThumbnail(placeholder,workshopId,itemName){
  imageObserver.observe(placeholder);
 }
 
-const priceCache=new Map(),priceQueue=[],queuedPrices=new Set();
-let priceWorker=false;
+const priceCache=new Map();
+let marketPriceMap=null,marketPriceIndex=new Map(),marketPricesPromise=null,marketPricesUpdatedAt=0;
+const MARKET_PRICE_REFRESH=5*60*1000;
 const moneyUSD=value=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(value||0);
-function parseUSD(raw){
- const cleaned=String(raw||"").replace(/[^0-9.,]/g,"").replace(/,/g,"");
- const value=Number(cleaned);
- return Number.isFinite(value)&&cleaned!==""?value:null;
-}
 function marketName(item){
- return formatSkinName(String(item.id||"").replace(/\s*[·-]\s*Modelo\s*\\d+$/i,"").replace(/\s+Modelo\s+\\d+$/i,""));
+ return String(item.id||"").replace(/\\s*[·-]\\s*Modelo\\s*\\d+$/i,"").replace(/\\s+Modelo\\s+\\d+$/i,"").trim();
 }
-function selectedCatalogItems(){
- if(!catalogReady)return [];
- return getSelection().map(selection=>{
-  const item=(catalogItems[selection.category]||[]).find(entry=>entry.path===selection.path);
-  return item?{...item,category:selection.category}:null;
- }).filter(Boolean);
+function normalizeMarketName(value){
+ return String(value||"").toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+function findMarketPrice(item){
+ if(!marketPriceMap)return null;
+ const name=marketName(item);
+ const exact=marketPriceMap[name];
+ if(Number.isFinite(Number(exact)))return Number(exact)/100;
+ const normalized=marketPriceIndex.get(normalizeMarketName(name));
+ return Number.isFinite(normalized)?normalized:null;
 }
 function updateBudget(){
  let total=0,known=0,missing=0;
@@ -493,38 +493,54 @@ function updateBudget(){
   ? known+" de "+selected.length+" prendas con precio"+(missing?" · "+missing+" pendientes o sin precio":" · Total calculado")
   : "Selecciona skins para calcular el total.";
 }
-function queuePrice(item){
- if(priceCache.has(item.path)||queuedPrices.has(item.path))return;
- queuedPrices.add(item.path);priceQueue.push(item);runPriceQueue();
-}
-async function runPriceQueue(){
- if(priceWorker)return;
- priceWorker=true;
- while(priceQueue.length){
-  const item=priceQueue.shift();
-  try{
-   const url=API+"steam/priceoverview?market_hash_name="+encodeURIComponent(marketName(item));
-    const response=await fetch(url,{cache:"no-store"});
-   if(!response.ok)throw new Error("HTTP "+response.status);
-   const data=await response.json();
-   const value=data.success?parseUSD(data.lowest_price):null;
-   priceCache.set(item.path,{label:value===null?"Sin precio":moneyUSD(value),value});
-  }catch(error){
-   priceCache.set(item.path,{label:"No disponible",value:null});
-  }finally{
-   queuedPrices.delete(item.path);
-   document.querySelectorAll(".skin-price").forEach(node=>{
-    if(node.dataset.priceKey===item.path){
-     const price=priceCache.get(item.path);
-     node.textContent=price?.label||"No disponible";
-     node.classList.toggle("pending",!price||!Number.isFinite(price.value));
-    }
-   });
-   updateBudget();
+function applyMarketPrices(){
+ if(!catalogReady||!marketPriceMap)return;
+ for(const items of Object.values(catalogItems)){
+  for(const item of items){
+   const value=findMarketPrice(item);
+   priceCache.set(item.path,{label:value===null?"Sin precio en Steam":moneyUSD(value),value});
   }
-  if(priceQueue.length)await new Promise(resolve=>setTimeout(resolve,3200));
  }
- priceWorker=false;
+ document.querySelectorAll(".skin-price").forEach(node=>{
+  const price=priceCache.get(node.dataset.priceKey);
+  node.textContent=price?.label||"Sin precio en Steam";
+  node.classList.toggle("pending",!price||!Number.isFinite(price.value));
+ });
+ updateBudget();
+}
+async function loadMarketPrices(force=false){
+ if(marketPricesPromise)return marketPricesPromise;
+ if(marketPriceMap&&!force&&Date.now()-marketPricesUpdatedAt<MARKET_PRICE_REFRESH)return marketPriceMap;
+ marketPricesPromise=(async()=>{
+  const response=await fetch(API+"market/prices?format=simple",{cache:"no-store"});
+  if(!response.ok)throw new Error("Rust Wiki respondió HTTP "+response.status);
+  const data=await response.json();
+  const prices=data?.prices&&typeof data.prices==="object"?data.prices:data;
+  if(!prices||typeof prices!=="object"||Array.isArray(prices))throw new Error("Formato de precios no válido");
+  marketPriceMap=prices;
+  marketPriceIndex=new Map();
+  for(const [name,cents] of Object.entries(prices)){
+   const value=Number(cents);
+   if(Number.isFinite(value))marketPriceIndex.set(normalizeMarketName(name),value/100);
+  }
+  marketPricesUpdatedAt=Date.now();
+  applyMarketPrices();
+  return marketPriceMap;
+ })();
+ try{return await marketPricesPromise}
+ finally{marketPricesPromise=null}
+}
+function queuePrice(){
+ loadMarketPrices().catch(error=>{
+  console.warn("RustLogix: no se pudieron cargar los precios del mercado",error);
+  document.querySelectorAll(".skin-price").forEach(node=>{
+   if(!priceCache.has(node.dataset.priceKey)){
+    node.textContent="Precios no disponibles";
+    node.classList.add("pending");
+   }
+  });
+  updateBudget();
+ });
 }
 
 function formatSkinName(value){return String(value||"Skin").replace(/[._-]+/g," ").replace(/\s+/g," ").trim().replace(/\b\w/g,char=>char.toUpperCase())}
