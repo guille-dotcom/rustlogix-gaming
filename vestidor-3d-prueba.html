@@ -475,9 +475,9 @@ function renderSkinCards(){
    const selectedName=(item.id+" "+item.path).toLowerCase();
    const isBandana=/bandana/.test(selectedName);
    const isFaceMask=activeCategory==="facewear"&&!isBandana;
-   if(isFaceMask){
+   if(isFaceMask&&selects.facewear.value){
     selects.headwear.value="";
-   }else if(activeCategory==="headwear"){
+   }else if(activeCategory==="headwear"&&selects.headwear.value){
     const faceItem=(catalogItems.facewear||[]).find(x=>x.path===selects.facewear.value);
     if(faceItem&&!/bandana/i.test(faceItem.id+" "+faceItem.path))selects.facewear.value="";
    }
