@@ -503,8 +503,8 @@ async function runPriceQueue(){
  while(priceQueue.length){
   const item=priceQueue.shift();
   try{
-   const url="https://steamcommunity.com/market/priceoverview/?appid=252490&currency=1&country=US&market_hash_name="+encodeURIComponent(marketName(item));
-   const response=await fetch(url,{mode:"cors",cache:"no-store"});
+   const url=API+"steam/priceoverview?market_hash_name="+encodeURIComponent(marketName(item));
+    const response=await fetch(url,{cache:"no-store"});
    if(!response.ok)throw new Error("HTTP "+response.status);
    const data=await response.json();
    const value=data.success?parseUSD(data.lowest_price):null;
