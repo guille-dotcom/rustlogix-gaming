@@ -708,26 +708,16 @@ async function renderOutfit(){
    const region=[...hiddenPlayerRegions].find(name=>meshName.startsWith(name+"/")||meshName.startsWith(name+"_")||meshName===name);
    if(region){mesh.setEnabled(false);hiddenPlayerMeshes.push(mesh);hiddenMeshes.push(mesh.name+" ("+region+")")}
   }
-  const armCalibration=["l_clavicle","l_upperarm","l_forearm","l_hand","r_clavicle","r_upperarm","r_forearm","r_hand"].map(name=>{
-   const bone=rig.bones.find(b=>b.name===name),node=bone?.getTransformNode();
-   if(!node)return name+": sin nodo";
-   node.computeWorldMatrix(true);
-   const fmt=v=>[v.x,v.y,v.z].map(n=>Number(n).toFixed(2)).join("/");
-   return name+" pos="+fmt(node.getAbsolutePosition())+" X="+fmt(node.getDirection(BABYLON.Axis.X))+" Y="+fmt(node.getDirection(BABYLON.Axis.Y))+" Z="+fmt(node.getDirection(BABYLON.Axis.Z));
-  }).join(" | ");
   const missing=Object.keys(CATEGORY_RULES).filter(k=>!selects[k].value);
-  say((results.length&&results.every(x=>x.includes("aplicado correctamente"))&&!missing.length?"¡CONJUNTO APLICADO!":"RESULTADO DEL CONJUNTO")+
-   "\n\nEsqueleto del personaje: "+rig.bones.length+" huesos.\n"+
-   "Nombres de huesos: "+rig.bones.map(b=>b.name).join(", ")+"\n"+"Ejes de brazos (calibración): "+armCalibration+"\n"+
-   "Pose y animación conservadas durante el cambio de skin.\n"+
-   "Clip de pie detectado: "+(currentStandingAnimation?currentStandingAnimation.name:"ninguno")+"\n"+
-   "Diagnóstico de clips: "+characterAnimationGroups.map(g=>{const targets=(g.targetedAnimations||[]).map(t=>{const target=t.target;const anim=t.animation;return (target?.name||target?.id||"objetivo")+"."+((anim?.targetProperty)||"?")}).slice(0,28);return g.name+" ["+Number(g.from).toFixed(2)+"–"+Number(g.to).toFixed(2)+", objetivos="+(targets.join(", ")||"sin objetivos detectables")+(g.targetedAnimations?.length>28?", …":"")+"]"}).join(" | ")+"\n"+
-   "Nodos raíz (calibración): "+(rootDiagnostics||"ninguno")+"\n"+"Eje corporal (calibración): "+(bodyCalibration||"sin datos")+"\n"+"Orientación de mallas (calibración): "+(meshOrientation||"sin datos")+"\n"+
-   "Animaciones disponibles en el modelo: "+((player.animationGroups||[]).map(g=>g.name).join(", ")||"ninguna")+".\n"+
-   "Mallas del personaje: "+playerMeshDiagnostics(player).join(" | ")+"\n"+
-   "Regiones ocultadas por las prendas: "+(hiddenMeshes.join(", ")||"ninguna")+"\n"+
-   (results.join("\n")||"No hay prendas seleccionadas.")+
-   (missing.length?"\n\nCategorías sin selección: "+missing.map(k=>CATEGORY_RULES[k].label).join(", "):""));
+  const applied=results.filter(x=>x.includes("aplicado correctamente")).length;
+  const failed=results.filter(x=>!x.includes("aplicado correctamente"));
+  if(failed.length){
+   say("No se pudieron aplicar todas las prendas.\\n"+failed.join("\\n"));
+  }else if(chosen.length){
+   say("Conjunto aplicado correctamente · "+applied+" prendas equipadas.");
+  }else{
+   say("Personaje original de Rust · Sin prendas equipadas.");
+  }
   if(firstLoad){
    const meshes=scene.meshes.filter(m=>m.getTotalVertices&&m.getTotalVertices()>0);
    if(meshes.length){
