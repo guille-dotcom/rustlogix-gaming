@@ -52,7 +52,6 @@ button:disabled{opacity:.5;cursor:wait}.secondary{background:#273544}.status{fon
  <select id="helmet" disabled></select><select id="facewear" disabled></select><select id="headwear" disabled></select>
  <select id="gloves" disabled></select><select id="jacket" disabled></select><select id="hoodie" disabled></select>
  <select id="vest" disabled></select><select id="poncho" disabled></select><select id="chest" disabled></select><select id="backpack" disabled></select><select id="hazmat" disabled></select>
- <select id="costume" disabled></select>
 </div>
 <div class="count" id="catalogCount">Preparando catálogo…</div>
 <div class="actions"><button id="apply" disabled>APLICAR CONJUNTO</button><button id="reset" class="secondary" disabled>RESTABLECER</button><button id="pose" class="secondary" disabled>PAUSAR ANIMACIÓN</button></div>
@@ -508,8 +507,8 @@ async function loadCatalog(){
  const catalog=await response.json();
  catalogItems=makeCatalogItems(catalog);
  for(const category of Object.keys(CATEGORY_RULES))fillSelect(category,catalogItems[category]);
- // Chaqueta, pechera, poncho y chaleco ocupan el mismo espacio de torso.
- const torsoSlots=["jacket","chest","poncho","vest"].filter(k=>selects[k].value);
+ // Chaqueta, pechera y poncho comparten el mismo espacio de torso.
+ const torsoSlots=["jacket","chest","poncho"].filter(k=>selects[k].value);
  for(const slot of torsoSlots.slice(1))selects[slot].value="";
  const total=Object.values(catalogItems).reduce((n,a)=>n+a.length,0);
  catalogCount.textContent="Catálogo cargado · "+total+" opciones compatibles encontradas en las "+Object.keys(CATEGORY_RULES).length+" categorías.";
