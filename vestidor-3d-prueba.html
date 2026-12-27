@@ -78,7 +78,7 @@ const CATEGORY_RULES = {
  boots: {label:"Calzado", test:/attire\.[a-z0-9_.-]*(boots|shoes)|boots|shoes|footwear|slippers|socks/i, prefer:/hide\.boots|boots|shoes|footwear/i, exclude:/gloves|pants/i},
  helmet: {label:"Cascos", test:/riot\.helmet|coffeecan\.helmet|bucket\.helmet|attire\.[a-z0-9_.-]*helmet|helmet/i, prefer:/riot\.helmet|coffeecan\.helmet|bucket\.helmet|helmet/i, exclude:/horse/i},
  facewear: {label:"Máscaras faciales y bandanas", test:/metal\.facemask|balaclava|bandana|face[._ -]*mask|mask|gas[._ -]*mask|facial|mouth|nose[._ -]*cover/i, prefer:/metal\.facemask|balaclava|bandana|mask/i, exclude:/riot\.helmet|coffeecan\.helmet|bucket\.helmet|hockey/i},
- headwear: {label:"Sombreros, ropa interior y baño", test:/hat|cap|beanie|headwear|head[._ -]*wear|hood|cowboy|underwear|underpants|bra\b|swimwear|bikini|swimsuit|bathing[._ -]*suit/i, prefer:/underwear|underpants|bra\b|swimwear|bikini|swimsuit|bathing[._ -]*suit|hat|cap|beanie|headwear|cowboy/i, exclude:/helmet|hoodie|hooded|mask|balaclava/i},
+ headwear: {label:"Sombreros, ropa interior y baño", test:/(?:^|[._ -])(?:hat|cap|beanie|headwear|cowboy)(?:$|[._ -])|underwear|underpants|bra\\b|swimwear|bikini|swimsuit|bathing[._ -]*suit/i, prefer:/underwear|underpants|bra\\b|swimwear|bikini|swimsuit|bathing[._ -]*suit|hat|cap|beanie|headwear|cowboy/i, exclude:/helmet|hoodie|hooded|mask|balaclava/i},
  gloves: {label:"Guantes", test:/burlap\.gloves|tactical\.gloves|leather\.gloves|roadsign\.gloves|gloves|mittens/i, prefer:/gloves|mittens/i, exclude:/handmade|bandage/i},
  jacket: {label:"Chaquetas y abrigos", test:/jacket|attire\.jacket|coat|parka/i, prefer:/jacket|coat|parka/i, exclude:/hoodie|sweatshirt|sweater|roadsign\.jacket|chestplate|backpack/i},
  hoodie: {label:"Sudaderas", test:/hoodie|sweatshirt|sweater|jumper/i, prefer:/hoodie|sweatshirt|sweater|jumper/i, exclude:/backpack|pants/i},
@@ -293,10 +293,12 @@ function makeCatalogItems(catalog){
  const found=Object.fromEntries(Object.keys(CATEGORY_RULES).map(k=>[k,[]]));
  const assignedPaths=new Set();
  for(const [key,entry] of Object.entries(root)){
-  const desc=(key+" "+JSON.stringify(entry)).toLowerCase();
   const paths=[];pathsIn(entry,paths);
   const uniquePaths=[...new Set(paths)];
   if(!uniquePaths.length)continue;
+  // Clasificar solo por el identificador y las rutas del modelo. Los metadatos
+  // completos contienen palabras compartidas que no describen la prenda.
+  const desc=(key+" "+uniquePaths.join(" ")).toLowerCase();
   // Reglas específicas por zona corporal: prevalecen sobre las coincidencias genéricas.
   let category="";
   if(/christmas[._ -]*hide|hide[._ -]*christmas/i.test(desc)){
@@ -461,9 +463,9 @@ function renderSkinCards(){
   card.addEventListener("click",()=>{
    // Pulsar la misma skin otra vez la deselecciona.
    selects[activeCategory].value=selects[activeCategory].value===item.path?"":item.path;
-   // Chaqueta y pechera comparten el espacio de torso en Rust.
-   if(["jacket","chest","poncho"].includes(activeCategory)){
-    for(const slot of ["jacket","chest","poncho"]){if(slot!==activeCategory)selects[slot].value="";}
+   // Chaqueta, pechera, poncho y chaleco comparten el espacio de torso.
+   if(["jacket","chest","poncho","vest"].includes(activeCategory)){
+    for(const slot of ["jacket","chest","poncho","vest"]){if(slot!==activeCategory)selects[slot].value="";}
    }
    renderCategoryTabs();
    renderSkinCards();
@@ -492,8 +494,8 @@ async function loadCatalog(){
  const catalog=await response.json();
  catalogItems=makeCatalogItems(catalog);
  for(const category of Object.keys(CATEGORY_RULES))fillSelect(category,catalogItems[category]);
- // Chaqueta, pechera y poncho ocupan el mismo espacio de torso.
- const torsoSlots=["jacket","chest","poncho"].filter(k=>selects[k].value);
+ // Chaqueta, pechera, poncho y chaleco ocupan el mismo espacio de torso.
+ const torsoSlots=["jacket","chest","poncho","vest"].filter(k=>selects[k].value);
  for(const slot of torsoSlots.slice(1))selects[slot].value="";
  const total=Object.values(catalogItems).reduce((n,a)=>n+a.length,0);
  catalogCount.textContent="Catálogo cargado · "+total+" opciones compatibles encontradas en las "+Object.keys(CATEGORY_RULES).length+" categorías.";
