@@ -474,6 +474,7 @@ function marketName(item){
  return formatSkinName(String(item.id||"").replace(/\s*[·-]\s*Modelo\s*\\d+$/i,"").replace(/\s+Modelo\s+\\d+$/i,""));
 }
 function selectedCatalogItems(){
+ if(!catalogReady)return [];
  return getSelection().map(selection=>{
   const item=(catalogItems[selection.category]||[]).find(entry=>entry.path===selection.path);
   return item?{...item,category:selection.category}:null;
