@@ -480,6 +480,13 @@ function findMarketPrice(item){
  const normalized=marketPriceIndex.get(normalizeMarketName(name));
  return Number.isFinite(normalized)?normalized:null;
 }
+function selectedCatalogItems(){
+ return Object.keys(CATEGORY_RULES).map(category=>{
+  const path=selects[category]?.value;
+  if(!path)return null;
+  return (catalogItems[category]||[]).find(item=>item.path===path)||null;
+ }).filter(Boolean);
+}
 function updateBudget(){
  let total=0,known=0,missing=0;
  const selected=selectedCatalogItems();
