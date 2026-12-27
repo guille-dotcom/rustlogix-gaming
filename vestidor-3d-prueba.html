@@ -74,7 +74,7 @@ const PLAYER = ASSET + "players/male-frank.glb";
 const CATALOG_URL = API + "skin-viewer-catalog";
 const CATEGORY_RULES = {
  pants: {label:"Pantalones", test:/attire\.[a-z0-9_.-]*pants|pants|trousers|shorts/i, prefer:/attire\.hide\.pants|hide-pants|pants|trousers/i, exclude:/metal[._ -]*kilt|roadsign[._ -]*kilt|kilt|wood.*(?:armor|armour)|(?:armor|armour)[._ -]*pants/i},
- legArmor: {label:"Faldas y armaduras", test:/metal[._ -]*kilt|roadsign[._ -]*kilt|kilt|wood.*(?:armor|armour|pants)|(?:armor|armour)[._ -]*pants/i, prefer:/metal[._ -]*kilt|roadsign[._ -]*kilt|kilt|wood.*(?:armor|armour)/i, exclude:/helmet|gloves|boots|shoes/i},
+ legArmor: {label:"Armaduras de piernas", test:/metal[._ -]*kilt|roadsign[._ -]*kilt|kilt|wood.*(?:armor|armour|pants)|(?:armor|armour)[._ -]*pants/i, prefer:/metal[._ -]*kilt|roadsign[._ -]*kilt|kilt|wood.*(?:armor|armour)/i, exclude:/helmet|gloves|boots|shoes/i},
  boots: {label:"Calzado", test:/attire\.[a-z0-9_.-]*(boots|shoes)|boots|shoes|footwear|slippers|socks/i, prefer:/hide\.boots|boots|shoes|footwear/i, exclude:/gloves|pants/i},
  helmet: {label:"Cascos", test:/riot\.helmet|coffeecan\.helmet|bucket\.helmet|attire\.[a-z0-9_.-]*helmet|helmet/i, prefer:/riot\.helmet|coffeecan\.helmet|bucket\.helmet|helmet/i, exclude:/horse/i},
  facewear: {label:"Máscaras faciales y bandanas", test:/metal\.facemask|balaclava|bandana|face[._ -]*mask|mask|gas[._ -]*mask|facial|mouth|nose[._ -]*cover/i, prefer:/metal\.facemask|balaclava|bandana|mask/i, exclude:/riot\.helmet|coffeecan\.helmet|bucket\.helmet|hockey/i},
