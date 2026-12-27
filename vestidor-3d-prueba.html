@@ -48,11 +48,11 @@ button:disabled{opacity:.5;cursor:wait}.secondary{background:#273544}.status{fon
 </div>
 <div id="skinGrid" class="skin-grid"><div class="catalog-empty">Cargando skins…</div></div>
 <div class="hidden-selects" id="controls">
- <select id="pants" disabled></select><select id="legArmor" disabled></select><select id="skirt" disabled></select><select id="boots" disabled></select>
- <select id="helmet" disabled></select><select id="facewear" disabled></select><select id="headwear" disabled></select><select id="neckwear" disabled></select>
- <select id="gloves" disabled></select><select id="jacket" disabled></select><select id="hoodie" disabled></select><select id="shirt" disabled></select>
- <select id="vest" disabled></select><select id="chest" disabled></select><select id="backpack" disabled></select><select id="hazmat" disabled></select>
- <select id="costume" disabled></select><select id="underwear" disabled></select><select id="other" disabled></select>
+ <select id="pants" disabled></select><select id="legArmor" disabled></select><select id="boots" disabled></select>
+ <select id="helmet" disabled></select><select id="facewear" disabled></select><select id="headwear" disabled></select>
+ <select id="gloves" disabled></select><select id="jacket" disabled></select><select id="hoodie" disabled></select>
+ <select id="vest" disabled></select><select id="poncho" disabled></select><select id="chest" disabled></select><select id="backpack" disabled></select><select id="hazmat" disabled></select>
+ <select id="costume" disabled></select>
 </div>
 <div class="count" id="catalogCount">Preparando catálogo…</div>
 <div class="actions"><button id="apply" disabled>APLICAR CONJUNTO</button><button id="reset" class="secondary" disabled>RESTABLECER</button><button id="pose" class="secondary" disabled>PAUSAR ANIMACIÓN</button></div>
@@ -75,23 +75,20 @@ const CATALOG_URL = API + "skin-viewer-catalog";
 const CATEGORY_RULES = {
  pants: {label:"Pantalones", test:/attire\.[a-z0-9_.-]*pants|pants|trousers|shorts/i, prefer:/attire\.hide\.pants|hide-pants|pants|trousers/i, exclude:/metal[._ -]*kilt|roadsign[._ -]*kilt|kilt|wood.*(?:armor|armour)|(?:armor|armour)[._ -]*pants/i},
  legArmor: {label:"Faldas y armaduras", test:/metal[._ -]*kilt|roadsign[._ -]*kilt|kilt|wood.*(?:armor|armour|pants)|(?:armor|armour)[._ -]*pants/i, prefer:/metal[._ -]*kilt|roadsign[._ -]*kilt|kilt|wood.*(?:armor|armour)/i, exclude:/helmet|gloves|boots|shoes/i},
- skirt: {label:"Faldas y vestidos", test:/skirt|dress|gown/i, prefer:/skirt|dress|gown/i, exclude:/kilt/i},
  boots: {label:"Calzado", test:/attire\.[a-z0-9_.-]*(boots|shoes)|boots|shoes|footwear|slippers|socks/i, prefer:/hide\.boots|boots|shoes|footwear/i, exclude:/gloves|pants/i},
  helmet: {label:"Cascos", test:/riot\.helmet|coffeecan\.helmet|bucket\.helmet|attire\.[a-z0-9_.-]*helmet|helmet/i, prefer:/riot\.helmet|coffeecan\.helmet|bucket\.helmet|helmet/i, exclude:/horse/i},
  facewear: {label:"Máscaras faciales y bandanas", test:/metal\.facemask|balaclava|bandana|face[._ -]*mask|mask|gas[._ -]*mask|facial|mouth|nose[._ -]*cover/i, prefer:/metal\.facemask|balaclava|bandana|mask/i, exclude:/riot\.helmet|coffeecan\.helmet|bucket\.helmet|hockey/i},
- headwear: {label:"Gorros y sombreros", test:/hat|cap|beanie|headwear|head[._ -]*wear|hood|cowboy/i, prefer:/hat|cap|beanie|headwear|cowboy/i, exclude:/helmet|hoodie|hooded|mask|balaclava/i},
- neckwear: {label:"Bufandas y accesorios de cuello", test:/scarf|scarves|neck[._ -]*wear|shawl|necklace|collar/i, prefer:/scarf|neck[._ -]*wear|shawl/i, exclude:/backpack/i},
+ headwear: {label:"Sombreros, ropa interior y baño", test:/hat|cap|beanie|headwear|head[._ -]*wear|hood|cowboy|underwear|underpants|bra\b|swimwear|bikini|swimsuit|bathing[._ -]*suit/i, prefer:/underwear|underpants|bra\b|swimwear|bikini|swimsuit|bathing[._ -]*suit|hat|cap|beanie|headwear|cowboy/i, exclude:/helmet|hoodie|hooded|mask|balaclava/i},
  gloves: {label:"Guantes", test:/burlap\.gloves|tactical\.gloves|leather\.gloves|roadsign\.gloves|gloves|mittens/i, prefer:/gloves|mittens/i, exclude:/handmade|bandage/i},
  jacket: {label:"Chaquetas y abrigos", test:/jacket|attire\.jacket|coat|parka/i, prefer:/jacket|coat|parka/i, exclude:/hoodie|sweatshirt|sweater|roadsign\.jacket|chestplate|backpack/i},
  hoodie: {label:"Sudaderas", test:/hoodie|sweatshirt|sweater|jumper/i, prefer:/hoodie|sweatshirt|sweater|jumper/i, exclude:/backpack|pants/i},
- shirt: {label:"Camisetas y tops", test:/shirt|tshirt|t-shirt|tee|\btop\b|undershirt/i, prefer:/attire\.[a-z0-9_.-]*shirt|tshirt|t-shirt|tee/i, exclude:/hoodie|sweatshirt|sweater|jacket|backpack/i},
- vest: {label:"Chalecos y ponchos", test:/poncho|\bvest\b|leather[._ -]*vest/i, prefer:/poncho|vest/i, exclude:/chestplate|roadsign\.jacket|backpack/i},
- chest: {label:"Pechera y armadura de torso", test:/metal\.plate\.torso|roadsign\.jacket|chestplate|body[._ -]*armor|torso[._ -]*armor|wooden[._ -]*armor/i, prefer:/metal\.plate\.torso|roadsign\.jacket|chestplate|body[._ -]*armor/i, exclude:/hoodie|backpack|shirt/i},
+ vest: {label:"Chalecos", test:/\bvest\b|leather[._ -]*vest/i, prefer:/vest/i, exclude:/poncho|chestplate|roadsign\.jacket|backpack/i},
+ poncho: {label:"Ponchos", test:/poncho/i, prefer:/poncho/i, exclude:/backpack/i},
+ chest: {label:"Pechera y armadura de torso", test:/metal\.plate\.torso|roadsign\.jacket|chestplate|body[._ -]*armor|torso[._ -]*armor|wooden[._ -]*armor/i, prefer:/metal\.plate\.torso|roadsign\.jacket|chestplate|body[._ -]*armor/i, exclude:/hoodie|backpack/i},
  backpack: {label:"Mochilas", test:/smallbackpack|largebackpack|backpack|rucksack/i, prefer:/backpack|rucksack/i, exclude:/hoodie/i},
  hazmat: {label:"Trajes Hazmat", test:/hazmat|scientist[._ -]*suit|radiation[._ -]*suit/i, prefer:/hazmat|scientist[._ -]*suit/i, exclude:/mask/i},
  costume: {label:"Disfraces y trajes", test:/costume|onesie|mummy|scarecrow|santa[._ -]*suit|bunny[._ -]*suit|animal[._ -]*suit|clown|ghost[._ -]*costume|outfit/i, prefer:/costume|onesie|suit|outfit/i, exclude:/hazmat|scientist/i},
- underwear: {label:"Ropa interior y baño", test:/underwear|underpants|bra\b|swimwear|bikini|swimsuit|bathing[._ -]*suit/i, prefer:/underwear|swimwear|bikini|swimsuit/i, exclude:/$a/},
- other: {label:"Otras prendas y accesorios", test:/.*/, prefer:/.*/, exclude:/$a/}
+
 };
 const DEFAULT_MATCH = {
  pants:/tribesman-hide-pants|attire\.hide\.pants/,
@@ -100,7 +97,7 @@ const DEFAULT_MATCH = {
  hoodie:/hoodie|sweatshirt|sweater/,
  helmet:/hockey-mask|metal\.facemask|riot\.helmet|coffeecan\.helmet/,
  gloves:/tailgunner-gloves|gloves/,
- shirt:/shirt|tshirt|t-shirt|tee/,
+
  chest:/warface-chestplate|metal\.plate\.torso|chestplate/,
  backpack:/cargo-heli-small-backpack|smallbackpack|backpack/
 };
@@ -304,13 +301,16 @@ function makeCatalogItems(catalog){
   let category="";
   if(/christmas[._ -]*hide|hide[._ -]*christmas/i.test(desc)){
    category="hoodie";
+  }else if(/underwear|underpants|bra\b|swimwear|bikini|swimsuit|bathing[._ -]*suit/i.test(desc)){
+   category="headwear";
   }else if(/wood(?:en)?[._ -]*(?:leg|legs|pants|kilt)|(?:leg|legs|pants|kilt)[._ -]*wood(?:en)?|wooden[._ -]*(?:armor|armour)[._ -]*(?:leg|legs|pants)|(?:leg|legs|pants)[._ -]*(?:armor|armour)[._ -]*wooden/i.test(desc)){
    category="legArmor";
   }else if(/wood(?:en)?[._ -]*(?:torso|chest|body)|(?:torso|chest|body)[._ -]*wood(?:en)?|wooden[._ -]*(?:armor|armour)[._ -]*(?:torso|chest|body)|(?:torso|chest|body)[._ -]*(?:armor|armour)[._ -]*wooden/i.test(desc)){
    category="chest";
   }else{
-   category=Object.entries(CATEGORY_RULES).find(([name,rule])=>name!=="other"&&rule.test.test(desc)&&!rule.exclude.test(desc))?.[0]||"other";
+   category=Object.entries(CATEGORY_RULES).find(([name,rule])=>rule.test.test(desc)&&!rule.exclude.test(desc))?.[0]||"";
   }
+  if(!category)continue;
   const rule=CATEGORY_RULES[category];
   const score=(rule.prefer.test(desc)?100:0)+(key.toLowerCase().includes("-")?2:0);
   for(let i=0;i<uniquePaths.length;i++){
@@ -337,13 +337,10 @@ function findImageUrl(value,depth=0,seen=new Set()){
 }
 const BODY_CATEGORY_GROUPS = [
  {label:"CABEZA Y CARA",categories:["helmet","headwear","facewear"]},
- {label:"TORSO",categories:["hoodie","jacket","chest","shirt","vest","hazmat","costume"]},
- {label:"PIERNAS",categories:["pants"]},
- {label:"CADERA",categories:["legArmor","skirt"]},
- {label:"CABEZA (OTROS)",categories:["underwear"]},
+ {label:"TORSO",categories:["hoodie","jacket","poncho","chest","vest","hazmat","costume"]},
+ {label:"PIERNAS",categories:["pants","legArmor"]},
  {label:"MANOS Y PIES",categories:["gloves","boots"]},
- {label:"CUELLO Y ESPALDA",categories:["neckwear","backpack"]},
- {label:"OTROS",categories:["other"]}
+ {label:"ESPALDA",categories:["backpack"]}
 ];
 function renderCategoryTabs(){
  categoryTabs.innerHTML="";
@@ -465,9 +462,9 @@ function renderSkinCards(){
    // Pulsar la misma skin otra vez la deselecciona.
    selects[activeCategory].value=selects[activeCategory].value===item.path?"":item.path;
    // Chaqueta y pechera comparten el espacio de torso en Rust.
-   if(activeCategory==="jacket"){selects.chest.value="";selects.shirt.value="";}
-   if(activeCategory==="chest"){selects.jacket.value="";selects.shirt.value="";}
-   if(activeCategory==="hoodie")selects.shirt.value="";
+   if(["jacket","chest","poncho"].includes(activeCategory)){
+    for(const slot of ["jacket","chest","poncho"]){if(slot!==activeCategory)selects[slot].value="";}
+   }
    renderCategoryTabs();
    renderSkinCards();
    applyButton.textContent="APLICAR CAMBIOS";
@@ -495,8 +492,9 @@ async function loadCatalog(){
  const catalog=await response.json();
  catalogItems=makeCatalogItems(catalog);
  for(const category of Object.keys(CATEGORY_RULES))fillSelect(category,catalogItems[category]);
- // No iniciar con dos prendas que ocupan el mismo espacio de torso.
- if(selects.jacket.value&&selects.chest.value)selects.chest.value="";
+ // Chaqueta, pechera y poncho ocupan el mismo espacio de torso.
+ const torsoSlots=["jacket","chest","poncho"].filter(k=>selects[k].value);
+ for(const slot of torsoSlots.slice(1))selects[slot].value="";
  const total=Object.values(catalogItems).reduce((n,a)=>n+a.length,0);
  catalogCount.textContent="Catálogo cargado · "+total+" opciones compatibles encontradas en las "+Object.keys(CATEGORY_RULES).length+" categorías.";
  catalogReady=true;renderCategoryTabs();renderSkinCards();applyButton.disabled=false;resetButton.disabled=false;
