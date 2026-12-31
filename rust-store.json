@@ -1,18 +1,10 @@
 {
-  "updatedAt": "2026-12-31T12:00:37.144Z",
+  "updatedAt": "2026-12-31T16:50:36.895Z",
   "shopDate": "2026-12-31",
-  "endsAt": "2027-01-07T12:00:37.144Z",
+  "endsAt": "2027-01-07T16:50:36.895Z",
   "stale": false,
   "source": "Steam Rust Item Store · RustLogix Bot",
   "items": [
-    {
-      "id": "72115",
-      "name": "Avalanche Armored Ladder Hatch",
-      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5WPAfCk4nReh8DEiv5daOK4_qr03Rvy3b9WMaTk/200fx200f",
-      "price": 2.99,
-      "currency": "USD",
-      "url": "https://store.steampowered.com/itemstore/252490/detail/72115/"
-    },
     {
       "id": "10582",
       "name": "Blue Festive Floor Tiles",
@@ -30,20 +22,28 @@
       "url": "https://store.steampowered.com/itemstore/252490/detail/10149/"
     },
     {
+      "id": "72211",
+      "name": "ClackFang Bandana",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5mPEfCk4nReh8DEiv5dbPa45rbU1Q_u8S-Kju8I/200fx200f",
+      "price": 1.49,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72211/"
+    },
+    {
+      "id": "72210",
+      "name": "ClackFang Poncho",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5mPFfCk4nReh8DEiv5daO6s4rLc_RPGaX46-Fw/200fx200f",
+      "price": 1.49,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72210/"
+    },
+    {
       "id": "10171",
       "name": "Deluxe Christmas Lights",
       "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je5WXEfCk4nReh8DEiv5dbMa07rrwwRv3siCROhQ/200fx200f",
       "price": 7.99,
       "currency": "USD",
       "url": "https://store.steampowered.com/itemstore/252490/detail/10171/"
-    },
-    {
-      "id": "72101",
-      "name": "Evil Santa AK47",
-      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5WLEfCk4nReh8DEiv5daPq06r70-Q_j5g9D2hw/200fx200f",
-      "price": 1.99,
-      "currency": "USD",
-      "url": "https://store.steampowered.com/itemstore/252490/detail/72101/"
     },
     {
       "id": "10583",
@@ -62,14 +62,6 @@
       "url": "https://store.steampowered.com/itemstore/252490/detail/10151/"
     },
     {
-      "id": "72114",
-      "name": "Frost Queen Bed",
-      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5WPBfCk4nReh8DEiv5dbMKk9rrcyQvu5VXbg_rI/200fx200f",
-      "price": 2.49,
-      "currency": "USD",
-      "url": "https://store.steampowered.com/itemstore/252490/detail/72114/"
-    },
-    {
       "id": "10605",
       "name": "Frosty Festive Bundle",
       "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Je4mLAfCk4nReh8DEiv5dbP687pLwyRPu32NCVdig/200fx200f",
@@ -86,20 +78,28 @@
       "url": "https://store.steampowered.com/itemstore/252490/detail/10584/"
     },
     {
-      "id": "72120",
-      "name": "Gingerbread Embrasures",
-      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5WDFfCk4nReh8DEiv5dbPa03qLAzQf27TbNtUzA/200fx200f",
-      "price": 2.49,
-      "currency": "USD",
-      "url": "https://store.steampowered.com/itemstore/252490/detail/72120/"
-    },
-    {
-      "id": "72119",
-      "name": "Gingerbread Roadsign Gloves",
-      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5WPMfCk4nReh8DEiv5dePq4_qrQ-SPw2qOKHFw/200fx200f",
+      "id": "72214",
+      "name": "Fused Glass Stone Hatchet",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5mPBfCk4nReh8DEiv5dYMa08qLI_R_y_1f0EZEQ/200fx200f",
       "price": 1.99,
       "currency": "USD",
-      "url": "https://store.steampowered.com/itemstore/252490/detail/72119/"
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72214/"
+    },
+    {
+      "id": "72213",
+      "name": "Fused Glass Stone Pick Axe",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5mPGfCk4nReh8DEiv5dRO6g7q7Q1Rf3K_aqmCw/200fx200f",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72213/"
+    },
+    {
+      "id": "72200",
+      "name": "Genesis Revolver",
+      "image": "https://community.fastly.steamstatic.com/economy/image/6TMcQ7eX6E0EZl2byXi7vaVKyDk_zQLX05x6eLCFM9neAckxGDf7qU2e2gu64OnAeQ7835Rc5mLFfCk4nReh8DEiv5daP6s-qL0zRPo4fBi0BQ/200fx200f",
+      "price": 1.99,
+      "currency": "USD",
+      "url": "https://store.steampowered.com/itemstore/252490/detail/72200/"
     }
   ]
 }
